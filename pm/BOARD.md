@@ -225,3 +225,19 @@ Report: Added the two small buttons under the camera view: one turns the flashli
 
 **Still unknown:** how flashlight and switching behave on real phones (camera order, flashlight on iPhones) can only be checked on the live page.
 
+### T-014 Give the page its neo-retro 1950s look
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 1.4
+- model: default
+- consult-question: Can any of the new styling change how the camera image or the sampled colour looks, or hide a control or the reading on a small phone screen?
+
+Goal: The whole page looks neo-retro 1950s with a quirky twist, and still reads clearly and works the same on a phone.
+Done when: The driver's checks pass test/page.test.js, test/controls.test.js, test/shades.test.js and a new test/style.test.js. The new test confirms: no filter, backdrop-filter, blend mode, opacity, mask or clip-path in any rule for body, main, the view, the video or the centre box; no ::before or ::after on the view, video or box; no border, padding or transform on the view; and no external fonts or files loaded.
+Notes: Files: site/styles.css, site/index.html, test/style.test.js
+Follow the project style guide; the owner's words are 'neo-retro 50's with a quirky twist' (Q-1). Use CSS and inline SVG only, with system font stacks: no downloaded fonts or images. Keep the wording on the page, and add no slogans, mascot or logo design: the logo stays a plain placeholder with the word Fuible, framed to suit the style.
+The colour must stay honest. Do not tint, filter, distort or cover the camera view or the centre box (no scanlines, vignette or inset shadow). Do not set a background on the centre box (app.js fills it), keep it square-cornered, and keep its outline black and white. Put any frame around the view on a new wrapper element, so the view stays an untilted square and the box still matches the sampled area. Keep the quirk on the header, buttons and background, with calm, low-saturation surroundings next to the view.
+Keep every element id, clearly visible disabled and pressed states, touch targets at least 2.75rem, and a readable camera message. The view, reading and all four buttons should fit portrait screens of 360x740 and 360x640 without scrolling, including with the longest shade name: use dvh with a vh fallback, shrink the view on short screens, and do not hide overflow to achieve it. test/page.test.js requires the .box rule to take its width from --box-fraction, with no value or fallback for that variable in styles.css.
+
