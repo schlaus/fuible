@@ -306,3 +306,18 @@ measure.js: sampleFrame(rgbaData, options) -> {linear or null, spread, rejectedF
 pipeline.js: createPipeline(config) -> {addFrame(regionData, fullFrameData), reset(), reading()}; reading() is null until ready, else {observed {r,g,b 0-255}, colour {r,g,b 0-255, light-corrected}, noise, stats {frames, rejectedFraction, clippedFraction, darkFraction, illuminantReliability, gains}}.
 Add starting values to config.js in separate blocks: frames {window 20, min 15}; illuminant {p 6, sampleSize 64, minGain 0.6, maxGain 1.7, dominance thresholds, clip and dark limits}; measure {clip level, dark level, outlier distance, minimum fraction kept}. Later tasks may tune their own block. Keep existing CONFIG values. List the new modules in the AGENTS.md layout table.
 
+### T-017 Estimate the room's light from the whole frame and correct for it
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-016
+- model: default
+- consult-question: Can a view mostly filled by one saturated or pale colour, with a few other colours in it, have that colour corrected away so it is named differently?
+
+Goal: Implement Shades of Gray on the whole camera frame and per-channel correction factors, switched off when the view cannot support a trustworthy estimate.
+Done when: New test/illuminant.test.js shows: a neutral mixed scene gets gains near 1; a varied scene under a warm cast brings a grey patch clearly closer to neutral; a sweep of the eleven basic colours plus pale and muted ones (such as cream, pale yellow, pale pink, light blue), each filling 60% to 100% of a frame under neutral light, gets gains near 1 and keeps the name it has uncorrected; reliability alone is tested to be about 0 when one chromaticity dominates and high for a varied scene; clipped and near-black pixels are ignored; gains stay within the configured limits.
+Notes: Files: site/js/illuminant.js, test/illuminant.test.js. Starting values are in CONFIG.illuminant (site/js/config.js); tune or add keys in that block only if needed.
+Work in linear RGB via site/js/color.js. Minkowski norm p from config. Normalise gains so a neutral patch keeps its brightness. Reliability comes from the share of usable pixels and from how much of the frame shares one chromaticity: it must reach about 0 when one chromaticity covers 60% or more. Overall spread of chromaticity is not enough, since a mostly blue view with a few other colours has a large spread. Shrink gains toward 1 by reliability, then clamp. Empty or fully rejected input gives gains of 1 and reliability 0.
+Phone cameras already apply their own white balance, so expect modest residual casts. A plain white surface filling the view under warm light is deliberately left uncorrected; say so in a comment.
+
