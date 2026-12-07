@@ -44,4 +44,28 @@ export const CONFIG = Object.freeze({
     /** Share of frames trimmed from each end, per channel, when combining frames. */
     frameTrim: 0.2,
   },
+  /** Neutral or chromatic, then nearest name (naming.js). Live on the page. */
+  classify: {
+    /** Linear light. Channel differences at or below this always count as noise,
+     *  even when the reported noise is zero or missing (about 18 sRGB steps above
+     *  black, under 2 steps at mid grey). */
+    noiseFloor: 0.006,
+    /** Reported per-channel noise (std dev) counts this many times, per channel pair. */
+    noiseSigmas: 3,
+    /** OKLCH chroma at or below which a colour is neutral, as [lightness, chroma]
+     *  points joined by straight lines and flat beyond the ends. Higher near black
+     *  (casts in shadows; dark colours have their own rule below) and near white
+     *  (white-balance casts), lowest at mid grey. Ivory (C 0.020) and beige
+     *  (C 0.033, L 0.96) stay neutral; pale pink (C 0.040, L 0.91) and light
+     *  blue (C 0.049, L 0.86) do not. */
+    neutralChroma: [[0.3, 0.04], [0.6, 0.025], [1, 0.038]],
+    /** Below this OKLab lightness a colour is "dark": it is also chromatic when
+     *  (max - min) / max of its linear channels reaches `darkRelative`, and it is
+     *  matched as if lit up towards this lightness. */
+    darkLightness: 0.4,
+    darkRelative: 0.6,
+    /** Share of the gap to `darkLightness` a dark colour keeps when matched
+     *  (0 = every dark colour matched at that lightness, 1 = no lift). */
+    darkKeep: 0.25,
+  },
 });
