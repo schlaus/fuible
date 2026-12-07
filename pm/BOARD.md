@@ -106,7 +106,7 @@ Files: package.json (private, type module, no dependencies, "test": "node --test
 - Unresolved naming choices: no reference points for cyan/teal, magenta, olive, beige/tan or salmon, which people name differently from each other. Whichever reference point is nearest decides these for now.
 
 ### T-011 Camera page with the centre colour box and "It's X"
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 1.1
@@ -114,7 +114,7 @@ Files: package.json (private, type module, no dependencies, "test": "node --test
 - branch: task/T-011-camera-page-with-the-centre-colour-box-a
 - model: default
 - consult-question: Does the sampled video region match the on-screen centre box for both landscape and portrait video inside the square view?
-- last-run: 2026-12-07 10:26 · running on telekkari-pc · run 13
+- last-run: 2026-12-07 10:29 · awaiting-review · run 13
 
 Goal: Opening the page on a phone shows a logo placeholder, a square view from the back camera, a bordered centre box filled with the average colour of that part of the image, and "It's X" below, updating live.
 Done when: The driver's checks pass: test/sample.test.js (with box fraction 0.2: a 1280x720 video samples a 144 square at x 568, y 288; 720x1280 samples 144 at x 288, y 568; 720x720 samples 144 at x 288, y 288; an odd-sized video gives a whole-pixel square inside the frame, centred within one pixel; a video with zero width or height is not sampled; the average of known pixels is right); test/camera.test.js (with fake media devices: the back camera is requested, no audio; refusal and a missing camera give a readable message state); test/page.test.js (every element id app.js uses exists in site/index.html; the on-screen box size comes from the same config value as the sampled fraction; the page loads only relative URLs).
@@ -123,6 +123,27 @@ Use nameColour from site/js/naming.js. Video: autoplay, muted, playsinline, faci
 In config.js: box fraction 0.2, sample interval 100 ms. app.js sets the box size from that fraction (for example a CSS variable used by styles.css), so the two cannot drift. The box's filled interior is exactly the sampled area; its border is drawn outside it.
 The box is drawn over the video with an opaque fill; sample from the video frame, never the screen. Average in linear light and convert back to sRGB.
 Before the first reading show "It's …". If the camera is refused or unavailable, show a short plain message. Restart the camera when the page becomes visible again and the track has ended. Keep styling minimal and neutral; the 1950s look is a later task. No flashlight, switch or shade buttons yet.
+
+Report: Built the first camera page. It has the "Fuible" word in a placeholder frame, a square view from the back camera, a bordered box in the centre filled with the average colour of that spot, and "It's X" underneath, updating about ten times a second. If the camera is refused or missing, a short plain message appears instead. None of this has been tested or opened in a browser yet.
+
+Files: site/index.html, site/styles.css, site/js/config.js, site/js/sample.js, site/js/camera.js, site/js/app.js, test/sample.test.js, test/camera.test.js, test/page.test.js.
+- config.js: CONFIG = { boxFraction 0.2, sampleIntervalMs 100, shadeLevel 1 }.
+- sample.js:
+  - `sampleRegion(videoWidth, videoHeight, fraction)` gives whole-pixel {x,y,size}: size = round(fraction × shorter side), kept between 1 and the shorter side, and floor-centred. It returns null when a side is 0.
+  - `averageColour(rgba)` averages in linear light through a lookup table and converts back to fractional sRGB from 0 to 255.
+- camera.js:
+  - `openCamera(mediaDevices)` asks for { audio: false, video: { facingMode: { ideal: 'environment' } } }. It returns {state:'live', stream} or {state:'error', message}, with messages for refused, missing, busy, unsupported and other failures.
+  - Also has `isStreamLive` and `stopStream`.
+- app.js:
+  - Sets `--box-fraction` on #view from CONFIG.boxFraction. styles.css sizes the box only from that variable, with no fallback.
+  - Every 100 ms it reads videoWidth and videoHeight again, skips while they are 0, and copies only the sampled square from the video into an offscreen canvas (never from the screen).
+  - Fills the box with the average and writes `It's ${nameColour(colour, 1)}`.
+  - When the page becomes visible again and the track has ended, it restarts the camera.
+- The box border is a box-shadow ring, so it sits outside the filled area and adds no size; the filled area is exactly the sampled area.
+- The box has no fill until the first reading arrives, so you briefly see the video through it.
+- The tests cover all the driver's checks plus a few extras: the linear-light average of black and white comes out near 187.5, alpha is ignored, and the js files make no network calls.
+- Still to check: `npm test`, and a look on a real phone after merge (camera choice, rotation, the box lining up with the sampled area).
+- No screenshot is included, because I couldn't open the page.
 
 ### T-012 Buttons for more and fewer shades
 - status: queued
