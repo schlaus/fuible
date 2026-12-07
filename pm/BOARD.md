@@ -488,7 +488,7 @@ site/js/app.js, rewritten:
   - (c) The comments in config.js and pipeline.js still say "not wired in". I left them because I wasn't allowed to edit those files.
 
 ### T-022 Compare old and new naming on made-up scenes
-- status: awaiting-review
+- status: queued
 - approved: yes
 - review: check
 - purpose: goal 2.1
@@ -501,6 +501,10 @@ Goal: A repeatable before-and-after table showing what each method calls the sam
 Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
 Notes: Files: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js.
 Recipe on contti, bash, following the phone-check entry. Old method = one frame averaged by sample.js averageColour, then plain nearest reference in OKLab over PALETTE (reimplement in the script). New method = site/js/pipeline.js plus nameColour with noise. Use seeded noise so runs repeat. Known limits to include: a plain white wall filling the view under warm light, and a pale one-colour view that cannot be told from tinted light. Do not tune them away. Do not change site/.
+Review fixes 2026-12-07 11:51:
+1. T-019 has now merged to main. First check that this branch has it: site/js/naming.js exports classifyColour, and CONFIG.classify and test/classify.test.js exist. Do not recreate that code by hand; if it is still missing, say so in the report. Then check by reading that every expected name in test/accuracy.test.js still holds with the new rules and palette. Do not change site/. Correct a scene or expectation only if the new name is truly right. If the new method really gets a scene wrong, keep the true expected name, mark it as a known limit and say so in the report.
+2. Keep the pale pink row and add its twin: a white surface filling the view under a pink tint, producing the same pixels as the pale pink row, with expected White. Mark the pair as a known limit, since identical pixels cannot satisfy both. Do not tune it away.
+3. Add very dark navy and very dark green scenes (about sRGB (10,15,50) and (10,45,20), converted to linear for the target), expected Blue and Green, so the table shows how dark colours are handled. Update the scene list in test/accuracy.test.js to match. The driver's node --test run covers test/accuracy.test.js and test/recipe.test.js.
 
 Report: The before-and-after colour-name table on made-up scenes is in place, including the two cases the new method is known not to solve. It has not been run here, and it does not yet include the new grey, dark-colour and noise rules, because that work is missing from this branch.
 
