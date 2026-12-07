@@ -289,3 +289,20 @@ Report: Added a "phone-check" recipe that opens the page with a pretend camera a
   - Old files in shots/ are not cleared, so in a reused checkout a missing picture could be hidden by an earlier one.
   The live check tests whatever is currently published at the public address, not this branch.
 
+### T-016 Lay out the modules for the new measuring pipeline
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- model: default
+
+Goal: Create the shared colour maths and the empty modules for light estimation, robust measuring and their combination, so that later tasks can be built side by side. The live page behaves exactly as before.
+Done when: New test/color.test.js passes (round trips, linearisation, OKLab and OKLCH of known colours); the existing test/sample.test.js, test/naming.test.js, test/page.test.js and test/agents.test.js pass unchanged.
+Notes: Files: site/js/color.js, site/js/sample.js, site/js/naming.js, site/js/illuminant.js, site/js/measure.js, site/js/pipeline.js, site/js/config.js, AGENTS.md, test/color.test.js.
+color.js: sRGB to linear (0-255 in, 0-1 out), linear to sRGB, linear RGB to OKLab, OKLab to OKLCH. sample.js and naming.js use it; naming.js still exports rgbToOklab.
+Stubs with doc comments, harmless bodies, nothing wired into app.js. Linear colours are [r,g,b] in 0-1.
+illuminant.js: estimateIlluminant(rgbaData, options) -> {illuminant, reliability 0-1, usedFraction}; correctionGains(estimate, options) -> [gr,gg,gb]; applyGains(linear, gains).
+measure.js: sampleFrame(rgbaData, options) -> {linear or null, spread, rejectedFraction, clippedFraction, darkFraction}; createFrameWindow(options) -> {push, reset, ready, result()}, result = {linear, noise (per-channel standard deviation of the per-frame means), spread, rejectedFraction, clippedFraction, darkFraction, frames}.
+pipeline.js: createPipeline(config) -> {addFrame(regionData, fullFrameData), reset(), reading()}; reading() is null until ready, else {observed {r,g,b 0-255}, colour {r,g,b 0-255, light-corrected}, noise, stats {frames, rejectedFraction, clippedFraction, darkFraction, illuminantReliability, gains}}.
+Add starting values to config.js in separate blocks: frames {window 20, min 15}; illuminant {p 6, sampleSize 64, minGain 0.6, maxGain 1.7, dominance thresholds, clip and dark limits}; measure {clip level, dark level, outlier distance, minimum fraction kept}. Later tasks may tune their own block. Keep existing CONFIG values. List the new modules in the AGENTS.md layout table.
+
