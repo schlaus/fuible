@@ -96,3 +96,18 @@ In config.js: box fraction 0.2, sample interval 100 ms. app.js sets the box size
 The box is drawn over the video with an opaque fill; sample from the video frame, never the screen. Average in linear light and convert back to sRGB.
 Before the first reading show "It's …". If the camera is refused or unavailable, show a short plain message. Restart the camera when the page becomes visible again and the track has ended. Keep styling minimal and neutral; the 1950s look is a later task. No flashlight, switch or shade buttons yet.
 
+### T-012 Buttons for more and fewer shades
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 1.2
+- blocked-by: T-011
+- model: default
+
+Goal: Pressing "more shades" makes the app answer with finer colour names, and "fewer shades" goes back.
+Done when: The driver's checks pass test/shades.test.js (each level contains all names of the level below; every added shade's own reference colour is named as that shade at its level; level 1 still gives only the eleven; the level cannot go below 1 or above 3), and the existing test/naming.test.js and test/page.test.js still pass.
+Notes: Files: site/js/palette.js, site/js/naming.js, site/js/app.js, site/index.html, site/styles.css, test/shades.test.js
+Level 2 adds: Navy, Sky blue, Teal, Turquoise, Lime, Olive, Dark green, Maroon, Crimson, Salmon, Coral, Magenta, Lavender, Violet, Beige, Tan, Gold, Light grey, Dark grey.
+Level 3 adds: Ivory, Mint, Khaki, Mustard, Amber, Peach, Rust, Chocolate, Burgundy, Plum, Lilac, Indigo, Royal blue, Cyan, Emerald, Forest green, Charcoal, Silver.
+Use widely used reference values, each shade's distinct from the other shades'. A basic colour may already use the same value as one of its reference points (Navy under Blue, for example): at the shade's level the shade must win. If two names cannot sensibly be told apart, drop one and say which in the report. Disable the button that cannot go further. Keep styling minimal.
+
