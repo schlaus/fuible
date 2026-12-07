@@ -516,15 +516,6 @@ Goal: shows whether handling every camera frame keeps the page smooth or whether
 Notes: Proposed by the agent working on T-021 (run 51).
 Why not now: needs a real device and timing
 
-### T-024 Gate-closeness in the classification result
-- status: proposed
-- approved: no
-- purpose: backlog
-
-Goal: tell the confidence step how close a colour was to the grey/colour cut-off, not only to the next name
-Notes: Proposed by the agent working on T-019 (run 52).
-Why not now: the task fixed the return shape to {name, runnerUp, margin, neutral}
-
 ### T-025 Real-phone check of the neutral thresholds
 - status: proposed
 - approved: no
