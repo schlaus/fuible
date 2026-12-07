@@ -1,4 +1,4 @@
-/* Neo-retro 1950s look: diner-sign header, chunky candy buttons, confetti
+/* Neo-retro 1950s look: the owner's logo on top, chunky candy buttons, confetti
    background. Everything next to the camera view stays calm and neutral, and
    nothing tints or covers the view or the centre box (apart from the box's own
    lower half and divider), so the colour stays true.
@@ -31,34 +31,20 @@ body {
   color: #2b2a28;
 }
 
-/* Placeholder only: replace with the real logo when one exists. */
-.logo-placeholder {
+/* The owner's logo (svg/fuible-logo.svg, 1344 x 855). A fixed height with
+   automatic width keeps its proportions; the img's width and height
+   attributes reserve the space before it loads. */
+.site-header {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 1rem;
-  border: 3px solid #2b2a28;
-  border-radius: 2rem 0.5rem;
-  background: #a9d5c8;
-  box-shadow: 4px 4px 0 #2b2a28;
-  font-size: 1.5rem;
-  font-weight: bold;
-  font-style: italic;
-  line-height: 1.2;
-  letter-spacing: 0.08em;
-  rotate: -2deg;
+  justify-content: center;
 }
 
-.sparkle {
-  width: 1.25rem;
-  height: 1.25rem;
-  fill: #2b2a28;
-}
-
-.sparkle-small {
-  width: 0.875rem;
-  height: 0.875rem;
-  align-self: flex-start;
+.logo {
+  display: block;
+  width: auto;
+  height: 4rem;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 main {
@@ -70,12 +56,12 @@ main {
 }
 
 /* A plain television-set surround. It is 22px wider than the view (8px padding
-   and 3px border each side). The height term leaves room for the header,
+   and 3px border each side). The height term leaves room for the 4rem logo,
    reading, hint, offer row and buttons (and a wrapped name or hint), so short
-   screens get a smaller view. */
+   screens get a smaller view (at 360x640 the view is about 14rem). */
 .frame {
-  width: min(100%, 34rem, max(13rem, calc(100vh - 23rem)));
-  width: min(100%, 34rem, max(13rem, calc(100dvh - 23rem)));
+  width: min(100%, 34rem, max(13rem, calc(100vh - 24.5rem)));
+  width: min(100%, 34rem, max(13rem, calc(100dvh - 24.5rem)));
   padding: 8px;
   border: 3px solid #2b2a28;
   border-radius: 1.5rem;

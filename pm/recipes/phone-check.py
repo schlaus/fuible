@@ -103,7 +103,20 @@ async () => {
 }
 """
 
-FIT_SELECTORS = ["#reading", "#torch", "#flip", "#fewer", "#more"]
+FIT_SELECTORS = ["#logo", "#reading", "#torch", "#flip", "#fewer", "#more"]
+
+# The logo once it has finished loading: a broken image has natural width 0.
+LOGO_COMPLETE = "() => document.querySelector('#logo').complete"
+LOGO_STATE = """
+() => {
+  const img = document.querySelector('#logo');
+  const r = img.getBoundingClientRect();
+  return { naturalWidth: img.naturalWidth, width: r.width, height: r.height,
+           rootFontSize: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+}
+"""
+LOGO_MIN_HEIGHT_REM = 4
+LOGO_RATIO = 1344 / 855
 # Only shown in the longest state: hidden elements have no size.
 LONGEST_SELECTORS = FIT_SELECTORS + ["#hint", "#offer", "#calibrate"]
 MEASURING_SELECTORS = FIT_SELECTORS + ["#hint"]
@@ -145,6 +158,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
         ".html": "text/html",
         ".css": "text/css",
         ".js": "text/javascript",
+        ".svg": "image/svg+xml",
     }
 
     def log_message(self, format, *args):
@@ -201,6 +215,21 @@ def check_fit(page, where, state, width, height, selectors=FIT_SELECTORS):
                            f"viewport {width}x{height}")
 
 
+def check_logo(page, where):
+    """The local page's logo loaded, is at least 4rem tall and keeps its proportions."""
+    page.wait_for_function(LOGO_COMPLETE, timeout=WAIT_MS)
+    state = page.evaluate(LOGO_STATE)
+    if state["naturalWidth"] == 0:
+        problem(where, "logo did not load (natural width 0)")
+        return
+    min_height = LOGO_MIN_HEIGHT_REM * state["rootFontSize"]
+    if state["height"] < min_height - 0.5:
+        problem(where, f"logo is {state['height']:.1f}px tall, expected at least {min_height:.0f}px")
+    if state["height"] > 0 and abs(state["width"] / state["height"] - LOGO_RATIO) > 0.02:
+        problem(where, f"logo is {state['width']:.1f}x{state['height']:.1f}, "
+                       f"proportions differ from {LOGO_RATIO:.3f}")
+
+
 def check_message_hidden(page, where):
     if not page.is_hidden("#message"):
         problem(where, f"#message is showing: {page.text_content('#message')}")
@@ -232,6 +261,7 @@ def check_size(browser, url, width, height):
         wait_for(page, size, "waiting for the box colour",
                  "() => document.querySelector('#box').style.backgroundColor !== ''")
         attempt(size, "message check", lambda: check_message_hidden(page, size))
+        attempt(size, "logo check", lambda: check_logo(page, size))
         attempt(size, "home fit", lambda: check_fit(page, size, "home", width, height))
         save(page, size, f"home-{size}.png")
 
