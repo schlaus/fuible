@@ -6,6 +6,14 @@
 // After any flashlight switch the next CONFIG.flashlight.settleFrames frames are
 // dropped while the camera adjusts.
 //
+// Calibration: while unsure, Calibrate is offered (torch or not). Once tapped the
+// hint line shows the step (or why a reference was refused) and Use this / Cancel
+// replace the offers until one is tapped, whatever the reading says meanwhile.
+// Use this takes the reading once the frame window is full; an accepted reference
+// sets the pipeline's calibration and restarts the measurement. While calibrated,
+// "Calibrated" and Clear are shown. Any camera start, switch or flashlight switch
+// drops the calibration. Nothing is stored beyond the page.
+//
 // Two loops with separate jobs:
 // - the frame loop (requestVideoFrameCallback, or a timer where that is missing)
 //   only feeds frames to the pipeline;
@@ -19,6 +27,7 @@ import { sampleRegion } from './sample.js';
 import { createPipeline } from './pipeline.js';
 import { nameColour, classifyColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
 import { judgeConfidence, createHintHold } from './confidence.js';
+import { calibrationFrom } from './calibration.js';
 
 const view = document.getElementById('view');
 const video = document.getElementById('video');
@@ -61,6 +70,23 @@ let hintReason = null;
 /** Frames still to drop while the camera adjusts to a flashlight switch. */
 let settling = 0;
 
+const calibrate = document.getElementById('calibrate');
+const useReference = document.getElementById('use-reference');
+const cancelCalibration = document.getElementById('cancel-calibration');
+const calibratedLabel = document.getElementById('calibrated');
+const clearCalibration = document.getElementById('clear-calibration');
+for (const [id, text] of Object.entries(CONFIG.calibrationPage.labels)) {
+  document.getElementById(id).textContent = text;
+}
+/** What the hint hold last gave (shown again once the calibration steps end). */
+let heldReason = null;
+/** Between Calibrate and Use this (accepted) or Cancel. */
+let calibrating = false;
+/** The hint line's text while calibrating: the step, or why a reference was refused. */
+let calibrationText = '';
+/** The pipeline has a calibration from this session. */
+let calibrated = false;
+
 // More light does not help these.
 const NO_FLASHLIGHT_OFFER = new Set(['glare']);
 
@@ -75,19 +101,71 @@ function showName() {
     : WAITING;
 }
 
-/** One short hint below the name when unsure; hidden (no text) when sure or waiting. */
+/** One short hint below the name when unsure; hidden (no text) when sure or waiting.
+ *  While calibrating the line shows the calibration text instead. */
 function showHint(reason) {
-  const text = reason ? CONFIG.hint.texts[reason] ?? '' : '';
+  heldReason = reason;
+  const unsure = reason ? CONFIG.hint.texts[reason] ?? '' : '';
+  const text = calibrating ? calibrationText : unsure;
   hint.textContent = text;
   hint.hidden = !text;
-  hintReason = text ? reason : null;
+  hintReason = !calibrating && unsure ? reason : null;
   showOffer();
 }
 
-/** Offer the flashlight while the hint says unsure, the camera has one and it is off. */
+/** The offers row. While the hint says unsure: Calibrate, and the flashlight if the
+ *  camera has one and it is off. While calibrating: Use this and Cancel only. While
+ *  calibrated: "Calibrated" and Clear (the flashlight offer is left out, since a
+ *  flashlight switch drops the calibration). */
 function showOffer() {
-  offer.hidden = busy || !hintReason || NO_FLASHLIGHT_OFFER.has(hintReason)
+  const unsure = !busy && !calibrating && hintReason !== null;
+  offer.hidden = !unsure || calibrated || NO_FLASHLIGHT_OFFER.has(hintReason)
     || !camera.torchAvailable || camera.torchOn;
+  calibrate.hidden = !unsure || calibrated;
+  useReference.hidden = !calibrating;
+  cancelCalibration.hidden = !calibrating;
+  calibratedLabel.hidden = !calibrated || calibrating;
+  clearCalibration.hidden = !calibrated || calibrating;
+}
+
+/** Calibrate: show the step and Use this / Cancel until one is tapped. */
+function startCalibration() {
+  calibrating = true;
+  calibrationText = CONFIG.calibrationPage.step;
+  showHint(heldReason);
+}
+
+/** Use this: calibrate from the box if the reference is good, else say why. */
+function useCalibration() {
+  if (!calibrating) return;
+  const result = pipeline.reading();
+  // Only a full window of frames, so the reference has been held there a while.
+  const steady = result?.stats?.frames >= CONFIG.frames.window ? result : null;
+  const outcome = calibrationFrom(steady);
+  if (!outcome.ok) {
+    // Nothing changes; the steps stay up so the user can retry or cancel.
+    calibrationText = CONFIG.calibrationPage.refused[outcome.reason] ?? CONFIG.calibrationPage.step;
+    showHint(heldReason);
+    return;
+  }
+  pipeline.setCalibration(outcome.gains);
+  calibrated = true;
+  calibrating = false;
+  // Earlier readings used the old correction.
+  resetMeasurement();
+}
+
+/** Cancel: back to how it was, calibration and measurement untouched. */
+function cancelCalibrating() {
+  calibrating = false;
+  showHint(heldReason);
+}
+
+/** Back to the automatic light correction (Clear, or the camera or light changed). */
+function dropCalibration() {
+  pipeline.setCalibration(null);
+  calibrated = false;
+  showOffer();
 }
 
 /** Why the current name is unsure, or null when sure. */
@@ -200,7 +278,8 @@ function updateControls() {
 }
 
 async function show(result) {
-  // New camera or restart: earlier frames belong to another stream.
+  // New camera or restart: earlier frames, and the calibration, belong to another stream.
+  dropCalibration();
   resetMeasurement();
   if (result.state !== 'live') {
     loopToken += 1; // stop collecting
@@ -242,6 +321,7 @@ async function switchTorch() {
   await camera.toggleTorch();
   // The light changed: frames from before do not describe the scene now.
   resetMeasurement();
+  dropCalibration();
   settling = CONFIG.flashlight.settleFrames;
 }
 
@@ -254,6 +334,10 @@ function useFlashlight() {
 
 torch.addEventListener('click', () => run(switchTorch));
 offer.addEventListener('click', useFlashlight);
+calibrate.addEventListener('click', startCalibration);
+useReference.addEventListener('click', useCalibration);
+cancelCalibration.addEventListener('click', cancelCalibrating);
+clearCalibration.addEventListener('click', dropCalibration);
 flip.addEventListener('click', () => run(async () => show(await camera.switchCamera())));
 
 document.addEventListener('visibilitychange', () => {

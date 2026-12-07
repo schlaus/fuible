@@ -44,7 +44,8 @@ export const CONFIG = Object.freeze({
     /** Share of frames trimmed from each end, per channel, when combining frames. */
     frameTrim: 0.2,
   },
-  /** Accepting a white or grey reference (calibration.js; not on the page yet).
+  /** Accepting a white or grey reference (calibration.js; on the page via
+   *  calibrationPage below).
    *  Stricter than `confidence`, since one bad reference skews every later name.
    *  Untested on a real phone. */
   calibration: {
@@ -144,6 +145,29 @@ export const CONFIG = Object.freeze({
     settleFrames: 15,
     /** The button offered when Fuible is unsure. Provisional wording. */
     offerLabel: 'Try with flashlight',
+  },
+  /** Calibrating on the page against something white or grey (app.js). Kept for
+   *  the session only. Provisional wording: replace once the owner settles it. */
+  calibrationPage: {
+    /** Button and label texts, by element id. */
+    labels: {
+      calibrate: 'Calibrate',
+      'use-reference': 'Use this',
+      'cancel-calibration': 'Cancel',
+      calibrated: 'Calibrated',
+      'clear-calibration': 'Clear',
+    },
+    /** Shown in the hint line from Calibrate until Use this or Cancel. */
+    step: 'Put something white or grey in the box',
+    /** Shown instead when the reference is refused, one per calibrationFrom reason. */
+    refused: {
+      'no reading': 'Hold it there, then Use this.',
+      clipped: 'Too bright. Try less light.',
+      dark: 'Too dark. Try more light.',
+      mixed: 'Fill the whole box with it.',
+      unsteady: 'Hold steady, then Use this.',
+      'not neutral': 'Looks coloured. Try white or grey.',
+    },
   },
   /** Sure or unsure (confidence.js, shown on the page). Each figure is divided by
    *  its limit; at or above 1 the name is unsure. Untested on a real phone. */

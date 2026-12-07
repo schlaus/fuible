@@ -49,13 +49,39 @@ async () => {
   hint.textContent = longestOf(Object.values(CONFIG.hint.texts));
   hint.hidden = false;
   document.querySelector('#offer').hidden = false;
+  document.querySelector('#calibrate').hidden = false;
   return window.__intervals.length;
+}
+"""
+
+# The calibration steps with their longest text (step or refusal) in the hint line.
+SET_CALIBRATING = """
+async () => {
+  const { CONFIG } = await import('./js/config.js');
+  const page = CONFIG.calibrationPage;
+  const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
+  document.querySelector('#hint').textContent = longestOf([page.step, ...Object.values(page.refused)]);
+  for (const id of ['offer', 'calibrate']) document.querySelector('#' + id).hidden = true;
+  for (const id of ['use-reference', 'cancel-calibration']) document.querySelector('#' + id).hidden = false;
+}
+"""
+
+# Calibrated, still unsure: the longest hint with "Calibrated" and Clear.
+SET_CALIBRATED = """
+async () => {
+  const { CONFIG } = await import('./js/config.js');
+  const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
+  document.querySelector('#hint').textContent = longestOf(Object.values(CONFIG.hint.texts));
+  for (const id of ['use-reference', 'cancel-calibration']) document.querySelector('#' + id).hidden = true;
+  for (const id of ['calibrated', 'clear-calibration']) document.querySelector('#' + id).hidden = false;
 }
 """
 
 FIT_SELECTORS = ["#reading", "#torch", "#flip", "#fewer", "#more"]
 # Only shown in the longest state: hidden elements have no size.
-LONGEST_SELECTORS = FIT_SELECTORS + ["#hint", "#offer"]
+LONGEST_SELECTORS = FIT_SELECTORS + ["#hint", "#offer", "#calibrate"]
+CALIBRATING_SELECTORS = FIT_SELECTORS + ["#hint", "#use-reference", "#cancel-calibration"]
+CALIBRATED_SELECTORS = FIT_SELECTORS + ["#hint", "#calibrated", "#clear-calibration"]
 
 MEASURE = """
 (selectors) => ({
@@ -190,6 +216,16 @@ def check_size(browser, url, width, height):
         attempt(size, "longest fit",
                 lambda: check_fit(page, size, "longest", width, height, LONGEST_SELECTORS))
         save(page, size, f"longest-{size}.png")
+
+        attempt(size, "setting the calibration steps", lambda: page.evaluate(SET_CALIBRATING))
+        attempt(size, "calibrating fit",
+                lambda: check_fit(page, size, "calibrating", width, height, CALIBRATING_SELECTORS))
+        save(page, size, f"calibrating-{size}.png")
+
+        attempt(size, "setting the calibrated state", lambda: page.evaluate(SET_CALIBRATED))
+        attempt(size, "calibrated fit",
+                lambda: check_fit(page, size, "calibrated", width, height, CALIBRATED_SELECTORS))
+        save(page, size, f"calibrated-{size}.png")
     finally:
         context.close()
 
