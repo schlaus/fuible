@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../site/${path}`, import.meta.url), 'utf8');
+
+const html = read('index.html');
+const css = read('styles.css');
+const app = read('js/app.js');
+const jsFiles = readdirSync(new URL('../site/js/', import.meta.url)).filter((f) => f.endsWith('.js'));
+
+test('every element id app.js uses exists in index.html', () => {
+  const ids = [...app.matchAll(/getElementById\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 4, 'app.js looks up its elements by id');
+  for (const id of ids) {
+    assert.match(html, new RegExp(`\\sid="${id}"`), `#${id} missing from index.html`);
+  }
+});
+
+test('page has the logo placeholder, video, box and initial reading', () => {
+  assert.match(html, /Fuible/);
+  assert.match(html, /<video[^>]*\sautoplay[\s>]/);
+  assert.match(html, /<video[^>]*\smuted[\s>]/);
+  assert.match(html, /<video[^>]*\splaysinline[\s>]/);
+  assert.match(html, /id="reading"[^>]*>It's …</);
+  assert.match(css, /object-fit:\s*cover/);
+});
+
+test('the on-screen box size comes from the same config value as the sampled fraction', () => {
+  // styles.css sizes the box only from --box-fraction, with no fallback number.
+  const boxRule = css.match(/\.box\s*\{([^}]*)\}/);
+  assert.ok(boxRule, '.box rule exists');
+  assert.match(boxRule[1], /width:\s*calc\(var\(--box-fraction\)\s*\*\s*100%\)/);
+  assert.doesNotMatch(css, /--box-fraction\s*:/, 'styles.css must not define its own fraction');
+  assert.doesNotMatch(css, /var\(--box-fraction\s*,/, 'no fallback value');
+  // app.js sets that variable from CONFIG.boxFraction and samples with the same value.
+  assert.match(app, /import\s*\{\s*CONFIG\s*\}\s*from\s*'\.\/config\.js'/);
+  assert.match(app, /setProperty\(\s*'--box-fraction'\s*,\s*String\(CONFIG\.boxFraction\)\s*\)/);
+  assert.match(app, /sampleRegion\([^)]*CONFIG\.boxFraction\s*\)/);
+  assert.doesNotMatch(app, /0\.2\b/, 'no hard-coded fraction in app.js');
+});
+
+function assertRelative(url, where) {
+  assert.ok(!/^([a-z][a-z0-9+.-]*:|\/)/i.test(url), `${where} loads non-relative URL ${url}`);
+}
+
+test('the page loads only relative URLs', () => {
+  for (const m of html.matchAll(/\s(?:src|href)="([^"]*)"/g)) assertRelative(m[1], 'index.html');
+  for (const m of css.matchAll(/url\(\s*['"]?([^'")]+)/g)) assertRelative(m[1], 'styles.css');
+  for (const m of css.matchAll(/@import\s+['"]([^'"]+)/g)) assertRelative(m[1], 'styles.css');
+  for (const file of jsFiles) {
+    const source = read(`js/${file}`);
+    for (const m of source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
+      assert.ok(m[1].startsWith('./') || m[1].startsWith('../'), `js/${file} imports ${m[1]}`);
+    }
+    assert.doesNotMatch(source, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon/, `js/${file} must not send data`);
+  }
+});
