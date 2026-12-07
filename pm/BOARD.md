@@ -350,3 +350,15 @@ Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Bl
 Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.test.js. palette.js only if a test requires it.
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
 
+### T-020 Combine the frame measurements and light correction into one reading
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-017, T-018
+- model: default
+
+Goal: One pure piece takes frame after frame and returns the colour the camera sees, the light-corrected colour, the noise and the figures a confidence judgement will need.
+Done when: New test/pipeline.test.js shows: no reading before the minimum frames; the observed colour is uncorrected and the other colour corrected; noise is scaled by the same gains; light estimates are combined across the window so one odd frame does not change the result; reset clears both colour and light estimates.
+Notes: Files: site/js/pipeline.js, test/pipeline.test.js. Follow the shape documented in the stub; uses site/js/illuminant.js and site/js/measure.js. Not wired into app.js here.
+
