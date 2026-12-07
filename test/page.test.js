@@ -63,13 +63,30 @@ test('the hint starts hidden, below the reading and outside the camera view', ()
 });
 
 test('the flashlight offer starts hidden in its own row between the hint and the buttons', () => {
-  assert.match(html, /<p id="hint"[^>]*><\/p>\s*<div class="offers">\s*<button id="offer" type="button" hidden>[^<]+<\/button>\s*<\/div>\s*<div class="controls">/);
+  assert.match(html, /<p id="hint"[^>]*><\/p>\s*<div class="offers">\s*<button id="offer" type="button" hidden>[^<]+<\/button>[\s\S]*?<\/div>\s*<div class="controls">/);
   // Its label comes from the config, and the page's text matches it.
   assert.match(app, /offer\.textContent = CONFIG\.flashlight\.offerLabel/);
   const config = read('js/config.js');
   const label = config.match(/offerLabel:\s*'([^']+)'/)?.[1];
   assert.ok(label);
   assert.match(html, new RegExp(`id="offer"[^>]*>${label}<`));
+});
+
+test('the calibration controls start hidden in the offers row, labelled from the config', async () => {
+  const { CONFIG } = await import('../site/js/config.js');
+  const row = html.match(/<div class="offers">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const labels = CONFIG.calibrationPage.labels;
+  assert.deepEqual(Object.keys(labels), ['calibrate', 'use-reference', 'cancel-calibration', 'calibrated', 'clear-calibration']);
+  for (const [id, label] of Object.entries(labels)) {
+    // Hidden, with the config's text, inside the row.
+    assert.match(row, new RegExp(`<(button|span) id="${id}"[^>]*\\shidden>${label}</\\1>`), id);
+  }
+  assert.match(row, /<span id="calibrated" class="status" hidden>/, '"Calibrated" is text, not a button');
+  assert.match(app, /for \(const \[id, text\] of Object\.entries\(CONFIG\.calibrationPage\.labels\)\)/);
+  // app.js looks each of them up.
+  for (const id of Object.keys(labels)) {
+    assert.match(app, new RegExp(`getElementById\\('${id}'\\)`), id);
+  }
 });
 
 function assertRelative(url, where) {

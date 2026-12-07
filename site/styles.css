@@ -171,8 +171,9 @@ main {
   gap: 0.75rem;
 }
 
-/* Offers when unsure (the flashlight now, room for more). The row keeps one
-   button's height while empty, so the buttons below do not jump. */
+/* Offers when unsure (flashlight, calibrate), the calibration steps and the
+   calibrated state. The row keeps one button's height while empty, so the
+   buttons below do not jump. */
 .offers { min-height: 2.75rem; }
 
 .shades button,
@@ -193,6 +194,12 @@ main {
 .controls button { background: #efb09c; }
 .shades button { background: #f0d485; }
 .offers button { background: #a9d5c8; }
+
+/* "Calibrated": plain text beside its Clear button, not a button. */
+.offers .status {
+  align-self: center;
+  font-weight: bold;
+}
 
 /* The quirk: each button sits a little askew. */
 .controls button:first-child,

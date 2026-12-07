@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { createHintHold } from '../site/js/confidence.js';
+import { calibrationFrom } from '../site/js/calibration.js';
 import { CONFIG } from '../site/js/config.js';
 
 const app = readFileSync(new URL('../site/js/app.js', import.meta.url), 'utf8');
@@ -42,7 +43,8 @@ const declaration = (name) => {
 };
 
 const FUNCTIONS = ['fill', 'showHint', 'showOffer', 'update', 'resetMeasurement', 'collectFrame',
-  'updateControls', 'run', 'switchTorch', 'useFlashlight', 'show'];
+  'updateControls', 'run', 'switchTorch', 'useFlashlight', 'show',
+  'startCalibration', 'useCalibration', 'cancelCalibrating', 'dropCalibration'];
 
 // Runs those functions from app.js's source against fakes. `reasons` lists what
 // the judgement returns on successive updates.
@@ -51,12 +53,20 @@ function display(result, { reasons = [null], hold = 2, torchAvailable = true } =
   const noOffer = app.match(/const NO_FLASHLIGHT_OFFER = [^;]+;/);
   assert.ok(noOffer, 'NO_FLASHLIGHT_OFFER exists');
   const element = () => ({ style: { backgroundColor: '' }, textContent: '', hidden: true, disabled: false, setAttribute() {} });
-  const [box, corrected, hint, offer, torch, flip] = Array.from({ length: 6 }, element);
+  const [box, corrected, hint, offer, torch, flip,
+    calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration] = Array.from({ length: 11 }, element);
   const fed = [];
   const pipeline = {
+    calibration: null,
+    calibrationCalls: 0,
+    resets: 0,
     reading: () => (typeof result === 'function' ? result() : result),
-    reset() {},
+    reset() { this.resets += 1; },
     addFrame: (region, frame) => fed.push([region, frame]),
+    setCalibration(gains) {
+      this.calibrationCalls += 1;
+      this.calibration = gains;
+    },
   };
   const camera = {
     torchAvailable,
@@ -76,6 +86,7 @@ function display(result, { reasons = [null], hold = 2, torchAvailable = true } =
   const judgeReading = () => reasons[Math.min(call++, reasons.length - 1)];
   const fakes = {
     box, corrected, hint, offer, torch, flip, pipeline, camera, video, hintHold, judgeReading, CONFIG,
+    calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration, calibrationFrom,
     showName: () => {},
     showMessage: () => {},
     startFrameLoop: () => {},
@@ -88,10 +99,15 @@ function display(result, { reasons = [null], hold = 2, torchAvailable = true } =
   const make = new Function(...Object.keys(fakes),
     // timer is non-null so show() starts no real interval.
     `let lastReading = null, busy = false, hintReason = null, settling = 0, timer = 1, loopToken = 0;
+let heldReason = null, calibrating = false, calibrationText = '', calibrated = false;
 ${noOffer[0]}
 ${source}
 return { ${FUNCTIONS.join(', ')} };`);
-  return { box, corrected, hint, offer, camera, video, fed, ...make(...Object.values(fakes)) };
+  return {
+    box, corrected, hint, offer, camera, video, fed, pipeline,
+    calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration,
+    ...make(...Object.values(fakes)),
+  };
 }
 
 test('upper half is filled from reading.observed, lower half from reading.colour', () => {
@@ -291,6 +307,182 @@ test('frames right after any flashlight switch are not fed to the pipeline', asy
     assert.equal(d.fed.length, before + 1, `${how}: the next frame is fed`);
   }
   assert.match(app, /torch\.addEventListener\('click', \(\) => run\(switchTorch\)\)/);
+});
+
+// ---- calibration ------------------------------------------------------------------
+
+const STATS = {
+  frames: CONFIG.frames.window, rejectedFraction: 0, clippedFraction: 0, darkFraction: 0,
+  illuminantReliability: 1, gains: [1, 1, 1], calibrated: false,
+};
+// A slightly bluish grey card, a full window of steady frames.
+const GREY = {
+  observed: { r: 180, g: 184, b: 190 }, colour: { r: 180, g: 184, b: 190 },
+  noise: [0.001, 0.001, 0.001], stats: STATS,
+};
+const RED = { ...GREY, observed: { r: 200, g: 60, b: 60 } };
+const PAGE = CONFIG.calibrationPage;
+
+const visible = (d) => Object.entries({
+  offer: d.offer, calibrate: d.calibrate, use: d.useReference, cancel: d.cancelCalibration,
+  calibrated: d.calibratedLabel, clear: d.clearCalibration,
+}).filter(([, el]) => !el.hidden).map(([name]) => name);
+
+/** Unsure (dark) with the steps started. */
+const started = (result = GREY, options = {}) => {
+  const d = display(result, { reasons: ['dark', null], hold: 1, ...options });
+  d.update();
+  d.startCalibration();
+  return d;
+};
+
+const calibratedDisplay = (options) => {
+  const d = started(GREY, options);
+  d.useCalibration();
+  assert.ok(d.pipeline.calibration, 'calibrated');
+  return d;
+};
+
+test('the test references are what they claim', () => {
+  assert.equal(calibrationFrom(GREY).ok, true);
+  assert.equal(calibrationFrom(RED).reason, 'not neutral');
+});
+
+test('Calibrate is offered whenever the hint says unsure, with or without a torch', () => {
+  for (const reason of Object.keys(CONFIG.hint.texts)) {
+    for (const torchAvailable of [true, false]) {
+      const d = display(COLOUR, { reasons: [reason], hold: 1, torchAvailable });
+      d.update();
+      assert.equal(d.calibrate.hidden, false, `${reason}, torch ${torchAvailable}`);
+    }
+  }
+  const sure = display(COLOUR, { reasons: [null], hold: 1 });
+  sure.update();
+  assert.equal(sure.calibrate.hidden, true, 'sure');
+  const waiting = display(null, { reasons: ['dark'], hold: 1 });
+  waiting.update();
+  assert.equal(waiting.calibrate.hidden, true, 'no reading yet');
+  // Not during a camera operation either.
+  const busy = display(COLOUR, { reasons: ['dark'], hold: 1 });
+  busy.update();
+  let during;
+  return busy.run(async () => { during = busy.calibrate.hidden; }).then(() => assert.equal(during, true));
+});
+
+test('once started, the steps stay on screen even if the reference reads as sure', () => {
+  const d = started();
+  assert.equal(d.hint.hidden, false);
+  assert.equal(d.hint.textContent, PAGE.step);
+  assert.deepEqual(visible(d), ['use', 'cancel']);
+  // The judgement now says sure (null) on every update.
+  for (let i = 0; i < 4; i += 1) d.update();
+  assert.equal(d.hint.textContent, PAGE.step);
+  assert.deepEqual(visible(d), ['use', 'cancel']);
+  assert.notEqual(d.box.style.backgroundColor, '', 'the box keeps showing the reference');
+});
+
+test('Use this applies the calibration and restarts the measurement', () => {
+  const d = started();
+  const resets = d.pipeline.resets;
+  d.useCalibration();
+  assert.deepEqual(d.pipeline.calibration, calibrationFrom(GREY).gains);
+  assert.ok(d.pipeline.resets > resets, 'pipeline reset');
+  assert.equal(d.box.style.backgroundColor, '', 'the measurement starts over');
+  assert.equal(d.hint.hidden, true, 'the steps are gone');
+  assert.deepEqual(visible(d), ['calibrated', 'clear']);
+  assert.match(app, /useReference\.addEventListener\('click', useCalibration\)/);
+  assert.match(app, /calibrate\.addEventListener\('click', startCalibration\)/);
+});
+
+test('a rejected reference says why and changes nothing', () => {
+  const cases = [
+    [RED, 'not neutral'],
+    [{ ...GREY, stats: { ...STATS, frames: CONFIG.frames.window - 1 } }, 'no reading'],
+    [{ ...GREY, observed: { r: 30, g: 31, b: 32 } }, 'dark'],
+    [{ ...GREY, stats: { ...STATS, rejectedFraction: 0.5 } }, 'mixed'],
+  ];
+  for (const [reading, reason] of cases) {
+    const d = started(reading);
+    const resets = d.pipeline.resets;
+    const fill = d.box.style.backgroundColor;
+    d.useCalibration();
+    assert.equal(d.pipeline.calibrationCalls, 0, `${reason}: no calibration set`);
+    assert.equal(d.pipeline.resets, resets, `${reason}: measurement kept`);
+    assert.equal(d.box.style.backgroundColor, fill);
+    assert.equal(d.hint.textContent, PAGE.refused[reason], reason);
+    assert.ok(PAGE.refused[reason], `${reason} has a text`);
+    assert.deepEqual(visible(d), ['use', 'cancel'], `${reason}: still calibrating`);
+  }
+  // Every refusal reason has a text, no longer than the longest unsure hint (which
+  // phone-check fits with the longest name).
+  const longestHint = Math.max(...Object.values(CONFIG.hint.texts).map((t) => t.length));
+  for (const reason of ['no reading', 'clipped', 'dark', 'mixed', 'unsteady', 'not neutral']) {
+    assert.ok(PAGE.refused[reason], reason);
+    assert.ok(PAGE.refused[reason].length <= longestHint, `${reason} text fits the hint line`);
+  }
+  assert.ok(PAGE.step.length <= longestHint, 'the step fits the hint line');
+  // No reading at all.
+  const none = started(GREY);
+  none.pipeline.reading = () => null;
+  none.useCalibration();
+  assert.equal(none.hint.textContent, PAGE.refused['no reading']);
+});
+
+test('Cancel changes nothing', () => {
+  const d = started();
+  const resets = d.pipeline.resets;
+  const fill = d.box.style.backgroundColor;
+  d.cancelCalibrating();
+  assert.equal(d.pipeline.calibrationCalls, 0);
+  assert.equal(d.pipeline.resets, resets);
+  assert.equal(d.box.style.backgroundColor, fill);
+  assert.equal(d.hint.textContent, CONFIG.hint.texts.dark, 'the unsure hint is back');
+  assert.deepEqual(visible(d), ['offer', 'calibrate']);
+  assert.match(app, /cancelCalibration\.addEventListener\('click', cancelCalibrating\)/);
+
+  // Cancelling while calibrated keeps the calibration.
+  const c = calibratedDisplay();
+  const calls = c.pipeline.calibrationCalls;
+  c.startCalibration();
+  c.cancelCalibrating();
+  assert.equal(c.pipeline.calibrationCalls, calls);
+  assert.deepEqual(visible(c), ['calibrated', 'clear']);
+});
+
+test('while calibrated a Clear control is shown, and Clear drops the calibration', () => {
+  const d = calibratedDisplay({ reasons: ['dark'] });
+  // Unsure again while calibrated: still only the calibrated state (a flashlight
+  // switch would drop the calibration).
+  d.update();
+  assert.equal(d.hint.textContent, CONFIG.hint.texts.dark);
+  assert.deepEqual(visible(d), ['calibrated', 'clear']);
+  d.dropCalibration();
+  assert.equal(d.pipeline.calibration, null);
+  assert.deepEqual(visible(d), ['offer', 'calibrate'], 'still unsure: the offers are back');
+  assert.match(app, /clearCalibration\.addEventListener\('click', dropCalibration\)/);
+});
+
+test('the calibration is dropped on camera switch, camera restart and torch toggle', async () => {
+  const drops = [
+    ['camera switch', (d) => d.run(() => d.show({ state: 'live', stream: {} }))],
+    ['failed restart', (d) => d.run(() => d.show({ state: 'error', message: 'x' }))],
+    ['Flashlight button', (d) => d.run(d.switchTorch)],
+  ];
+  for (const [how, drop] of drops) {
+    const d = calibratedDisplay();
+    await drop(d);
+    assert.equal(d.pipeline.calibration, null, how);
+    assert.deepEqual(visible(d), [], how);
+  }
+  // Every start, restart and switch goes through show(); both torch paths through switchTorch().
+  assert.match(body('show'), /dropCalibration\(\)/);
+  assert.match(body('switchTorch'), /dropCalibration\(\)/);
+  assert.match(body('useFlashlight'), /switchTorch\(\)/);
+  assert.match(body('dropCalibration'), /pipeline\.setCalibration\(null\)/);
+});
+
+test('calibration lives only in the page', () => {
+  assert.doesNotMatch(app, /localStorage|sessionStorage|indexedDB|document\.cookie/);
 });
 
 test('the pipeline is reset on camera start or switch, torch toggle and return to the page', () => {

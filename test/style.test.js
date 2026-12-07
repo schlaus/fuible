@@ -127,6 +127,12 @@ test('the offer row keeps a button height while empty and sits in the page flow'
   for (const r of button) assert.doesNotMatch(r.body, /display\s*:/);
 });
 
+test('the "Calibrated" text keeps its hidden attribute working and stays in the flow', () => {
+  const STATUS = /\.status(?![\w-])/;
+  assert.ok(rulesFor(STATUS).length > 0, '.status rule exists');
+  assertNone(STATUS, /^(display|position|inset|top|left|right|bottom|z-index|transform|translate)$/, 'status');
+});
+
 test('no external fonts or files are loaded', () => {
   assert.doesNotMatch(css, /@import|@font-face|url\(|image-set\(/i);
   assert.doesNotMatch(html, /<(img|image|use|iframe|object|embed)[\s>/]/i);
