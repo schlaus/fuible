@@ -254,10 +254,12 @@ Report: The page now has a 1950s look, with a tilted sign for the Fuible placeho
   Style guide: I found none in the checkout (the board's Guidelines section is empty), so I followed the task notes and the owner's words from Q-1. The colours and shapes are a first take and easy to change in styles.css.
 
 ### T-015 Screenshot the page with a fake camera
-- status: queued
+- status: running
 - approved: yes
 - deliverable: code
 - purpose: goal 1.4
+- branch: task/T-015-screenshot-the-page-with-a-fake-camera
+- last-run: 2026-12-07 10:51 · running on contti · run 30
 
 Goal: A repository recipe, phone-check, that runs the page in Chromium with a fake camera, saves screenshots at phone sizes, checks that it runs and fits, and checks that the public page is live.
 Done when: pm/recipes/recipes.json, pm/recipes/phone-check.sh and pm/recipes/phone-check.py exist as described in the notes, and the driver's checks pass including a new test/recipe.test.js. That test covers: the manifest parses, its only top-level keys are version and recipes, the phone-check entry has the listed fields, and its script path and the Python file exist. The Producer runs the recipe itself on the branch afterwards; you cannot run it.
