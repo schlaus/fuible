@@ -1,0 +1,243 @@
+"""Run site/ in Chromium with a fake camera at phone sizes, then check the live page.
+
+Pictures go to shots/ in the checkout root. Every problem prints one line and the
+run carries on; the exit status is non-zero if there was any problem.
+"""
+
+import sys
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+SITE = ROOT / "site"
+SHOTS = ROOT / "shots"
+LIVE_URL = "https://schlaus.github.io/fuible/"
+SIZES = [(360, 640), (360, 740), (390, 844)]
+LIVE_SIZE = (390, 844)
+WAIT_MS = 15_000
+BROWSER_ARGS = [
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+    "--disable-gpu",
+]
+
+# Remembers the page's timers so the longest name is not overwritten.
+RECORD_INTERVALS = """
+window.__intervals = [];
+const original = window.setInterval.bind(window);
+window.setInterval = (...args) => {
+  const id = original(...args);
+  window.__intervals.push(id);
+  return id;
+};
+"""
+
+SET_LONGEST_NAME = """
+async () => {
+  const { PALETTE } = await import('./js/palette.js');
+  const longest = PALETTE[3]
+    .map((entry) => entry.name)
+    .reduce((a, b) => (b.length > a.length ? b : a));
+  window.__intervals.forEach((id) => clearInterval(id));
+  document.querySelector('#reading').textContent = "It's " + longest;
+  return window.__intervals.length;
+}
+"""
+
+MEASURE = """
+() => ({
+  scrollWidth: document.documentElement.scrollWidth,
+  scrollHeight: document.documentElement.scrollHeight,
+  boxes: ['#reading', '#torch', '#flip', '#fewer', '#more'].map((selector) => {
+    const r = document.querySelector(selector).getBoundingClientRect();
+    return { selector, left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  }),
+})
+"""
+
+problems = []
+
+
+def problem(where, text):
+    lines = str(text).strip().splitlines()
+    line = f"FAIL {where}: {lines[0][:300] if lines else 'unknown error'}"
+    problems.append(line)
+    print(line, flush=True)
+
+
+def attempt(where, step, action):
+    """Run one step; record a failure instead of stopping."""
+    try:
+        action()
+    except Exception as error:
+        problem(where, f"{step}: {error}")
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".html": "text/html",
+        ".css": "text/css",
+        ".js": "text/javascript",
+    }
+
+    def log_message(self, format, *args):
+        pass
+
+
+def new_page(browser, where, width, height):
+    context = browser.new_context(
+        viewport={"width": width, "height": height},
+        device_scale_factor=2,
+        is_mobile=True,
+        has_touch=True,
+        permissions=["camera"],
+    )
+    context.set_default_timeout(WAIT_MS)
+    page = context.new_page()
+
+    def on_response(response):
+        if response.status >= 400 and not urlsplit(response.url).path.endswith("/favicon.ico"):
+            problem(where, f"HTTP {response.status} for {response.url}")
+
+    page.on("pageerror", lambda error: problem(where, f"page error: {error}"))
+    page.on("response", on_response)
+    return context, page
+
+
+def wait_for(page, where, step, expression):
+    attempt(where, step, lambda: page.wait_for_function(expression, timeout=WAIT_MS))
+
+
+def wait_for_video(page, where):
+    wait_for(page, where, "waiting for video",
+             "() => document.querySelector('#video').videoWidth > 0")
+
+
+def save(page, where, name):
+    attempt(where, f"screenshot {name}", lambda: page.screenshot(path=str(SHOTS / name)))
+
+
+def check_fit(page, where, state, width, height):
+    page.evaluate("() => window.scrollTo(0, 0)")
+    measured = page.evaluate(MEASURE)
+    if measured["scrollWidth"] > width or measured["scrollHeight"] > height:
+        problem(where, f"{state}: document is {measured['scrollWidth']}x{measured['scrollHeight']}, "
+                       f"viewport {width}x{height}")
+    for box in measured["boxes"]:
+        left, top, right, bottom = (box[k] for k in ("left", "top", "right", "bottom"))
+        empty = right <= left or bottom <= top
+        # Half a pixel of slack for fractional layout.
+        outside = left < -0.5 or top < -0.5 or right > width + 0.5 or bottom > height + 0.5
+        if empty or outside:
+            problem(where, f"{state}: {box['selector']} {'has no size' if empty else 'is outside'}: "
+                           f"left {left:.1f} top {top:.1f} right {right:.1f} bottom {bottom:.1f}, "
+                           f"viewport {width}x{height}")
+
+
+def check_message_hidden(page, where):
+    if not page.is_hidden("#message"):
+        problem(where, f"#message is showing: {page.text_content('#message')}")
+
+
+def check_shade_buttons(page, where):
+    page.click("#more")
+    page.click("#more")
+    if not page.is_disabled("#more"):
+        problem(where, "#more is not disabled after two clicks")
+    if not page.is_enabled("#fewer"):
+        problem(where, "#fewer is not enabled after two clicks on #more")
+
+
+def set_longest_name(page, where):
+    if page.evaluate(SET_LONGEST_NAME) == 0:
+        problem(where, "no sampling timer was recorded")
+
+
+def check_size(browser, url, width, height):
+    size = f"{width}x{height}"
+    context, page = new_page(browser, size, width, height)
+    try:
+        page.add_init_script(RECORD_INTERVALS)
+        attempt(size, "loading", lambda: page.goto(url))
+        wait_for_video(page, size)
+        wait_for(page, size, "waiting for a colour name",
+                 "() => document.querySelector('#reading').textContent.trim() !== \"It's \\u2026\"")
+        wait_for(page, size, "waiting for the box colour",
+                 "() => document.querySelector('#box').style.backgroundColor !== ''")
+        attempt(size, "message check", lambda: check_message_hidden(page, size))
+        attempt(size, "home fit", lambda: check_fit(page, size, "home", width, height))
+        save(page, size, f"home-{size}.png")
+
+        attempt(size, "shade buttons", lambda: check_shade_buttons(page, size))
+        attempt(size, "scrolling", lambda: page.evaluate("() => window.scrollTo(0, 0)"))
+        save(page, size, f"shades-{size}.png")
+
+        attempt(size, "setting the longest name", lambda: set_longest_name(page, size))
+        attempt(size, "longest fit", lambda: check_fit(page, size, "longest", width, height))
+        save(page, size, f"longest-{size}.png")
+    finally:
+        context.close()
+
+
+def check_live(browser):
+    width, height = LIVE_SIZE
+    context, page = new_page(browser, "live", width, height)
+
+    def load():
+        response = page.goto(LIVE_URL)
+        status = response.status if response else None
+        if status != 200:
+            problem("live", f"status {status}, expected 200")
+        title = page.title()
+        if title != "Fuible":
+            problem("live", f"title {title!r}, expected 'Fuible'")
+
+    try:
+        attempt("live", "loading", load)
+        wait_for_video(page, "live")
+        save(page, "live", f"live-{width}x{height}.png")
+    finally:
+        context.close()
+
+
+def run_checked(where, check):
+    before = len(problems)
+    attempt(where, "check", check)
+    if len(problems) == before:
+        print(f"ok {where}", flush=True)
+
+
+def main():
+    # Browser messages may hold characters the console cannot encode.
+    sys.stdout.reconfigure(errors="replace")
+    SHOTS.mkdir(exist_ok=True)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(SITE)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=BROWSER_ARGS)
+            try:
+                for width, height in SIZES:
+                    run_checked(f"{width}x{height}",
+                                partial(check_size, browser, url, width, height))
+                run_checked("live", partial(check_live, browser))
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+    if problems:
+        print(f"{len(problems)} problem(s)")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
