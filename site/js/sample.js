@@ -1,6 +1,8 @@
 // Pure sampling helpers: where the centre box sits in the video frame, and
 // the average colour of a block of RGBA pixels.
 
+import { byteToLinear, linearToSrgb } from './color.js';
+
 /**
  * The square of the video frame shown inside the centre box.
  * The view crops the video to a square (object-fit: cover), so the visible
@@ -25,17 +27,6 @@ export function sampleRegion(videoWidth, videoHeight, fraction) {
   };
 }
 
-const TO_LINEAR = new Float64Array(256);
-for (let i = 0; i < 256; i++) {
-  const c = i / 255;
-  TO_LINEAR[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
-
-function linearToSrgb(value) {
-  const c = Math.min(1, Math.max(0, value));
-  const s = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
-  return s * 255;
-}
 
 /**
  * Average colour of RGBA pixel data (as from getImageData), averaged in
@@ -51,9 +42,9 @@ export function averageColour(data) {
   let g = 0;
   let b = 0;
   for (let i = 0; i < pixels * 4; i += 4) {
-    r += TO_LINEAR[data[i]];
-    g += TO_LINEAR[data[i + 1]];
-    b += TO_LINEAR[data[i + 2]];
+    r += byteToLinear(data[i]);
+    g += byteToLinear(data[i + 1]);
+    b += byteToLinear(data[i + 2]);
   }
   return {
     r: linearToSrgb(r / pixels),

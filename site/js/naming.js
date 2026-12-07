@@ -2,27 +2,11 @@
 // nearest reference colour from palette.js, with distance measured in OKLab.
 
 import { PALETTE } from './palette.js';
-
-function srgbToLinear(channel) {
-  const c = channel / 255;
-  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
+import { srgbToLinear, linearToOklab } from './color.js';
 
 /** Convert sRGB (0 to 255 per channel) to OKLab {L, a, b}. */
 export function rgbToOklab({ r, g, b }) {
-  const lr = srgbToLinear(r);
-  const lg = srgbToLinear(g);
-  const lb = srgbToLinear(b);
-
-  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
-  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
-  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
-
-  return {
-    L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    a: 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    b: 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  };
+  return linearToOklab([srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)]);
 }
 
 export const MIN_LEVEL = 1;
