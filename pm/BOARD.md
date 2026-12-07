@@ -258,3 +258,16 @@ Done when: A line such as "RGB 12, 34, 56" directly under the name shows the rou
 Notes: Files: site/index.html, site/js/app.js, site/styles.css, test/app.test.js, test/page.test.js, pm/recipes/phone-check.py, test/recipe.test.js. The values come from the same reading as the name; the frame loop must still never write to the page. An existing test expects the hint directly after the name and needs updating. The hint stays outside the camera view. Make room by adjusting the .frame height term or gaps; the camera view may shrink to no less than 12rem. Waits for the logo task because both change the same layout, stylesheet and fit checks.
 Owner request: D-3
 
+### T-041 Add a footer with About and a GitHub link
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 3.1
+- blocked-by: T-040
+- model: default
+
+Goal: A footer offers an About link that opens a popover describing the project, and a link to the project's GitHub repository.
+Done when: The page has a footer with an About control that opens a popover (native HTML popover, closable by a close button, tapping outside or Escape) and a link to https://github.com/schlaus/fuible. Tests allow exactly that one outside address and still refuse every other. pm/recipes/phone-check.py checks that both footer controls fit without scrolling at all three sizes, that the popover is not visible while closed, and that once opened it is within the screen, and saves a picture of it open; tests cover the footer markup.
+Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py, test/recipe.test.js. Popover text, from the owner's own description, keep it as written: 'Fuible, short for "F U, It's BLuE", is a simple web app aimed at resolving disagreements, arguments, marital crises and armed conflicts over what color something is.' Then one more line: 'Everything runs on your device. Camera pictures are not sent anywhere.' Add nothing else. The GitHub link is an ordinary link; the page still loads no outside files. The closed popover must stay hidden, so do not give it a display value outside its open state. The camera view may shrink to no less than 12rem to make room. Waits for the RGB task because both change the same layout, stylesheet and fit checks.
+Owner request: D-3
+
