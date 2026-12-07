@@ -48,10 +48,11 @@ It is published from `site/` to https://schlaus.github.io/fuible.
 | `site/index.html` | The single page. Element ids are used by `app.js` and the tests, so keep them. |
 | `site/styles.css` | All styling. No inline styles or `<style>` blocks. |
 | `site/js/app.js` | Wires the page together: camera, frame loop into the pipeline (requestVideoFrameCallback, timer fallback), display timer at `sampleIntervalMs`, buttons, reading. The frame loop never writes to the page; `pm/recipes/phone-check.py` clears the display timer to freeze the reading. |
-| `site/js/config.js` | Tunable values (box fraction, sample interval, starting shade level, measuring and `classify` thresholds). Change them only here. |
+| `site/js/config.js` | Tunable values (box fraction, sample interval, starting shade level, measuring, `classify` and `confidence` thresholds). Change them only here. |
 | `site/js/camera.js` | Opening the camera, flashlight and camera switching. |
 | `site/js/sample.js` | Which video pixels to sample, and averaging them in linear light. |
-| `site/js/naming.js` | `classifyColour(rgb, level, {noise})`: neutral or chromatic first (noise floor, lightness-dependent chroma, dark-colour rule), then the nearest reference in OKLab among references of the same kind. `nameColour` returns just the name. |
+| `site/js/naming.js` | `classifyColour(rgb, level, {noise})`: neutral or chromatic first (noise floor, lightness-dependent chroma, dark-colour rule), then the nearest reference in OKLab among references of the same kind; also reports `margin` to the runner-up and `cutoffMargin` to the grey/colour cut-off. `nameColour` returns just the name. |
+| `site/js/confidence.js` | `judgeConfidence(reading, classification, {level})`: sure or unsure, a 0-1 score and the main reason (`dark`, `glare`, `mixed`, `unsteady`, `light`, `close`). Pure; not wired into `app.js` yet. |
 | `site/js/color.js` | Shared colour maths: sRGB/linear, linear to OKLab, OKLab to OKLCH. |
 | `site/js/illuminant.js` | Light estimation (Shades of Gray on the whole frame, with a reliability figure) and the per-channel gains that cancel it. |
 | `site/js/measure.js` | Robust per-frame (glare/outlier rejection) and rolling-window (trimmed mean) measuring. |

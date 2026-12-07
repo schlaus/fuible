@@ -68,4 +68,29 @@ export const CONFIG = Object.freeze({
      *  (0 = every dark colour matched at that lightness, 1 = no lift). */
     darkKeep: 0.25,
   },
+  /** Sure or unsure (confidence.js; not wired in yet). Each figure is divided by
+   *  its limit; at or above 1 the name is unsure. Untested on a real phone. */
+  confidence: {
+    /** Share of box pixels whose brightest channel is below measure.darkLevel. */
+    darkLimit: 0.5,
+    /** Share of box pixels with a channel at or above measure.clipLevel. */
+    clipLimit: 0.2,
+    /** Share of box pixels left out as outliers, glare or dark (mixed box). */
+    rejectLimit: 0.3,
+    /** Frame-to-frame std dev (linear, largest channel) relative to the brightest
+     *  linear channel of the colour, itself at least `noiseBrightnessFloor`. Pixel
+     *  noise averages away over the box; flicker and movement do not. */
+    noiseLimit: 0.03,
+    noiseBrightnessFloor: 0.05,
+    /** Below this light-estimate reliability, the name must survive a warm and a
+     *  cool gain shift of `lightShift` (linear gains [1±s, 1, 1∓s]). Low
+     *  reliability alone is normal (one colour filling the view). */
+    lightTrusted: 0.5,
+    lightShift: 0.1,
+    /** OKLab distance by which the runner-up name must be farther away. */
+    closeMargin: 0.02,
+    /** Relative colourfulness change that must not flip grey and colour
+     *  (classifyColour's cutoffMargin). */
+    cutoffMargin: 0.1,
+  },
 });

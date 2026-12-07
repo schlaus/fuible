@@ -1,0 +1,214 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { judgeConfidence, shiftedNames } from '../site/js/confidence.js';
+import { createPipeline } from '../site/js/pipeline.js';
+import { classifyColour } from '../site/js/naming.js';
+import { PALETTE } from '../site/js/palette.js';
+import { CONFIG } from '../site/js/config.js';
+import { linearToSrgb, srgbToLinear } from '../site/js/color.js';
+
+// Synthetic frames only (made-up pixels, seeded noise). Not evidence about real phones.
+const LIMITS = CONFIG.confidence;
+const LEVEL = 1;
+const RED = [0.6, 0.02, 0.02]; // linear; sRGB about (203, 39, 39)
+
+// Varied scene (linear light), symmetric over channels so its light is neutral.
+const VARIED = [
+  [0.7, 0.05, 0.05], [0.05, 0.7, 0.05], [0.05, 0.05, 0.7],
+  [0.7, 0.7, 0.05], [0.05, 0.7, 0.7], [0.7, 0.05, 0.7],
+  [0.7, 0.3, 0.05], [0.05, 0.7, 0.3], [0.3, 0.05, 0.7],
+  [0.2, 0.2, 0.2], [0.5, 0.5, 0.5],
+];
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const gauss = (rand) => Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
+
+/** RGBA bytes: pixel i gets colourAt(i) (linear) times `gain`, plus sRGB noise `sigma`. */
+function pixels(count, colourAt, rand, sigma, gain = 1) {
+  const data = new Uint8ClampedArray(count * 4);
+  for (let i = 0; i < count; i++) {
+    const lin = colourAt(i);
+    for (let c = 0; c < 3; c++) {
+      data[i * 4 + c] = Math.round(linearToSrgb(lin[c] * gain) + gauss(rand) * sigma);
+    }
+    data[i * 4 + 3] = 255;
+  }
+  return data;
+}
+
+/**
+ * Feed a window of synthetic frames through the pipeline.
+ * region(i) = linear colour of box pixel i; view(i) = of whole-frame pixel i;
+ * flicker = per-frame brightness change, alternating +flicker and -flicker.
+ */
+function measure({ region = () => RED, view = (i) => VARIED[i % VARIED.length], sigma = 1, flicker = 0, seed = 1 }) {
+  const rand = rng(seed);
+  const pipeline = createPipeline(CONFIG);
+  for (let f = 0; f < CONFIG.frames.window; f++) {
+    const gain = 1 + (f % 2 ? flicker : -flicker);
+    pipeline.addFrame(pixels(16 * 16, region, rand, sigma, gain), pixels(64 * 64, view, rand, sigma, gain));
+  }
+  return pipeline.reading();
+}
+
+const classify = (reading) => classifyColour(reading.colour, LEVEL, { noise: reading.noise });
+const judge = (reading, classification = classify(reading)) =>
+  judgeConfidence(reading, classification, { level: LEVEL });
+
+/** The figure the 'unsteady' check uses, for the report. */
+function relativeNoise(reading) {
+  const top = Math.max(LIMITS.noiseBrightnessFloor, ...['r', 'g', 'b'].map((k) => srgbToLinear(reading.colour[k])));
+  return Math.max(...reading.noise) / top;
+}
+
+const clean = measure({});
+
+test('a steady, well-exposed, clear-cut colour is sure', (t) => {
+  const result = judge(clean);
+  t.diagnostic(`clean: name ${classify(clean).name}, relative noise ${relativeNoise(clean).toExponential(2)}, ratios ${JSON.stringify(result.ratios)}`);
+  assert.equal(classify(clean).name, 'Red');
+  assert.ok(clean.stats.illuminantReliability > 0.9, 'varied view: light estimate trusted');
+  assert.equal(result.reason, null);
+  assert.equal(result.sure, true);
+  assert.ok(result.score > 0.5 && result.score <= 1);
+});
+
+test('sensor noise alone averages away over the box and stays sure', (t) => {
+  const reading = measure({ sigma: 5, seed: 2 });
+  t.diagnostic(`pixel noise sigma 5 sRGB: relative noise ${relativeNoise(reading).toExponential(2)}`);
+  assert.equal(judge(reading).reason, null);
+});
+
+test('high frame-to-frame noise is unsure: unsteady', (t) => {
+  const reading = measure({ sigma: 5, flicker: 0.1, seed: 3 });
+  const result = judge(reading);
+  t.diagnostic(`flicker ±10% plus sigma 5: relative noise ${relativeNoise(reading).toExponential(2)}`);
+  assert.equal(result.sure, false);
+  assert.equal(result.reason, 'unsteady');
+  assert.ok(result.score <= 0.5);
+});
+
+test('heavy clipping is unsure: glare', () => {
+  // Blown-out glare over 60% of the box; the rest is the red surface.
+  const reading = measure({ region: (i) => (i % 5 < 3 ? [1, 1, 1] : RED), seed: 4 });
+  assert.ok(reading.stats.clippedFraction > 0.5);
+  const result = judge(reading);
+  assert.equal(result.sure, false);
+  assert.equal(result.reason, 'glare');
+});
+
+test('a very dark box is unsure: dark', () => {
+  const reading = measure({ region: () => [0.01, 0.01, 0.01], seed: 5 });
+  const result = judge(reading);
+  assert.equal(result.sure, false);
+  assert.equal(result.reason, 'dark');
+});
+
+test('many rejected pixels (a box over two colours) is unsure: mixed', () => {
+  const reading = measure({ region: (i) => (i % 5 < 2 ? [0.02, 0.05, 0.6] : RED), seed: 6 });
+  assert.ok(reading.stats.rejectedFraction > LIMITS.rejectLimit);
+  assert.equal(reading.stats.clippedFraction, 0);
+  const result = judge(reading);
+  assert.equal(result.sure, false);
+  assert.equal(result.reason, 'mixed');
+});
+
+/** Bisect between two colours (sRGB objects) whose test(c) differs; returns the colour at the change. */
+function boundary(a, b, test) {
+  const at = (t) => ({ r: a.r + t * (b.r - a.r), g: a.g + t * (b.g - a.g), b: a.b + t * (b.b - a.b) });
+  const start = test(at(0));
+  assert.notEqual(test(at(1)), start, 'the ends must differ');
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (test(at(mid)) === start) lo = mid;
+    else hi = mid;
+  }
+  return at(hi);
+}
+
+test('a near-tie between two names is unsure: close', () => {
+  const tie = boundary({ r: 255, g: 215, b: 0 }, { r: 255, g: 165, b: 0 }, (c) => classifyColour(c, LEVEL).name);
+  const reading = { ...clean, colour: tie };
+  const classification = classify(reading);
+  assert.ok(classification.margin < LIMITS.closeMargin, `margin ${classification.margin}`);
+  const result = judge(reading, classification);
+  assert.equal(result.sure, false);
+  assert.equal(result.reason, 'close');
+});
+
+test('a colour right at the grey/colour cut-off is unsure: close', () => {
+  const edge = boundary({ r: 140, g: 140, b: 140 }, { r: 100, g: 140, b: 190 }, (c) => classifyColour(c, LEVEL).neutral);
+  const reading = { ...clean, colour: edge };
+  const classification = classify(reading);
+  assert.ok(classification.cutoffMargin < LIMITS.cutoffMargin, `cut-off margin ${classification.cutoffMargin}`);
+  const result = judge(reading, classification);
+  assert.equal(result.sure, false);
+  assert.equal(result.reason, 'close');
+});
+
+test('cutoffMargin: Infinity for exact greys, large for strong colours, small at the cut-off', () => {
+  assert.equal(classifyColour({ r: 128, g: 128, b: 128 }).cutoffMargin, Infinity);
+  assert.ok(classifyColour({ r: 255, g: 0, b: 0 }).cutoffMargin > 0.5);
+  assert.ok(classifyColour({ r: 128, g: 128, b: 140 }).cutoffMargin > 0);
+});
+
+test('a strong one-colour view with an untrusted light estimate stays sure', () => {
+  const reading = measure({ view: () => RED, seed: 7 });
+  assert.ok(reading.stats.illuminantReliability < LIMITS.lightTrusted, 'one colour fills the view');
+  assert.equal(classify(reading).name, 'Red');
+  const result = judge(reading);
+  assert.equal(result.reason, null);
+  assert.equal(result.sure, true);
+});
+
+test('a borderline colour whose name flips under the light shift is unsure only when the light is untrusted', (t) => {
+  // Look for a colour between two references of different names that is not a
+  // near-tie or near the cut-off, yet changes name under the configured shift.
+  const refs = PALETTE[LEVEL].flatMap(({ name, refs: points }) => points.map((p) => ({ name, ...p })));
+  let found = null;
+  search: for (const a of refs) {
+    for (const b of refs) {
+      if (a.name === b.name) continue;
+      for (let s = 0.025; s < 1; s += 0.025) {
+        const colour = { r: a.r + s * (b.r - a.r), g: a.g + s * (b.g - a.g), b: a.b + s * (b.b - a.b) };
+        const c = classifyColour(colour, LEVEL, { noise: clean.noise });
+        if (c.margin <= LIMITS.closeMargin || c.cutoffMargin <= LIMITS.cutoffMargin) continue;
+        const names = shiftedNames(colour, LEVEL, clean.noise, LIMITS.lightShift);
+        if (names.some((n) => n !== c.name)) {
+          found = { colour, classification: c, names };
+          break search;
+        }
+      }
+    }
+  }
+  assert.ok(found, 'some colour between references flips under the light shift');
+  const { colour, classification, names } = found;
+  t.diagnostic(`borderline ${JSON.stringify(colour)} is ${classification.name}, warm/cool ${names.join('/')}, margin ${classification.margin.toFixed(3)}`);
+
+  const untrusted = { ...clean, colour, stats: { ...clean.stats, illuminantReliability: 0 } };
+  const result = judgeConfidence(untrusted, classification, { level: LEVEL });
+  assert.equal(result.sure, false);
+  assert.equal(result.reason, 'light');
+
+  const trusted = { ...clean, colour, stats: { ...clean.stats, illuminantReliability: 1 } };
+  assert.equal(judgeConfidence(trusted, classification, { level: LEVEL }).reason, null);
+});
+
+test('every threshold lives in CONFIG.confidence', () => {
+  for (const key of ['darkLimit', 'clipLimit', 'rejectLimit', 'noiseLimit', 'noiseBrightnessFloor',
+    'lightTrusted', 'lightShift', 'closeMargin', 'cutoffMargin']) {
+    assert.equal(typeof LIMITS[key], 'number', key);
+  }
+});
