@@ -667,3 +667,16 @@ Goal: When Fuible is unsure, the user can calibrate: put something white or grey
 Done when: test/app.test.js shows: Calibrate is offered when unsure, with or without a torch; once started, the steps stay on screen even if the reference reads as sure; confirming applies the calibration and restarts the measurement; a rejected reference says why and changes nothing; Cancel changes nothing; while calibrated a Clear control is shown; calibration is dropped on camera switch, camera restart and torch toggle. test/page.test.js, test/style.test.js, test/controls.test.js and test/recipe.test.js pass, with the new controls in phone-check's 360x640 fit check.
 Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (provisional texts), pm/recipes/phone-check.py, test files above. Use calibrationFrom and pipeline.setCalibration from site/js/calibration.js and pipeline.js. Provisional plain wording: 'Calibrate', 'Put something white or grey in the box', 'Use this', 'Cancel', 'Calibrated', 'Clear'. Kept for the session only, nothing stored. Goes live on merge.
 
+### T-033 Compare flashlight off and on (logic and camera locking)
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.4
+- blocked-by: T-030
+- model: default
+
+Goal: Where the camera lets exposure and white balance be locked, Fuible can work out the colour from the difference between flashlight-off and flashlight-on measurements, which takes the room's light out, and it refuses the result whenever the lock cannot be trusted.
+Done when: New test/differential.test.js shows that synthetic off and on measurements under a tinted room light give the object's untinted colour, and that too little flashlight effect, clipping in the on measurement, unsteady input, and an off measurement that shifts when the camera is locked are each reported unusable. test/camera.test.js covers, with fake tracks: detecting lock support; locking and unlocking; a rejected lock; a lock that is accepted but not reflected in getSettings(); and exposure or white-balance settings that change across a torch toggle, each of the last three reported as failed. test/agents.test.js passes.
+Notes: Files: site/js/differential.js (new), site/js/camera.js, site/js/config.js (limits), AGENTS.md, test/differential.test.js, test/camera.test.js. Not wired into the page here. Subtract in linear light. The difference's brightness depends on distance, so take only its colour from it and keep the luminance of the flashlight-on measurement, so black, grey and white naming still works. Locking needs exposureMode and whiteBalanceMode 'manual' in getCapabilities; without both, report unsupported. Do not trust applyConstraints resolving: read getSettings() back after locking and again after the torch toggle. Many phones will not support this, and no real phone is available to try, so every doubt must end in 'unusable'. Always unlock afterwards.
+
