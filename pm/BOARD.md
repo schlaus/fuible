@@ -6,10 +6,11 @@
 ## Tasks
 
 ### T-001 Survey the repository and propose tasks
-- status: hold
+- status: proposed
 - approved: no
 - machine: contti
 - review: trust
+- purpose: backlog
 - branch: task/T-001-survey-the-repository-and-propose-tasks
 - model: default
 - last-run: 2026-12-07 09:59 · hold · run 1
