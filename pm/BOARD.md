@@ -21,18 +21,36 @@ Report: I added a README saying what Fuible is: a phone web page that names the 
 New file README.md only. Sections: intro, What it does, Scope, First milestone (with status), Project layout, Running locally, Licence (MIT, from LICENSE). The board's T-002 note says this task was waiting for an owner brief (decision 1). I found no separate brief in the repo, so I used the Goal 1 text as the brief. The README doesn't state a purpose or audience beyond that text. The "Not in scope" list (no saving or sharing, the logo is a placeholder, names are everyday names and not exact measurements) is my own guess from what is built, and the README labels it as not yet confirmed by the owner. Wherever the README says the page is live, it also says that hasn't been confirmed yet. The "Running locally" section uses `npm test` and `python3 -m http.server -d site 8000`; I haven't run either here. Verification: I checked that no test reads README.md: page.test.js only scans site/js. The driver's usual `node --test` run should be unaffected.
 
 ### T-028 Split the centre box: camera colour above, corrected colour below
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.1
 - branch: task/T-028-split-the-centre-box-camera-colour-above
 - model: default
-- last-run: 2026-12-07 12:06 · running on contti · run 72
+- last-run: 2026-12-07 12:07 · awaiting-review · run 72
 
 Goal: The centre box is divided in half by a horizontal divider. The upper half shows the colour as the camera sees it and the lower half shows the corrected colour that the name is judged from (owner's answer to Q-5).
 Done when: test/app.test.js and test/page.test.js check that the upper half is filled from reading.observed and the lower half from reading.colour, that equal values give identical fill strings in both halves, and that both are cleared on reset; test/style.test.js checks that the divider is horizontal at mid-height and fully opaque, that the box keeps its size, square corners and black and white outline, and that nothing tints or filters either half; test/controls.test.js passes, and test/agents.test.js passes if AGENTS.md is edited.
 Notes: Files: site/js/app.js, site/index.html, site/styles.css, test/app.test.js, test/page.test.js, test/style.test.js, AGENTS.md (only the box rule and the app.js row if they become wrong). site/js/pipeline.js already returns both colours; do not change it or the naming. Keep setting the upper (camera) colour as #box's own backgroundColor, because pm/recipes/phone-check.py waits on it, and add a child element covering the lower half for the corrected colour, with its top edge as a thin divider. The divider must stay visible on light and dark colours using solid colours only (for example a black and white double line), with no transparency. Format and round both fills the same way, so the halves match exactly when no correction applies. The lower half shows reading.colour, whatever corrections went into it (calibration may add to it later). While waiting for a first reading and after a reset, both halves are empty as the box is today; the divider may stay. No labels or extra text. The box size and the sampled region stay the same. Goes live on merge.
+
+Report: The centre box is now split in two: the top half shows the colour as the camera sees it and the bottom half shows the corrected colour the name is based on, with a thin black-and-white line between them. I couldn't run the tests or view the page here, and it hasn't been tried on a phone.
+
+|
+  Changes:
+  - `#box` keeps its own fill from `reading.observed`.
+  - A new empty child, `#corrected` / `.corrected`, covers the lower half and is filled from `reading.colour`.
+  - Both fills go through one `fill()` function in `site/js/app.js`, and both are cleared on reset.
+  - The divider is a 1px white line just above mid-height and a 1px black line just below, both solid. It stays visible over the live view while waiting for a first reading.
+  - Box size, outline, sampled region, naming and `pipeline.js` are unchanged.
+  - I updated the box rule in AGENTS.md; the app.js row was still accurate.
+
+  Tests:
+  - `test/app.test.js` now runs `fill`, `update` and `resetMeasurement` from the app source against fake elements.
+  - `test/page.test.js` and `test/style.test.js` cover the markup, divider and box size.
+  - The `body()` helper in `app.test.js` now skips braces in a parameter list.
+
+  Checks to run: app, page, style, controls and agents tests, then recipe phone-check after merge. No picture of the split box was made.
 
 ### T-003 Add AGENTS.md conventions
 - status: done
