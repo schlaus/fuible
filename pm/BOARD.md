@@ -231,3 +231,15 @@ Done when: CONFIG.boxFraction is 0.2 divided by the square root of 2 (about 0.14
 Notes: Edit site/js/config.js and test/sample.test.js. The owner asked for 50% of the current AREA, so the side shrinks by 1/sqrt(2), not by half. In the tests, change only what pins the configured value: many 0.2 literals passed to sampleRegion are arbitrary inputs and can stay. Check that no other code assumes 0.2. The split of the box into camera colour above and corrected colour below stays as it is.
 Owner request: D-3
 
+### T-039 Show the owner's logo at the top of the page
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 3.1
+- model: default
+
+Goal: The owner's logo replaces the placeholder sign at the top of the page and is readable on a phone, with the page still fitting without scrolling.
+Done when: site/index.html shows svg/fuible-logo.svg by a relative URL with alt text, and the placeholder sign, its sparkles and their styles are gone. The logo is at least 4rem tall at 360x640 and keeps its proportions. Tests in test/page.test.js and test/style.test.js allow exactly the image svg/fuible-logo.svg besides the script and stylesheet, and no other. pm/recipes/phone-check.py fails when the logo does not load (natural width 0) on the local page and checks that it fits at all three sizes; test/recipe.test.js covers that check.
+Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py, test/recipe.test.js. Do not edit the SVG itself (it is large; do not read it whole, its viewBox is 77 75 1344 855). The height term in the .frame rule must grow to make room for the taller header; the camera view may shrink to no less than 12rem. test/style.test.js has a minimum for that term which still applies. Add the svg content type to the recipe's local server. Do not add the new logo check to the live-page check, which sees main and not this branch. Restyling the rest of the page is a later task.
+Owner request: D-3
+
