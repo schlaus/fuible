@@ -171,12 +171,14 @@ Whole task as it stands: the shade names and their reference colours are data in
 Dropped name: Silver, from level 3, because it can't be told apart from Light grey. The shade list is a provisional draft the owner can edit.
 
 ### T-013 Flashlight and camera-switch buttons
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 1.3
 - blocked-by: T-011
+- branch: task/T-013-flashlight-and-camera-switch-buttons
 - model: default
+- last-run: 2026-12-07 10:37 · running on contti · run 20
 
 Goal: Small buttons turn the flashlight on and off and switch between the device's cameras.
 Done when: The driver's checks pass test/controls.test.js with fake media devices (torch is applied on and off when the track supports it and reported unavailable when it does not; switching cycles through all video inputs and stops the previous track; with one camera switching is unavailable; the flashlight state resets on switch), and test/camera.test.js and test/page.test.js still pass.
