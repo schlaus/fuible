@@ -17,7 +17,29 @@ test('every element id app.js uses exists in index.html', () => {
   }
 });
 
-test('page has the logo placeholder, video, box and initial reading', () => {
+test('the header shows the owner\'s logo by a relative URL, with alt text', () => {
+  const header = html.match(/<header[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? '';
+  const imgs = [...header.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 1, 'one image in the header');
+  assert.match(imgs[0], /\ssrc="svg\/fuible-logo\.svg"/);
+  assert.match(imgs[0], /\salt="Fuible"/);
+  // Its proportions: the SVG's viewBox is 1344 x 855.
+  assert.match(imgs[0], /\swidth="1344"/);
+  assert.match(imgs[0], /\sheight="855"/);
+  // The placeholder sign and its sparkles are gone, markup and styles.
+  assert.doesNotMatch(html, /logo-placeholder|sparkle|<svg[\s>]/i);
+  assert.doesNotMatch(css, /logo-placeholder|sparkle/i);
+});
+
+test('the logo is at least 4rem tall and keeps its proportions', () => {
+  const rule = css.match(/\n\.logo\s*\{([^}]*)\}/)?.[1] ?? '';
+  const height = rule.match(/(?:^|;|\s)height:\s*(\d+(?:\.\d+)?)rem/)?.[1];
+  assert.ok(Number(height) >= 4, `logo height ${height}rem`);
+  assert.match(rule, /width:\s*auto/);
+  assert.doesNotMatch(rule, /aspect-ratio|object-fit:\s*fill/);
+});
+
+test('page has the logo, video, box and initial reading', () => {
   assert.match(html, /Fuible/);
   assert.match(html, /<video[^>]*\sautoplay[\s>]/);
   assert.match(html, /<video[^>]*\smuted[\s>]/);
