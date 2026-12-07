@@ -21,12 +21,14 @@ Report: I added a README saying what Fuible is: a phone web page that names the 
 New file README.md only. Sections: intro, What it does, Scope, First milestone (with status), Project layout, Running locally, Licence (MIT, from LICENSE). The board's T-002 note says this task was waiting for an owner brief (decision 1). I found no separate brief in the repo, so I used the Goal 1 text as the brief. The README doesn't state a purpose or audience beyond that text. The "Not in scope" list (no saving or sharing, the logo is a placeholder, names are everyday names and not exact measurements) is my own guess from what is built, and the README labels it as not yet confirmed by the owner. Wherever the README says the page is live, it also says that hasn't been confirmed yet. The "Running locally" section uses `npm test` and `python3 -m http.server -d site 8000`; I haven't run either here. Verification: I checked that no test reads README.md: page.test.js only scans site/js. The driver's usual `node --test` run should be unaffected.
 
 ### T-028 Split the centre box: camera colour above, corrected colour below
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.1
+- branch: task/T-028-split-the-centre-box-camera-colour-above
 - model: default
+- last-run: 2026-12-07 12:06 · running on contti · run 72
 
 Goal: The centre box is divided in half by a horizontal divider. The upper half shows the colour as the camera sees it and the lower half shows the corrected colour that the name is judged from (owner's answer to Q-5).
 Done when: test/app.test.js and test/page.test.js check that the upper half is filled from reading.observed and the lower half from reading.colour, that equal values give identical fill strings in both halves, and that both are cleared on reset; test/style.test.js checks that the divider is horizontal at mid-height and fully opaque, that the box keeps its size, square corners and black and white outline, and that nothing tints or filters either half; test/controls.test.js passes, and test/agents.test.js passes if AGENTS.md is edited.
