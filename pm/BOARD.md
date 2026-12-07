@@ -106,14 +106,14 @@ Notes: Proposed by the agent working on T-033 (run 79).
 Why not now: needs a real phone, and choosing between the approaches is a design decision
 
 ### T-035 Run the flashlight off/on comparison sequence, with safe interruption
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.4
 - branch: task/T-035-run-the-flashlight-off-on-comparison-seq
 - model: default
-- last-run: 2026-12-07 12:41 · running on contti · run 87
+- last-run: 2026-12-07 12:45 · awaiting-review · run 87
 
 Goal: A tested piece, site/js/comparison.js, that runs the flashlight off, on, off measurement with the camera locked. It reports one of: success (with the result, a same-thing check and a release), fall back (use the plain flashlight) or aborted, and says if unlocking failed. It always leaves the flashlight state truthful, and unlocked except while a success is held. Nothing changes on the page yet.
 Done when: New tests in test/comparison.test.js, with fake camera tracks and readings, pass in the driver's checks and cover: success; lock unsupported or failed; a torch step failing or the lock being lost; an unusable differentialColour result; frames never arriving (time limit); abort during each measuring step; abort while the lock call and a torch call are still pending, with no relock or torch-on afterwards; unlockCamera resolving false; release unlocking once, and a second release doing nothing. Each non-success test asserts the fake track's final lock and torch state. test/camera.test.js and test/agents.test.js pass.
@@ -124,6 +124,27 @@ Sequence: lock with the flashlight off, measure off, on, off again, compute. Ski
 On success: leave the flashlight on and the camera still locked, and return the result plus the observed colour of a fresh reading taken after the final switch on. The same-thing check compares a later live reading's observed colour with it, within the config tolerance.
 On any failure: unlock and report fall back. On abort: unlock and do not switch the flashlight on.
 torchWhileLocked bypasses createCameraControl, so add a small method there that keeps its torchOn truthful; camera.torchOn stays the only place the flashlight state is read.
+
+Report: Added the piece that runs the flashlight off, on, off comparison with the camera locked. It reports success, fall back to the plain flashlight, or aborted, and says if unlocking failed. Tests with fake cameras cover every case on the list, but I could not run them in this session. Nothing on the page has changed.
+
+New site/js/comparison.js exports runComparison({camera, measure, signal, timers, options}) and sameThingAs(reference, reading, tolerance). The exports, every returned field and the camera state each outcome leaves behind are documented at the top of the file.
+- Sequence: lock, flashlight off, read off, on, read on, off, read off again, run differentialColour, then switch on again and take a fresh reading. Its observed colour is the `reference` for the same-thing check.
+- Settle frames: every reading asks the injected measure for CONFIG.flashlight.settleFrames to be skipped first.
+- Time limit: each reading races the time limit (CONFIG.differential.readingTimeoutMs = 6000) and the abort signal.
+- Checks after every wait: after each await the code checks for an abort, or for the camera's track having changed, which counts as aborted with reason 'camera changed'. So nothing is locked again and the flashlight is never switched on after an abort.
+- Pending calls: a lock or torch call already in progress is waited for, then the camera is unlocked.
+- Outcomes: on any failure the camera is unlocked and the result is 'fallback', with `reason` and `step`. On success the camera stays locked with the flashlight on. release() unlocks only on the first call; later calls return the same promise. `unlockFailed` reports an unlock that did not take. After a failed lock it checks that the modes are no longer manual.
+- camera.js: createCameraControl gains syncTorch(track, expected). It re-reads the torch the track reports, else uses `expected`, else keeps the current value, and ignores tracks that are no longer the current one. The comparison calls it after every lock, torch and unlock call, so camera.torchOn stays truthful. app.js is untouched.
+- config.js: CONFIG.differential gains readingTimeoutMs and sameThingTolerance (OKLab distance 0.04, including lightness). Both are starting values.
+- Readings must be taken with no calibration set. That is a requirement documented on the injected measure function; the comparison cannot enforce it.
+- AGENTS.md lists the new module and syncTorch.
+
+Verification: not run (no shell). The driver should run `node --test`, mainly test/comparison.test.js (new), test/camera.test.js (one new syncTorch test) and test/agents.test.js. Every non-success test checks the fake track's final lock and torch state against camera.torchOn.
+
+Known limits:
+- If a camera call never settles after an abort, the run waits on it.
+- When the comparison falls back, the flashlight is left wherever the last step put it. camera.torchOn reports it truthfully.
+- Nothing is tested on a real phone.
 
 ### T-036 Use the off/on comparison in the flashlight offer
 - status: queued
