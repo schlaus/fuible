@@ -336,19 +336,45 @@ Report: The app can now estimate the colour of the room's light from the whole c
 Files: site/js/illuminant.js (implemented), site/js/config.js (illuminant block only: dominanceLow 0.5→0.35, dominanceHigh 0.8→0.55 so 60% coverage gives reliability 0; added chromaBin 0.02, usedLow 0.2, usedHigh 0.5), test/illuminant.test.js (new). The estimate point-samples about sampleSize² pixels of the RGBA frame by index stride, linearises through color.js byteToLinear, rejects pixels with any channel >= clipLimit or max channel < darkLimit, and runs a Minkowski p-norm. The illuminant is scaled to luminance 1, and gains are Y(e)/e_c so neutral luminance is kept. Dominance is the largest share of all sampled pixels in a 3x3 window of rg-chromaticity bins, or the clipped share, or the near-black share, whichever is largest. Reliability is a linear ramp on dominance (low to high) times a ramp on the usable share (usedLow to usedHigh). correctionGains computes full^reliability and then clamps to [minGain, maxGain]. estimateIlluminant also returns a `dominance` field, which is additive and doesn't change the stub signature. illuminant.js imports CONFIG for defaults; options override them. Verification: none run by me because I had no shell. Thresholds were checked by hand (for example, the gentle-cast grey patch has an OKLab chroma of about 0.012). The relevant check is `node --test` (test/illuminant.test.js); existing tests don't read the illuminant config.
 
 ### T-018 Average the centre box robustly over many frames
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-016
 - branch: task/T-018-average-the-centre-box-robustly-over-man
 - model: default
-- last-run: 2026-12-07 11:22 · running on contti · run 47
+- last-run: 2026-12-07 11:24 · awaiting-review · run 47
 
 Goal: Measure the target region in linear light over a window of frames, rejecting glare and extreme outliers.
 Done when: New test/measure.test.js shows: a glare spot on a coloured patch does not shift the result; stray outlier pixels and one bad frame are rejected; a patch that is entirely clipped or entirely black still gives a colour and reports it; the window is ready only after the minimum frames, keeps at most the configured number, and reset empties it; identical frames give zero noise.
 Notes: Files: site/js/measure.js, test/measure.test.js. Starting values are in CONFIG.measure and CONFIG.frames (site/js/config.js); tune or add keys in the measure block only if needed.
 Never reject everything: below the minimum kept fraction fall back to all pixels. A white object must not be treated as glare. Combine frames with a median or trimmed mean per channel.
+
+Report: The app can now measure the centre box over a window of frames. It leaves out glare spots, stray odd pixels and one-off bad frames, but treats a white object as white rather than as glare. A box that is entirely blown out or entirely black still gets a colour, and the result says how much of it was clipped or dark. I couldn't run the tests here, and the code hasn't been tried on a real phone.
+
+Files: `site/js/measure.js`, `test/measure.test.js` (new), `site/js/config.js` (measure block only), `AGENTS.md` (the layout-table line for measure.js, since it said "stub until T-018").
+
+How one frame is measured (`sampleFrame`):
+- Pixels are converted to linear light. A pixel counts as clipped if any channel is at or above `clipLevel`, and as dark if its brightest channel is below `darkLevel`.
+- Only pixels that are neither clipped nor dark are used. If fewer than `minKeptFraction` of all pixels qualify, every pixel is used instead. This is what stops a blown-out white object, a fully black patch or a very bright saturated colour from being thrown away.
+- For each colour channel it takes the median and a robust spread measure (MAD). A pixel more than `outlierDistance` spreads from the median in any channel is rejected. A new `spreadFloor` setting keeps a perfectly flat patch from rejecting normal noise.
+- It never rejects everything: if fewer than `minKeptFraction` of all pixels are kept, it falls back to the earlier pixel set.
+- It returns the colour (mean of kept pixels), `spread` (average per-channel standard deviation of kept pixels), `rejectedFraction`, `clippedFraction` and `darkFraction`.
+
+How frames are combined (`createFrameWindow`):
+- Window size and minimum frame count come from `CONFIG.frames`. Frames with no colour are ignored.
+- Each channel uses a trimmed mean with `frameTrim` = 0.2 cut from each end, so one bad frame drops out.
+- `noise` is the per-channel standard deviation of the frame values left after trimming. Identical frames give exactly 0.
+- The other figures are averages over the window.
+
+New config keys, measure block only: `spreadFloor` 0.01 and `frameTrim` 0.2.
+
+Tests, on made-up regions with ±1 byte of noise: a clipped glare spot and an unclipped highlight on a red patch (each test first shows that a plain average would be pulled off); 5% random stray pixels; a white object, including blown-out paper, not treated as glare; entirely clipped white and bright red; black and near-black; a scene with four very different colours that keeps at least the minimum share; an empty region; the window being ready only after the minimum, keeping at most the configured number and dropping the oldest; reset; frames with no colour ignored; identical frames giving zero noise; one bad frame rejected. I checked the expected numbers by working them through, not by running the code. The relevant check is `npm test` (`node --test`, which picks up `test/measure.test.js`).
+
+Limits:
+- Real-phone noise, and how big glare spots really are, are unknown. `spreadFloor` and `outlierDistance` may need tuning after the phone check.
+- If more than about half of a coloured box is unclipped highlight, the median moves toward the highlight and the highlight is no longer rejected.
+- When less than 30% of a box is clipped, the clipped pixels are dropped as glare, so a partly blown-out white object reads a little darker than it really is.
 
 ### T-019 Name colours with neutral, dark-colour and noise rules
 - status: queued
