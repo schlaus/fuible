@@ -54,6 +54,32 @@ async () => {
 }
 """
 
+# The flashlight off/on comparison running: the waiting name, the measuring text in
+# the hint line, no offers (buttons may be disabled; their size still counts).
+SET_MEASURING = """
+async () => {
+  const { CONFIG } = await import('./js/config.js');
+  document.querySelector('#reading').textContent = "It's \\u2026";
+  const hint = document.querySelector('#hint');
+  hint.textContent = CONFIG.flashlight.measuringText;
+  hint.hidden = false;
+  for (const id of ['offer', 'calibrate', 'use-reference', 'cancel-calibration', 'calibrated', 'clear-calibration']) {
+    document.querySelector('#' + id).hidden = true;
+  }
+  for (const id of ['torch', 'flip']) document.querySelector('#' + id).disabled = true;
+}
+"""
+
+# Undo the disabled buttons of the measuring state, and put the longest name back.
+END_MEASURING = """
+async () => {
+  const { PALETTE } = await import('./js/palette.js');
+  const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
+  document.querySelector('#reading').textContent = "It's " + longestOf(PALETTE[3].map((entry) => entry.name));
+  for (const id of ['torch', 'flip']) document.querySelector('#' + id).disabled = false;
+}
+"""
+
 # The calibration steps with their longest text (step or refusal) in the hint line.
 SET_CALIBRATING = """
 async () => {
@@ -80,6 +106,7 @@ async () => {
 FIT_SELECTORS = ["#reading", "#torch", "#flip", "#fewer", "#more"]
 # Only shown in the longest state: hidden elements have no size.
 LONGEST_SELECTORS = FIT_SELECTORS + ["#hint", "#offer", "#calibrate"]
+MEASURING_SELECTORS = FIT_SELECTORS + ["#hint"]
 CALIBRATING_SELECTORS = FIT_SELECTORS + ["#hint", "#use-reference", "#cancel-calibration"]
 CALIBRATED_SELECTORS = FIT_SELECTORS + ["#hint", "#calibrated", "#clear-calibration"]
 
@@ -216,6 +243,12 @@ def check_size(browser, url, width, height):
         attempt(size, "longest fit",
                 lambda: check_fit(page, size, "longest", width, height, LONGEST_SELECTORS))
         save(page, size, f"longest-{size}.png")
+
+        attempt(size, "setting the measuring state", lambda: page.evaluate(SET_MEASURING))
+        attempt(size, "measuring fit",
+                lambda: check_fit(page, size, "measuring", width, height, MEASURING_SELECTORS))
+        save(page, size, f"measuring-{size}.png")
+        attempt(size, "ending the measuring state", lambda: page.evaluate(END_MEASURING))
 
         attempt(size, "setting the calibration steps", lambda: page.evaluate(SET_CALIBRATING))
         attempt(size, "calibrating fit",

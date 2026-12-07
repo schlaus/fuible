@@ -68,7 +68,8 @@ export const CONFIG = Object.freeze({
     maxGain: 1.7,
   },
   /** Colour from flashlight off and on with the camera locked (differential.js,
-   *  camera.js lockCamera; not on the page yet). Starting values, untested on a
+   *  camera.js lockCamera; on the page through the flashlight offer, comparison.js).
+   *  Starting values, untested on a
    *  real phone: any doubt refuses the result. */
   differential: {
     /** The flashlight-on reading: share of box pixels with a channel at or above
@@ -154,6 +155,9 @@ export const CONFIG = Object.freeze({
     settleFrames: 15,
     /** The button offered when Fuible is unsure. Provisional wording. */
     offerLabel: 'Try with flashlight',
+    /** The hint line while the flashlight off/on comparison runs. Provisional
+     *  wording: replace once the owner settles it. */
+    measuringText: 'Hold still. Measuring…',
   },
   /** Calibrating on the page against something white or grey (app.js). Kept for
    *  the session only. Provisional wording: replace once the owner settles it. */
