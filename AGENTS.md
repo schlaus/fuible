@@ -1,0 +1,98 @@
+# AGENTS.md
+
+How to build, test and lay out work in this repository. Written for agents that
+work unattended on one board task at a time.
+
+## What this is
+
+Fuible is a static web page. It shows the phone's camera in a square view,
+averages the colour in a centre box and says "It's X" in plain colour names.
+It is published from `site/` to https://schlaus.github.io/fuible.
+
+## Stack
+
+- Plain HTML, CSS and ES modules. There is no framework, no bundler, no build
+  step and no dependencies, so `npm install` is not needed.
+- Tests use Node's built-in runner (`node:test`, `node:assert`) and nothing else.
+- Do not add a dependency, build step or new check without saying so in your
+  result, because the driver's checks would have to change too.
+
+## Build and preview
+
+- **Build:** there is none. `site/` is served exactly as it is.
+- **Local preview:** the camera only works on `localhost` or https, not
+  `file://`. Serve the folder and open http://localhost:8000:
+  `python3 -m http.server -d site 8000`
+- **Publish:** `.github/workflows/pages.yml` deploys `site/` to GitHub Pages on
+  every push to `main` that changes `site/**`, or when someone runs it by hand.
+  Nothing outside `site/` is published.
+
+## Test
+
+- Run `npm test`, which is the same as `node --test`. This is the check the
+  driver runs.
+- With no arguments, `node --test` picks up every `.js`, `.mjs` and `.cjs`
+  file in `test/`. **Every file there runs as a test**, so put no helpers,
+  fixtures or scratch files in `test/`.
+- Tests read site files as text (`readFileSync` with `new URL('../site/…',
+  import.meta.url)`) or import the pure modules directly. Fake browser APIs
+  (media devices, tracks) inline in the test file; see `test/controls.test.js`.
+- Agents often have no shell. If you could not run the tests, say so and name
+  the test files the driver should look at. Do not claim results you have not
+  seen.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `site/index.html` | The single page. Element ids are used by `app.js` and the tests, so keep them. |
+| `site/styles.css` | All styling. No inline styles or `<style>` blocks. |
+| `site/js/app.js` | Wires the page together: camera, sampling loop, buttons, reading. |
+| `site/js/config.js` | Tunable values (box fraction, sample interval, starting shade level). Change them only here. |
+| `site/js/camera.js` | Opening the camera, flashlight and camera switching. |
+| `site/js/sample.js` | Which video pixels to sample, and averaging them in linear light. |
+| `site/js/naming.js` | `nameColour({r,g,b}, level)`: nearest reference colour in OKLab. |
+| `site/js/palette.js` | Colour names and reference colours, as data, per shade level. |
+| `test/` | One test file per area, named `<area>.test.js` (`.mjs` only where needed). |
+| `.github/workflows/pages.yml` | The Pages deploy. |
+| `pm/` | Project management (board, recipes). Not part of the site. |
+
+## Rules the tests enforce
+
+Read the matching test before changing these areas.
+
+- **Only relative URLs, no network calls** (`test/page.test.js`). The page loads
+  only files from `site/`, and the JS never uses `fetch`, XHR, WebSocket or
+  beacons. The check treats `from` or `import` directly followed by a quote as an
+  import *anywhere* in `site/js`, comments and data included. So write
+  `distinguished from Light grey`, not `from "Light grey"`.
+- **One box size** (`test/page.test.js`). The `.box` width comes only from the
+  `--box-fraction` CSS variable, which `app.js` sets from `CONFIG.boxFraction`.
+  Do not define or give a fallback for that variable in CSS, and do not
+  hard-code the fraction in `app.js`.
+- **Honest colour** (`test/style.test.js`). Do not filter, tint, blend, mask, clip
+  or cover the camera view or centre box. Do not add pseudo-elements to them,
+  and do not add a border, padding or transform to the view. The box keeps its
+  own fill (set by `app.js`), square corners and a black and white outline.
+  Put decoration on the header, buttons, background or the `.frame` wrapper.
+  Do not use nested CSS rules or external fonts and files.
+- **Shade levels** (`test/shades.test.js`, `test/naming.test.js`). Level 1 is
+  exactly the eleven basic names, and each higher level keeps every name below it.
+  Fix naming problems by changing the data in `palette.js`, not the matching code.
+- **Deploy workflow** (`test/pages.test.mjs`). Keep the trigger, the artifact path
+  and the three permissions as they are.
+
+## Working on a task
+
+- Work only on your task's branch and its files. The driver commits and pushes.
+- Do not edit `pm/BOARD.md`.
+- To delete or move a file, list the old path, one per line, in `.pm-delete`
+  at the top of the checkout. The driver removes the listed files and the list itself.
+- Do not commit screenshots or other generated pictures with code. Pictures for
+  a report go to an inspection branch or are attached by whoever runs the
+  recipe; `shots/` is output, not source.
+- Wording, labels, the logo and the colour list are provisional until the owner
+  accepts them. Do not add slogans, mascots or finished-looking content that
+  nobody asked for.
+- Keep changes small and in the style of the code around them: plain functions,
+  short comments that say why, and data kept apart from logic.
