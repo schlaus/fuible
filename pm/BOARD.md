@@ -106,7 +106,7 @@ Files: package.json (private, type module, no dependencies, "test": "node --test
 - Unresolved naming choices: no reference points for cyan/teal, magenta, olive, beige/tan or salmon, which people name differently from each other. Whichever reference point is nearest decides these for now.
 
 ### T-011 Camera page with the centre colour box and "It's X"
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 1.1
@@ -153,7 +153,7 @@ Files: site/index.html, site/styles.css, site/js/config.js, site/js/sample.js, s
 - blocked-by: T-011
 - branch: task/T-012-buttons-for-more-and-fewer-shades
 - model: default
-- last-run: 2026-12-07 10:29 · running on contti · run 14
+- last-run: 2026-12-07 10:34 · running on contti · run 18
 
 Goal: Pressing "more shades" makes the app answer with finer colour names, and "fewer shades" goes back.
 Done when: The driver's checks pass test/shades.test.js (each level contains all names of the level below; every added shade's own reference colour is named as that shade at its level; level 1 still gives only the eleven; the level cannot go below 1 or above 3), and the existing test/naming.test.js and test/page.test.js still pass.
@@ -161,6 +161,28 @@ Notes: Files: site/js/palette.js, site/js/naming.js, site/js/app.js, site/index.
 Level 2 adds: Navy, Sky blue, Teal, Turquoise, Lime, Olive, Dark green, Maroon, Crimson, Salmon, Coral, Magenta, Lavender, Violet, Beige, Tan, Gold, Light grey, Dark grey.
 Level 3 adds: Ivory, Mint, Khaki, Mustard, Amber, Peach, Rust, Chocolate, Burgundy, Plum, Lilac, Indigo, Royal blue, Cyan, Emerald, Forest green, Charcoal, Silver.
 Use widely used reference values, each shade's distinct from the other shades'. A basic colour may already use the same value as one of its reference points (Navy under Blue, for example): at the shade's level the shade must win. If two names cannot sensibly be told apart, drop one and say which in the report. Disable the button that cannot go further. Keep styling minimal.
+Review fixes 2026-12-07 10:34:
+1. The merge test fails in test/page.test.js ('the page loads only relative URLs'): it reports that site/js/palette.js imports "Light grey". The test reads any word 'from' or 'import' followed by a quoted string as an import, including inside comments and data. Find that text in site/js/palette.js and reword it so that neither word is directly followed by a quote. If it is a real import statement, it must use a relative path. Check the rest of site/js for the same pattern. Do not change test/page.test.js. The driver's checks must show test/page.test.js, test/shades.test.js and test/naming.test.js passing.
+
+Report: The page now has "More shades" and "Fewer shades" buttons with three levels of colour names; the name updates as soon as you press one, and the button that can't go further is greyed out. "Silver" was left out because a camera can't tell it apart from "Light grey".
+
+|
+  Not run: I had only file tools, so the driver needs to run test/shades.test.js, test/naming.test.js and test/page.test.js. No screenshot, and the buttons have not been tried in a browser.
+
+  Changes:
+  - palette.js: PALETTE[2] and PALETTE[3] are built cumulatively. A reference value claimed by a new shade is removed from the earlier name, so the shade wins from its level upwards. Level 1 data is unchanged.
+  - naming.js: adds MIN_LEVEL, MAX_LEVEL and stepLevel.
+  - app.js: handles the buttons and renames the last sampled colour at once. CONFIG.shadeLevel is now the starting level.
+  - index.html and styles.css: two plain buttons below the reading.
+
+  Choices the owner may want to change:
+  - Silver is dropped.
+  - Navy also takes CSS darkblue and midnightblue, and Sky blue also takes lightskyblue. Without this, nearby Blue points would crowd them out.
+  - Where a name has several common values, I picked the one closest to everyday use rather than the CSS one: Lime, Lavender, Violet, Dark grey, Khaki, Chocolate and Plum.
+  - Close pairs that were kept but may flicker on a real camera: Maroon/Burgundy and Gold/Amber/Mustard.
+  - The reference values come from my knowledge of the CSS and Wikipedia colour lists and were not checked against the sources.
+
+  Example by reference value: (0,128,128) is named from the eleven at level 1 and "Teal" at levels 2 and 3. (183,65,14) becomes "Rust" only at level 3.
 
 ### T-013 Flashlight and camera-switch buttons
 - status: queued
