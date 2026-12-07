@@ -534,3 +534,16 @@ Goal: photograph greys, blacks under dim light, navy and dark green clothes and 
 Notes: Proposed by the agent working on T-019 (run 52).
 Why not now: needs a real device and photos; no real-light data exists yet
 
+### T-026 Judge how sure Fuible is about a colour name
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.3
+- blocked-by: T-019
+- model: default
+
+Goal: A pure piece takes a pipeline reading and the classification and says whether the name is solid or unsure, with the main reason.
+Done when: New test/confidence.test.js shows: a steady, well-exposed, clear-cut colour is sure; high frame-to-frame noise, heavy clipping, a very dark box, many rejected pixels, a near-tie between two names and a colour right at the grey/colour cut-off are each unsure and give the matching reason; a strong one-colour view with an untrusted light estimate stays sure; a borderline colour whose name flips under the configured warm or cool shift is unsure when the light estimate is untrusted. At least the clean, noisy, clipped and dark cases are built by feeding synthetic frames through site/js/pipeline.js, not by hand-written readings. test/classify.test.js, test/naming.test.js and test/shades.test.js pass.
+Notes: Files: site/js/confidence.js (new), site/js/naming.js, site/js/config.js (new CONFIG.confidence block), AGENTS.md, test/confidence.test.js. Not wired into app.js here. Suggested shape: judgeConfidence(reading, classification, options) -> {sure, score 0-1, reason: null | 'dark' | 'glare' | 'unsteady' | 'light' | 'close'}. Inputs are reading.noise and reading.stats from site/js/pipeline.js. Add to classifyColour's result, without changing existing fields, a figure for how close the colour is to the grey/colour cut-off, since margin only compares names within the same group. A low light-estimate reliability alone must not mean unsure: it is 0 whenever one colour fills the view, which is normal use. Count it only when a small warm or cool gain shift (its size in CONFIG.confidence) would change the name. reading.noise is the frame-to-frame variation of a many-pixel average and is often tiny, so choose the noise threshold from what the pipeline actually produces on noisy and flickering synthetic frames, and say in the report what range that was. All thresholds go in CONFIG.confidence.
+
