@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  openCamera, isStreamLive, stopStream, MESSAGES,
+  openCamera, isStreamLive, stopStream, MESSAGES, createCameraControl,
   lockSupported, lockCamera, torchWhileLocked, unlockCamera,
 } from '../site/js/camera.js';
 
@@ -207,6 +207,28 @@ test('settings that change across a torch toggle are reported as failed', async 
   const rounding = lockableTrack({ onTorch: (state) => { state.exposureTime = 201; } });
   const rounded = await lockCamera(rounding);
   assert.deepEqual(await torchWhileLocked(rounding, rounded.lock, true), { ok: true, reason: null });
+});
+
+test('syncTorch keeps torchOn in step with a torch switched behind the control', async () => {
+  const track = lockableTrack();
+  const camera = createCameraControl({
+    async getUserMedia() { return { getTracks: () => [track], getVideoTracks: () => [track] }; },
+  });
+  await camera.start();
+  const { lock } = await lockCamera(track);
+  await torchWhileLocked(track, lock, true);
+  assert.equal(camera.torchOn, false, 'not seen until synced');
+  assert.equal(camera.syncTorch(track), true);
+  assert.equal(camera.torchOn, true);
+
+  // A track that does not report its torch: the expected value is used, else kept.
+  delete track.state.torch;
+  assert.equal(camera.syncTorch(track), true);
+  assert.equal(camera.syncTorch(track, false), false);
+
+  // Another track (e.g. after a camera switch) is ignored.
+  assert.equal(camera.syncTorch(lockableTrack({ settings: { torch: true } })), false);
+  assert.equal(camera.syncTorch(null, true), false);
 });
 
 test('a torch that is refused, ignored or missing while locked is reported', async () => {
