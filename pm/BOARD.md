@@ -7,7 +7,7 @@
 
 ### T-001 Survey the repository and propose tasks
 - status: hold
-- approved: yes
+- approved: no
 - machine: contti
 - review: trust
 - branch: task/T-001-survey-the-repository-and-propose-tasks
@@ -19,6 +19,7 @@ Done when: The result block's proposed list has 5 to 15 concrete tasks in priori
 Notes: Read-only: do not edit, create or commit any files.
 Start with README, CLAUDE.md or AGENTS.md, docs and the code layout. Look for stated plans and next steps, TODO/FIXME comments, missing or failing tests, and half-finished work. Prefer the project's own stated plans over new ideas, and keep each task to one change.
 In details, summarise the project's current state in a few sentences and list anything that needs the owner's decision.
+Shelved by the producer 2026-12-07: The survey is finished: the repository holds only a licence and the board. Running it again would find the same, and what comes next depends on the owner's answer to Q-1.
 
 Report: The repository is empty apart from an MIT license and the task board. It has no README, code, plans or TODOs, so there is nothing to base a list of next tasks on. Below are provisional setup tasks that fit any project, but the real list needs the owner to say what the project is meant to be.
 
