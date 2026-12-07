@@ -68,11 +68,13 @@ Name the workflow "Publish site". Use actions/checkout@v5, actions/configure-pag
 The test uses only Node built-ins, with the .mjs extension (there may be no package.json yet), and normalises CRLF to LF before matching. Do not create anything in site/.
 
 ### T-010 Name a colour from the eleven basic colours
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 1.1
+- branch: task/T-010-name-a-colour-from-the-eleven-basic-colo
 - model: default
+- last-run: 2026-12-07 10:23 · running on telekkari-pc · run 8
 
 Goal: A pure module that, given an average RGB colour, returns the closest of the eleven names the way a person would call it.
 Done when: The driver's checks pass test/naming.test.js: (255,255,255) White, (240,240,235) White, (0,0,0) Black, (20,20,22) Black, (128,128,128) Grey, (90,90,95) Grey, (255,220,0) Yellow, (220,20,30) Red, (200,40,50) Red, (139,0,0) Red, (30,70,200) Blue, (70,130,180) Blue, (0,0,128) Blue, (150,200,240) Blue, (40,160,60) Green, (100,180,90) Green, (0,90,30) Green, (120,75,40) Brown, (255,150,190) Pink, (255,140,0) Orange, (130,50,160) Purple; and only the eleven names are ever returned at level 1 across a coarse grid of RGB values.
