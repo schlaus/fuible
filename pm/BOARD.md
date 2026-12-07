@@ -220,18 +220,22 @@ Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipp
 Why not now: Noticed while planning your logo request; the request does not need it.
 
 ### T-038 Halve the area of the sampling box
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 3.1
 - branch: task/T-038-halve-the-area-of-the-sampling-box
 - model: default
-- last-run: 2026-12-07 13:54 · running on heze · run 97
+- last-run: 2026-12-07 13:54 · awaiting-review · run 97
 
 Goal: The centre box, both as drawn and as sampled, has half the area it has now.
 Done when: CONFIG.boxFraction is 0.2 divided by the square root of 2 (about 0.1414), the on-screen box and the sampled square still both come from that one value, and test/sample.test.js and test/page.test.js pass with the new value.
 Notes: Edit site/js/config.js and test/sample.test.js. The owner asked for 50% of the current AREA, so the side shrinks by 1/sqrt(2), not by half. In the tests, change only what pins the configured value: many 0.2 literals passed to sampleRegion are arbitrary inputs and can stay. Check that no other code assumes 0.2. The split of the box into camera colour above and corrected colour below stays as it is.
 Owner request: D-3
+
+Report: The centre sampling box now has half its old area. The side is 0.2 divided by √2, about 0.1414 of the view. The on-screen box and the sampled square still both take their size from that one value.
+
+I changed `CONFIG.boxFraction` in site/js/config.js to `0.2 / Math.SQRT2`. In test/sample.test.js I changed only the test that pins the configured value. The other 0.2 literals passed to `sampleRegion` are arbitrary inputs, so I left them. A search found no other code that assumes 0.2. `app.js` sets the CSS `--box-fraction` variable and calls `sampleRegion` from `CONFIG.boxFraction`. `styles.css` reads that variable with no fallback value. I did not run the tests. The driver should run test/sample.test.js and test/page.test.js. The page test only checks that `app.js` uses `CONFIG.boxFraction`, so I expect it to pass unchanged. I made no visual change beyond the smaller box, so I have no pictures.
 
 ### T-039 Show the owner's logo at the top of the page
 - status: queued
