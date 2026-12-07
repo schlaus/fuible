@@ -344,12 +344,14 @@ Done when: site/styles.css uses the project style guide's look in place of the o
 Notes: Follow the project style guide in your context. If none is there, work from the logo's SVG fills: navy about #00194c to #002c75, bright blues about #0062e4 to #0f97fc, light blues about #6cc4fc to #a8dafc, creams about #f9dcb8 and #d3af94, near-white #fdfdfd. Change colours, backgrounds, border colours and styles, shadows, corner shapes and font choices only. Do not change any height, spacing, font size, border width or frame calculation: the page fits 360x640 with very little spare room. If a different system font stack would set wider text than the current one, keep the current stack. The page background and the camera surround stay pale and muted (not saturated blue), so they do not sway how the colour looks. Do not touch the view, video, box or divider rules, the logo file, the page text, or pm/recipes. No new images, fonts or outside files. Keep the slightly askew buttons unless the style guide says otherwise. Disabled buttons must still look unavailable and the switched-on flashlight clearly on.
 
 ### T-044 Recipe that puts page pictures on a branch
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 3.2
+- branch: task/T-044-recipe-that-puts-page-pictures-on-a-bran
 - model: default
+- last-run: 2026-12-07 14:12 · running on contti · run 115
 
 Goal: The phone-size pictures of the page can be published to a picture branch, so the restyle can be reviewed and shown to the owner.
 Done when: pm/recipes/recipes.json has a page-shots recipe on contti with effect repo-branch and branch shots/page. Its script runs the existing phone check, commits only the resulting shots/*.png to the branch named in PM_RECIPE_BRANCH, and refuses to run for a branch not starting with shots/. If the phone check fails, any pictures it made are still pushed and the script exits with the failure. test/recipe.test.js covers the manifest entry and the refusals, and passes.
