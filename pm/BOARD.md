@@ -79,3 +79,20 @@ Done when: The driver's checks pass test/naming.test.js: (255,255,255) White, (2
 Notes: Files: package.json, site/js/palette.js, site/js/naming.js, test/naming.test.js
 package.json: private, type module, no dependencies. Interface: nameColour({r,g,b}, level = 1) returns the name string; r, g, b are 0 to 255. Match by distance in OKLab to reference colours kept as data in palette.js; give a name several reference points where one is not enough. Choose reference points from widely used colour values so that colours between the listed test cases are named sensibly too; do not just copy the test inputs into the data. Structure the data so higher shade levels can be added later without changing the interface (do not add shades now).
 
+### T-011 Camera page with the centre colour box and "It's X"
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 1.1
+- blocked-by: T-010
+- model: default
+- consult-question: Does the sampled video region match the on-screen centre box for both landscape and portrait video inside the square view?
+
+Goal: Opening the page on a phone shows a logo placeholder, a square view from the back camera, a bordered centre box filled with the average colour of that part of the image, and "It's X" below, updating live.
+Done when: The driver's checks pass: test/sample.test.js (with box fraction 0.2: a 1280x720 video samples a 144 square at x 568, y 288; 720x1280 samples 144 at x 288, y 568; 720x720 samples 144 at x 288, y 288; an odd-sized video gives a whole-pixel square inside the frame, centred within one pixel; a video with zero width or height is not sampled; the average of known pixels is right); test/camera.test.js (with fake media devices: the back camera is requested, no audio; refusal and a missing camera give a readable message state); test/page.test.js (every element id app.js uses exists in site/index.html; the on-screen box size comes from the same config value as the sampled fraction; the page loads only relative URLs).
+Notes: Files: site/index.html, site/styles.css, site/js/app.js, site/js/camera.js, site/js/sample.js, site/js/config.js, test/sample.test.js, test/camera.test.js, test/page.test.js
+Use nameColour from site/js/naming.js. Video: autoplay, muted, playsinline, facingMode ideal environment, object-fit cover in a square. Because of the cover crop, the sampled square is centred in the video with side = box fraction x the shorter video side. Use videoWidth and videoHeight (not the element's size), read them on every sample since rotation changes them, and skip while they are 0.
+In config.js: box fraction 0.2, sample interval 100 ms. app.js sets the box size from that fraction (for example a CSS variable used by styles.css), so the two cannot drift. The box's filled interior is exactly the sampled area; its border is drawn outside it.
+The box is drawn over the video with an opaque fill; sample from the video frame, never the screen. Average in linear light and convert back to sRGB.
+Before the first reading show "It's …". If the camera is refused or unavailable, show a short plain message. Restart the camera when the page becomes visible again and the track has ended. Keep styling minimal and neutral; the 1950s look is a later task. No flashlight, switch or shade buttons yet.
+
