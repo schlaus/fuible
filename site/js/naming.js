@@ -7,6 +7,9 @@
 // The neutral test, in order (values in CONFIG.classify):
 //   1. All linear channel differences within noise (an absolute floor plus the
 //      reported noise): neutral. A tinted near-black is noise, not colour.
+//      The reported-noise part (not the floor) is capped at `noiseCapShare` of
+//      the brightest linear channel, so unsteady frames cannot turn a strongly
+//      coloured reading neutral.
 //   2. OKLCH chroma above a lightness-dependent threshold: chromatic.
 //   3. Dark colours: chromatic when the linear channels differ by a large share
 //      of the brightest one, since chroma shrinks towards black.
@@ -53,8 +56,9 @@ function noiseAt(noise, i) {
 }
 
 function isNeutral(linear, lab, noise) {
+  const cap = RULES.noiseCapShare * Math.max(...linear);
   const within = PAIRS.every(([i, j]) => {
-    const spread = RULES.noiseSigmas * Math.hypot(noiseAt(noise, i), noiseAt(noise, j));
+    const spread = Math.min(cap, RULES.noiseSigmas * Math.hypot(noiseAt(noise, i), noiseAt(noise, j)));
     return Math.abs(linear[i] - linear[j]) <= RULES.noiseFloor + spread;
   });
   if (within) return true;

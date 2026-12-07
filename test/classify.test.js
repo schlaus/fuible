@@ -62,6 +62,21 @@ test('reported noise widens the floor, for near-black and for mid grey', () => {
   assert.equal(noisy.name, 'Grey');
 });
 
+test('large reported noise does not make a strongly coloured reading neutral', () => {
+  const strong = [
+    [[35, 176, 7], 'Green'], // was Grey with a moving test camera
+    [[200, 20, 30], 'Red'],
+    [[20, 40, 200], 'Blue'],
+  ];
+  for (const [colour, expected] of strong) {
+    for (const sigma of [0.2, 1]) {
+      const result = classifyColour(rgb(colour), 1, { noise: [sigma, sigma, sigma] });
+      assert.equal(result.neutral, false, `${colour} with noise ${sigma}`);
+      assert.equal(result.name, expected, `${colour} with noise ${sigma}`);
+    }
+  }
+});
+
 test('a mid grey with differences inside the noise floor stays Grey', () => {
   const cases = [
     [[128, 129, 128], undefined], // linear spread 0.004 < noiseFloor

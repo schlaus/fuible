@@ -116,6 +116,10 @@ export const CONFIG = Object.freeze({
     noiseFloor: 0.006,
     /** Reported per-channel noise (std dev) counts this many times, per channel pair. */
     noiseSigmas: 3,
+    /** The reported-noise part of that allowance (not noiseFloor) is at most this
+     *  share of the colour's brightest linear channel. Starting value, untested
+     *  on a real phone. */
+    noiseCapShare: 0.5,
     /** OKLCH chroma at or below which a colour is neutral, as [lightness, chroma]
      *  points joined by straight lines and flat beyond the ends. Higher near black
      *  (casts in shadows; dark colours have their own rule below) and near white
