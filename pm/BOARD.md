@@ -552,13 +552,15 @@ Notes: Proposed by the agent working on T-019 (run 52).
 Why not now: needs a real device and photos; no real-light data exists yet
 
 ### T-026 Judge how sure Fuible is about a colour name
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.3
 - blocked-by: T-019
+- branch: task/T-026-judge-how-sure-fuible-is-about-a-colour
 - model: default
+- last-run: 2026-12-07 11:57 · running on contti · run 69
 
 Goal: A pure piece takes a pipeline reading and the classification and says whether the name is solid or unsure, with the main reason.
 Done when: New test/confidence.test.js shows: a steady, well-exposed, clear-cut colour is sure; high frame-to-frame noise, heavy clipping, a very dark box, many rejected pixels, a near-tie between two names and a colour right at the grey/colour cut-off are each unsure and give the matching reason; a strong one-colour view with an untrusted light estimate stays sure; a borderline colour whose name flips under the configured warm or cool shift is unsure when the light estimate is untrusted. At least the clean, noisy, clipped and dark cases are built by feeding synthetic frames through site/js/pipeline.js, not by hand-written readings. test/classify.test.js, test/naming.test.js and test/shades.test.js pass.
