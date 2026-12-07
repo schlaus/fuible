@@ -79,13 +79,20 @@ main {
   font-size: 2rem;
 }
 
-.shades {
+.shades,
+.controls {
   display: flex;
   gap: 1rem;
 }
 
-.shades button {
+.shades button,
+.controls button {
   min-height: 2.75rem;
   padding: 0 1rem;
   font: inherit;
+}
+
+.controls button[aria-pressed="true"] {
+  font-weight: bold;
+  outline: 2px solid currentColor;
 }
