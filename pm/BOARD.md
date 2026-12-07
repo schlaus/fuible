@@ -362,3 +362,16 @@ Goal: One pure piece takes frame after frame and returns the colour the camera s
 Done when: New test/pipeline.test.js shows: no reading before the minimum frames; the observed colour is uncorrected and the other colour corrected; noise is scaled by the same gains; light estimates are combined across the window so one odd frame does not change the result; reset clears both colour and light estimates.
 Notes: Files: site/js/pipeline.js, test/pipeline.test.js. Follow the shape documented in the stub; uses site/js/illuminant.js and site/js/measure.js. Not wired into app.js here.
 
+### T-021 Use the new measurement on the live page
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-020
+- model: default
+
+Goal: The page collects consecutive camera frames and names the light-corrected colour; the centre box keeps showing the colour the camera sees.
+Done when: test/page.test.js, test/sample.test.js, test/pipeline.test.js and test/controls.test.js pass; the page code starts at most one frame loop and resets the pipeline on camera switch, flashlight toggle, restart and return to the page.
+Notes: Files: site/js/app.js. Do not edit site/js/config.js or site/js/naming.js.
+Collect each new video frame with requestVideoFrameCallback, with a timer fallback, and feed site/js/pipeline.js. For the light estimate draw the whole frame into a small canvas (CONFIG.illuminant.sampleSize) with image smoothing off. Keep a setInterval at CONFIG.sampleIntervalMs for updating the box and reading: pm/recipes/phone-check.py relies on it. Show "It's …" until ready; a stale frame callback must not start a second loop. Pass noise to nameColour(colour, level, {noise}). Changing shade level updates at once. Goes live on merge.
+
