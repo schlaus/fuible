@@ -35,8 +35,8 @@ Decisions the owner needs to make:
 The proposed list below is a provisional plan for setting up the project. It is not drawn from any plan the project wrote down, because there isn't one. Items 1–2 need an answer to (1). Items 3–6 need an answer to (2). Replace this list once those are answered.
 
 ### T-002 Write README from owner brief
-- status: proposed
-- approved: no
+- status: queued
+- approved: yes
 - purpose: backlog
 
 Goal: a README saying what fuible is, its scope and its first milestone, written from a short description the owner provides
