@@ -146,7 +146,7 @@ Files: site/index.html, site/styles.css, site/js/config.js, site/js/sample.js, s
 - No screenshot is included, because I couldn't open the page.
 
 ### T-012 Buttons for more and fewer shades
-- status: awaiting-review
+- status: queued
 - approved: yes
 - review: check
 - purpose: goal 1.2
@@ -161,6 +161,8 @@ Notes: Files: site/js/palette.js, site/js/naming.js, site/js/app.js, site/index.
 Level 2 adds: Navy, Sky blue, Teal, Turquoise, Lime, Olive, Dark green, Maroon, Crimson, Salmon, Coral, Magenta, Lavender, Violet, Beige, Tan, Gold, Light grey, Dark grey.
 Level 3 adds: Ivory, Mint, Khaki, Mustard, Amber, Peach, Rust, Chocolate, Burgundy, Plum, Lilac, Indigo, Royal blue, Cyan, Emerald, Forest green, Charcoal, Silver.
 Use widely used reference values, each shade's distinct from the other shades'. A basic colour may already use the same value as one of its reference points (Navy under Blue, for example): at the shade's level the shade must win. If two names cannot sensibly be told apart, drop one and say which in the report. Disable the button that cannot go further. Keep styling minimal.
+Review fixes 2026-12-07 10:34:
+1. The merge test fails in test/page.test.js ('the page loads only relative URLs'): it reports that site/js/palette.js imports "Light grey". The test reads any word 'from' or 'import' followed by a quoted string as an import, including inside comments and data. Find that text in site/js/palette.js and reword it so that neither word is directly followed by a quote. If it is a real import statement, it must use a relative path. Check the rest of site/js for the same pattern. Do not change test/page.test.js. The driver's checks must show test/page.test.js, test/shades.test.js and test/naming.test.js passing.
 
 Report: The page now has "More shades" and "Fewer shades" buttons with three levels of colour names; the name updates as soon as you press one, and the button that can't go further is greyed out. "Silver" was left out because a camera can't tell it apart from "Light grey".
 
