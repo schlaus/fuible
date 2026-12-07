@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { sampleRegion, averageColour } from '../site/js/sample.js';
 import { CONFIG } from '../site/js/config.js';
 
-test('config: box fraction 0.2, sample interval 100 ms', () => {
-  assert.equal(CONFIG.boxFraction, 0.2);
+test('config: box fraction 0.2/sqrt(2) (half the area of 0.2), sample interval 100 ms', () => {
+  assert.equal(CONFIG.boxFraction, 0.2 / Math.SQRT2);
   assert.equal(CONFIG.sampleIntervalMs, 100);
 });
 

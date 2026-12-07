@@ -3,7 +3,7 @@
 export const CONFIG = Object.freeze({
   /** Side of the centre box as a fraction of the square view (and of the
    *  shorter video side, which is what the square view shows). */
-  boxFraction: 0.2,
+  boxFraction: 0.2 / Math.SQRT2, // half the area of the earlier 0.2 box
   /** How often the centre box is sampled, in milliseconds. */
   sampleIntervalMs: 100,
   /** Starting shade level; 1 = the eleven basic colours. */
