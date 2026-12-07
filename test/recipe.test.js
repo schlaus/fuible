@@ -80,7 +80,12 @@ test('phone-check fails when the local logo does not load and fits it at every s
   assert.match(py, /img\.naturalWidth/);
   assert.match(py, /if state\["naturalWidth"\] == 0:\s*\n\s*problem\(where, "logo did not load/);
   // At least 4rem tall, with the SVG's proportions.
-  assert.match(py, /LOGO_MIN_HEIGHT_REM = 4\b/);
+  assert.match(py, /LOGO_MIN_HEIGHT_REM = 5\b/);
+  // The logo's bottom must reach below the view's top, at most 1.5rem, and not touch the box.
+  assert.match(py, /LOGO_MAX_OVERLAP_REM = 1\.5\b/);
+  assert.match(py, /state\["bottom"\] <= state\["viewTop"\]/);
+  assert.match(py, /state\["bottom"\] - state\["viewTop"\] > LOGO_MAX_OVERLAP_REM/);
+  assert.match(py, /state\["bottom"\] >= state\["boxTop"\]/);
   assert.match(py, /LOGO_RATIO = 1344 \/ 855/);
   // Run on the local page at each size, before the fit checks, and measured in every fit state.
   const checkSize = py.match(/def check_size\([\s\S]*?\n\ndef /)?.[0] ?? '';

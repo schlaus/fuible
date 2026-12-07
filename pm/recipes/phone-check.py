@@ -131,10 +131,14 @@ LOGO_STATE = """
   const img = document.querySelector('#logo');
   const r = img.getBoundingClientRect();
   return { naturalWidth: img.naturalWidth, width: r.width, height: r.height,
+           bottom: r.bottom,
+           viewTop: document.querySelector('#view').getBoundingClientRect().top,
+           boxTop: document.querySelector('#box').getBoundingClientRect().top,
            rootFontSize: parseFloat(getComputedStyle(document.documentElement).fontSize) };
 }
 """
-LOGO_MIN_HEIGHT_REM = 4
+LOGO_MIN_HEIGHT_REM = 5
+LOGO_MAX_OVERLAP_REM = 1.5
 LOGO_RATIO = 1344 / 855
 # Only shown in the longest state: hidden elements have no size.
 LONGEST_SELECTORS = FIT_SELECTORS + ["#hint", "#offer", "#calibrate"]
@@ -235,7 +239,8 @@ def check_fit(page, where, state, width, height, selectors=FIT_SELECTORS):
 
 
 def check_logo(page, where):
-    """The local page's logo loaded, is at least 4rem tall and keeps its proportions."""
+    """The local page's logo loaded, is at least 5rem tall, keeps its proportions,
+    overlaps the top of the view a little and stays clear of the centre box."""
     page.wait_for_function(LOGO_COMPLETE, timeout=WAIT_MS)
     state = page.evaluate(LOGO_STATE)
     if state["naturalWidth"] == 0:
@@ -247,6 +252,14 @@ def check_logo(page, where):
     if state["height"] > 0 and abs(state["width"] / state["height"] - LOGO_RATIO) > 0.02:
         problem(where, f"logo is {state['width']:.1f}x{state['height']:.1f}, "
                        f"proportions differ from {LOGO_RATIO:.3f}")
+    max_overlap = LOGO_MAX_OVERLAP_REM * state["rootFontSize"]
+    if state["bottom"] <= state["viewTop"]:
+        problem(where, f"logo bottom {state['bottom']:.1f} does not reach below the view top {state['viewTop']:.1f}")
+    elif state["bottom"] - state["viewTop"] > max_overlap:
+        problem(where, f"logo reaches {state['bottom'] - state['viewTop']:.1f}px into the view, "
+                       f"more than {max_overlap:.0f}px")
+    if state["bottom"] >= state["boxTop"]:
+        problem(where, f"logo bottom {state['bottom']:.1f} touches the centre box (top {state['boxTop']:.1f})")
 
 
 def check_about_closed(page, where, how):
