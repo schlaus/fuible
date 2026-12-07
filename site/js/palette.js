@@ -1,8 +1,12 @@
 // Colour names and their reference colours, kept as plain data.
 //
 // PALETTE maps a shade level to a list of names. Level 1 is the eleven basic
-// colour names. Higher levels (more shades) can be added later as new keys
-// without changing how naming.js is called.
+// colour names. Levels 2 and 3 keep every name of the level below and add
+// finer shades. The shade list and its values are a provisional draft: edit
+// BASIC, LEVEL_2 and LEVEL_3 below to change them.
+//
+// "Silver" is deliberately left out: as a flat camera colour it cannot be told
+// apart from "Light grey".
 //
 // Each name has one or more reference points (sRGB, 0 to 255). A colour is
 // given the name of its nearest reference point, measured in OKLab. The values
@@ -12,8 +16,7 @@
 
 const ref = (r, g, b, source) => ({ r, g, b, source });
 
-export const PALETTE = {
-  1: [
+const BASIC = [
     {
       name: 'White',
       refs: [
@@ -126,5 +129,73 @@ export const PALETTE = {
         ref(147, 112, 219, 'CSS mediumpurple'),
       ],
     },
-  ],
+];
+
+const shade = (name, ...refs) => ({ name, refs });
+
+const LEVEL_2 = [
+  shade('Navy',
+    ref(0, 0, 128, 'CSS navy'),
+    ref(0, 0, 139, 'CSS darkblue'),
+    ref(25, 25, 112, 'CSS midnightblue')),
+  shade('Sky blue',
+    ref(135, 206, 235, 'CSS skyblue'),
+    ref(135, 206, 250, 'CSS lightskyblue')),
+  shade('Teal', ref(0, 128, 128, 'CSS teal')),
+  shade('Turquoise', ref(64, 224, 208, 'CSS turquoise')),
+  shade('Lime', ref(191, 255, 0, 'Wikipedia lime (colour wheel)')),
+  shade('Olive', ref(128, 128, 0, 'CSS olive')),
+  shade('Dark green', ref(0, 100, 0, 'CSS darkgreen')),
+  shade('Maroon', ref(128, 0, 0, 'CSS maroon')),
+  shade('Crimson', ref(220, 20, 60, 'CSS crimson')),
+  shade('Salmon', ref(250, 128, 114, 'CSS salmon')),
+  shade('Coral', ref(255, 127, 80, 'CSS coral')),
+  shade('Magenta', ref(255, 0, 255, 'CSS magenta')),
+  shade('Lavender', ref(181, 126, 220, 'Wikipedia lavender (floral)')),
+  shade('Violet', ref(143, 0, 255, 'Wikipedia electric violet')),
+  shade('Beige', ref(245, 245, 220, 'CSS beige')),
+  shade('Tan', ref(210, 180, 140, 'CSS tan')),
+  shade('Gold', ref(255, 215, 0, 'CSS gold')),
+  shade('Light grey', ref(211, 211, 211, 'CSS lightgrey')),
+  shade('Dark grey', ref(97, 97, 97, 'Material grey 700')),
+];
+
+const LEVEL_3 = [
+  shade('Ivory', ref(255, 255, 240, 'CSS ivory')),
+  shade('Mint', ref(152, 255, 152, 'Wikipedia mint green')),
+  shade('Khaki', ref(189, 183, 107, 'CSS darkkhaki')),
+  shade('Mustard', ref(255, 219, 88, 'Wikipedia mustard')),
+  shade('Amber', ref(255, 191, 0, 'Wikipedia amber')),
+  shade('Peach', ref(255, 229, 180, 'Wikipedia peach')),
+  shade('Rust', ref(183, 65, 14, 'Wikipedia rust')),
+  shade('Chocolate', ref(123, 63, 0, 'Wikipedia chocolate (traditional)')),
+  shade('Burgundy', ref(128, 0, 32, 'Wikipedia burgundy')),
+  shade('Plum', ref(142, 69, 133, 'Wikipedia plum')),
+  shade('Lilac', ref(200, 162, 200, 'Wikipedia lilac')),
+  shade('Indigo', ref(75, 0, 130, 'CSS indigo')),
+  shade('Royal blue', ref(65, 105, 225, 'CSS royalblue')),
+  shade('Cyan', ref(0, 255, 255, 'CSS cyan')),
+  shade('Emerald', ref(80, 200, 120, 'Wikipedia emerald')),
+  shade('Forest green', ref(34, 139, 34, 'CSS forestgreen')),
+  shade('Charcoal', ref(54, 69, 79, 'Wikipedia charcoal')),
+];
+
+// Add shades to a level. A reference value that a new shade uses is taken away
+// from the earlier name that had it, so the shade wins from its level upwards.
+function addShades(lower, added) {
+  const key = ({ r, g, b }) => `${r},${g},${b}`;
+  const claimed = new Set(added.flatMap((entry) => entry.refs.map(key)));
+  const kept = lower.map(({ name, refs }) => ({
+    name,
+    refs: refs.filter((point) => !claimed.has(key(point))),
+  }));
+  return [...kept, ...added];
+}
+
+const WITH_LEVEL_2 = addShades(BASIC, LEVEL_2);
+
+export const PALETTE = {
+  1: BASIC,
+  2: WITH_LEVEL_2,
+  3: addShades(WITH_LEVEL_2, LEVEL_3),
 };

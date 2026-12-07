@@ -3,7 +3,7 @@
 import { CONFIG } from './config.js';
 import { openCamera, isStreamLive, stopStream } from './camera.js';
 import { sampleRegion, averageColour } from './sample.js';
-import { nameColour } from './naming.js';
+import { nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
 
 const view = document.getElementById('view');
 const video = document.getElementById('video');
@@ -23,6 +23,26 @@ const context = canvas.getContext('2d', { willReadFrequently: true });
 let stream = null;
 let starting = false;
 let timer = null;
+let level = CONFIG.shadeLevel;
+let lastColour = null;
+
+const fewer = document.getElementById('fewer');
+const more = document.getElementById('more');
+
+function showName() {
+  if (lastColour) reading.textContent = `It's ${nameColour(lastColour, level)}`;
+}
+
+function changeLevel(step) {
+  level = stepLevel(level, step);
+  fewer.disabled = level === MIN_LEVEL;
+  more.disabled = level === MAX_LEVEL;
+  showName();
+}
+
+fewer.addEventListener('click', () => changeLevel(-1));
+more.addEventListener('click', () => changeLevel(1));
+changeLevel(0);
 
 function showMessage(text) {
   message.textContent = text;
@@ -42,7 +62,8 @@ function sample() {
   if (!colour) return;
   const css = `rgb(${Math.round(colour.r)} ${Math.round(colour.g)} ${Math.round(colour.b)})`;
   box.style.backgroundColor = css;
-  reading.textContent = `It's ${nameColour(colour, CONFIG.shadeLevel)}`;
+  lastColour = colour;
+  showName();
 }
 
 async function start() {
