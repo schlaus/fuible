@@ -218,6 +218,49 @@ test('main text and button labels have a contrast of at least 4.5:1', () => {
   }
 });
 
+const BUTTONS = ['.controls button', '.shades button', '.offers button', '.about button'];
+const bodyOf = (selector) => rules.filter((r) => r.selectors.includes(selector)).map((r) => r.body).join(';');
+
+test('the body is plain: no background image or dot pattern', () => {
+  const body = bodyOf('body');
+  assert.doesNotMatch(body, /background-image|background-size|gradient/);
+  assert.match(body, /background-color:\s*#[0-9a-f]{6}/i);
+});
+
+test('buttons are navy-outlined glossy pills over a solid colour', () => {
+  for (const selector of BUTTONS) {
+    const all = bodyOf(selector);
+    assert.match(all, /border-radius:\s*999px/, `${selector} pill corners`);
+    const border = all.match(/border:\s*(\d+)px solid #0B2F7A/i);
+    assert.ok(border && Number(border[1]) >= 3, `${selector} thick navy border`);
+    assert.match(all, /box-shadow:[^;]*0 0 0 3px #0B2F7A/i, `${selector} thin offset rim`);
+    assert.match(all, /background-color:\s*#[0-9a-f]{6}/i, `${selector} solid colour`);
+    assert.match(all, /background-image:[^;]*linear-gradient/, `${selector} gloss gradient`);
+    assert.match(all, /background-image:[^;]*rgba\(255, 255, 255/, `${selector} highlight`);
+  }
+});
+
+test('label contrast holds at both ends of every button gradient', () => {
+  for (const selector of [...BUTTONS, '.controls button[aria-pressed="true"]']) {
+    const all = bodyOf(selector);
+    const color = [...all.matchAll(/(?:^|[;\s])color:\s*(#[0-9a-f]{6})/gi)].pop()?.[1] ?? '#00194c';
+    const image = all.match(/background-image:([^;]*)/g)?.pop() ?? '';
+    const ends = image.match(/#[0-9a-f]{6}/gi) ?? [];
+    assert.ok(ends.length >= 2, `${selector} gradient ends`);
+    for (const end of ends) assert.ok(contrast(color, end) >= 4.5, `${selector}: ${color} on ${end}`);
+  }
+});
+
+test('pressed and disabled buttons differ from enabled ones', () => {
+  const pressed = bodyOf('.controls button[aria-pressed="true"]');
+  const disabled = bodyOf('.controls button:disabled');
+  assert.match(pressed, /background-color:\s*#0B2F7A/i);
+  assert.match(pressed, /translate:/);
+  assert.match(disabled, /dashed/);
+  assert.match(disabled, /background-image:\s*none/);
+  assert.match(bodyOf('.shades button:disabled'), /dashed/);
+});
+
 test('the closed About popover stays hidden: no display value outside its open state', () => {
   const ABOUT = /[.#]about(?![\w-])|\[popover\]/;
   for (const rule of rules) {
