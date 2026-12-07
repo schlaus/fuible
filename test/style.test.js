@@ -94,6 +94,25 @@ test('the divider is horizontal at mid-height, solid black and white', () => {
   ]);
 });
 
+test('the hint sits in the page flow and cannot tint or cover the camera view', () => {
+  const HINT = /[.#]hint(?![\w-])/;
+  assert.ok(rulesFor(HINT).length > 0, '.hint rule exists');
+  // No positioning (so it cannot overlay the view), no fill, blending or filters.
+  assertNone(HINT, /^(position|inset|top|left|right|bottom|z-index|transform|translate|margin-top)$/, 'hint');
+  assertNone(HINT, /^(background(-.*)?|filter|backdrop-filter|mix-blend-mode|opacity)$/, 'hint');
+  // Hidden keeps its line, so the buttons do not jump when the hint comes and goes.
+  const hidden = rules.find((r) => r.selectors.includes('.hint[hidden]'));
+  assert.ok(hidden, '.hint[hidden] rule exists');
+  assert.match(hidden.body, /visibility:\s*hidden/);
+  assert.match(Object.fromEntries(declarations(HINT))['min-height'] ?? '', /em$/);
+});
+
+test('the frame leaves room for the hint on short screens', () => {
+  const frame = rulesFor(/\.frame(?![\w-])/).flatMap((r) => [...r.body.matchAll(/calc\(100d?vh - (\d+(?:\.\d+)?)rem\)/g)]);
+  assert.ok(frame.length >= 1);
+  for (const m of frame) assert.ok(Number(m[1]) >= 18, `frame height term ${m[0]}`);
+});
+
 test('no external fonts or files are loaded', () => {
   assert.doesNotMatch(css, /@import|@font-face|url\(|image-set\(/i);
   assert.doesNotMatch(html, /<(img|image|use|iframe|object|embed)[\s>/]/i);

@@ -71,10 +71,10 @@ main {
 
 /* A plain television-set surround. It is 22px wider than the view (8px padding
    and 3px border each side). The height term leaves room for the header,
-   reading and buttons, so short screens get a smaller view. */
+   reading, hint and buttons, so short screens get a smaller view. */
 .frame {
-  width: min(100%, 34rem, max(13rem, calc(100vh - 16rem)));
-  width: min(100%, 34rem, max(13rem, calc(100dvh - 16rem)));
+  width: min(100%, 34rem, max(13rem, calc(100vh - 18rem)));
+  width: min(100%, 34rem, max(13rem, calc(100dvh - 18rem)));
   padding: 8px;
   border: 3px solid #2b2a28;
   border-radius: 1.5rem;
@@ -147,6 +147,19 @@ main {
   line-height: 1.2;
   text-align: center;
 }
+
+/* The not-sure hint: one short line below the name, outside the camera view.
+   Its line is kept while hidden so the buttons do not jump when it comes and goes. */
+.hint {
+  display: block;
+  min-height: 1.3em;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.hint[hidden] { visibility: hidden; }
 
 .shades,
 .controls {

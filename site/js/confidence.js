@@ -1,4 +1,4 @@
-// How sure Fuible is about a colour name (not yet wired into app.js). Pure:
+// How sure Fuible is about a colour name; app.js shows a hint when unsure. Pure:
 // takes a pipeline reading and its classification, nothing leaves the device.
 //
 // Checks, in this order; the first one that fails is the reason:
@@ -83,4 +83,44 @@ export function judgeConfidence(reading, classification, options = {}) {
     score = Math.min(score, clamp01(1 - ratio / 2));
   }
   return { sure: reason === null, score, reason, ratios };
+}
+
+/**
+ * Keeps the shown hint from flickering: the shown reason (null = sure, no hint)
+ * changes only after a different reason has come in `hold` updates in a row.
+ * @param {number} [hold] CONFIG.hint.hold by default; values below 1 count as 1
+ * @returns {{update(reason: string|null): string|null, reset(): void}}
+ *   update returns the reason to show now; reset goes back to no hint
+ */
+export function createHintHold(hold = CONFIG.hint.hold) {
+  const needed = Math.max(1, hold);
+  let shown = null;
+  let candidate = null;
+  let seen = 0;
+  return {
+    update(reason) {
+      const next = reason ?? null;
+      if (next === shown) {
+        candidate = null;
+        seen = 0;
+      } else {
+        if (next === candidate) seen += 1;
+        else {
+          candidate = next;
+          seen = 1;
+        }
+        if (seen >= needed) {
+          shown = next;
+          candidate = null;
+          seen = 0;
+        }
+      }
+      return shown;
+    },
+    reset() {
+      shown = null;
+      candidate = null;
+      seen = 0;
+    },
+  };
 }
