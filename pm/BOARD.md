@@ -564,7 +564,7 @@ Notes: Proposed by the agent working on T-019 (run 52).
 Why not now: needs a real device and photos; no real-light data exists yet
 
 ### T-026 Judge how sure Fuible is about a colour name
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
