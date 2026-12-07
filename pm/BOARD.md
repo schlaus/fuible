@@ -416,19 +416,34 @@ Report: The app now has one piece that takes camera frames one after another and
   - I updated the `pipeline.js` row in `AGENTS.md`. The `illuminant.js` row there still says "stub until T-017", which is out of date; I left it unchanged.
 
 ### T-021 Use the new measurement on the live page
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-020
 - branch: task/T-021-use-the-new-measurement-on-the-live-page
 - model: default
-- last-run: 2026-12-07 11:27 · running on contti · run 51
+- last-run: 2026-12-07 11:28 · awaiting-review · run 51
 
 Goal: The page collects consecutive camera frames and names the light-corrected colour; the centre box keeps showing the colour the camera sees.
 Done when: test/page.test.js, test/sample.test.js, test/pipeline.test.js and test/controls.test.js pass; the page code starts at most one frame loop and resets the pipeline on camera switch, flashlight toggle, restart and return to the page.
 Notes: Files: site/js/app.js. Do not edit site/js/config.js or site/js/naming.js.
 Collect each new video frame with requestVideoFrameCallback, with a timer fallback, and feed site/js/pipeline.js. For the light estimate draw the whole frame into a small canvas (CONFIG.illuminant.sampleSize) with image smoothing off. Keep a setInterval at CONFIG.sampleIntervalMs for updating the box and reading: pm/recipes/phone-check.py relies on it. Show "It's …" until ready; a stale frame callback must not start a second loop. Pass noise to nameColour(colour, level, {noise}). Changing shade level updates at once. Goes live on merge.
+
+Report: The live page now collects camera frames one after another and feeds them to the new measuring pipeline. It names the light-corrected colour and keeps the box showing the colour the camera sees, with "It's …" shown until enough frames are in. The measurement starts over when the camera is started, switched or restarted, when the flashlight is toggled, and when the user comes back to the page. I couldn't run the tests here, and the page hasn't been tried on a real phone.
+
+site/js/app.js, rewritten:
+- **Frame loop:** `collectFrame()` uses `video.requestVideoFrameCallback`, or `setTimeout(CONFIG.sampleIntervalMs)` where that isn't available. It crops the centre box at full resolution and draws the whole frame into a `CONFIG.illuminant.sampleSize` square canvas with `imageSmoothingEnabled = false`, set before every draw because resizing a canvas resets it. Then it calls `pipeline.addFrame(regionData, frameData)`. It never writes to the page.
+- **One loop at a time:** each `startFrameLoop()` takes a new number (`loopToken`). A callback holding an older number returns without scheduling another, so at most one loop is ever active. A new loop starts after each new stream because a callback still waiting on the old stream might never fire. A failed camera start bumps the number, which stops collecting.
+- **Display timer:** a single `setInterval(update, CONFIG.sampleIntervalMs)`, as before, which `phone-check.py` relies on. It fills the box from `reading.observed` and names `reading.colour` via `nameColour(colour, level, { noise })`. `naming.js` currently ignores the third argument, so passing noise changes nothing yet. Shade buttons rename at once from the last reading.
+- **Resets:** `resetMeasurement()` resets the pipeline, sets "It's …" and clears the box fill, so the camera shows through until the next reading. It runs in `show()` (start, restart, switch), after `toggleTorch()`, and whenever the page becomes visible again.
+- **Unused import:** `averageColour` is no longer imported in app.js; `sample.js` itself is unchanged.
+- **Other files:** added test/app.test.js, source-text checks covering the frame loop, the single display timer, the stale-callback guard and the reset points. Updated the app.js and pipeline.js rows in AGENTS.md.
+- **Not run:** I had no shell, so `node --test` and the phone-check recipe were not run. The driver should run test/page.test.js, test/sample.test.js, test/pipeline.test.js, test/controls.test.js and test/app.test.js. After merge, run the phone-check recipe.
+- **Open points:**
+  - (a) Frames are processed at the full camera rate (often 30 per second); the cost on a phone is unmeasured.
+  - (b) After a flashlight toggle the camera's exposure settles over several frames that land in the window. A short delay after the reset may be needed.
+  - (c) The comments in config.js and pipeline.js still say "not wired in". I left them because I wasn't allowed to edit those files.
 
 ### T-022 Compare old and new naming on made-up scenes
 - status: queued
@@ -442,4 +457,13 @@ Goal: A repeatable before-and-after table showing what each method calls the sam
 Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
 Notes: Files: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js.
 Recipe on contti, bash, following the phone-check entry. Old method = one frame averaged by sample.js averageColour, then plain nearest reference in OKLab over PALETTE (reimplement in the script). New method = site/js/pipeline.js plus nameColour with noise. Use seeded noise so runs repeat. Known limits to include: a plain white wall filling the view under warm light, and a pale one-colour view that cannot be told from tinted light. Do not tune them away. Do not change site/.
+
+### T-023 Measure frame-processing cost on a phone
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: shows whether handling every camera frame keeps the page smooth or whether frames need thinning
+Notes: Proposed by the agent working on T-021 (run 51).
+Why not now: needs a real device and timing
 
