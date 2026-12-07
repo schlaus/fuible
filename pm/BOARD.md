@@ -106,7 +106,7 @@ Notes: Proposed by the agent working on T-033 (run 79).
 Why not now: needs a real phone, and choosing between the approaches is a design decision
 
 ### T-035 Run the flashlight off/on comparison sequence, with safe interruption
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
