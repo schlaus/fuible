@@ -219,3 +219,15 @@ Done when: The logo file is a fraction of its current 1.4 MB and looks the same 
 Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipping a PNG or WebP at display size would both work.
 Why not now: Noticed while planning your logo request; the request does not need it.
 
+### T-038 Halve the area of the sampling box
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 3.1
+- model: default
+
+Goal: The centre box, both as drawn and as sampled, has half the area it has now.
+Done when: CONFIG.boxFraction is 0.2 divided by the square root of 2 (about 0.1414), the on-screen box and the sampled square still both come from that one value, and test/sample.test.js and test/page.test.js pass with the new value.
+Notes: Edit site/js/config.js and test/sample.test.js. The owner asked for 50% of the current AREA, so the side shrinks by 1/sqrt(2), not by half. In the tests, change only what pins the configured value: many 0.2 literals passed to sampleRegion are arbitrary inputs and can stay. Check that no other code assumes 0.2. The split of the box into camera colour above and corrected colour below stays as it is.
+Owner request: D-3
+
