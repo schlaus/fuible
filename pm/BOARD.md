@@ -488,7 +488,7 @@ site/js/app.js, rewritten:
   - (c) The comments in config.js and pipeline.js still say "not wired in". I left them because I wasn't allowed to edit those files.
 
 ### T-022 Compare old and new naming on made-up scenes
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.1
