@@ -377,13 +377,15 @@ Limits:
 - When less than 30% of a box is clipped, the clipped pixels are dropped as glare, so a partly blown-out white object reads a little darker than it really is.
 
 ### T-019 Name colours with neutral, dark-colour and noise rules
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 2.2
 - blocked-by: T-016
+- branch: task/T-019-name-colours-with-neutral-dark-colour-an
 - model: default
 - consult-question: Which ordinary pale, dark or muted colours would the neutral threshold now call Grey or Black, or pull from Grey into a hue?
+- last-run: 2026-12-07 11:27 · running on heze · run 52
 
 Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark colours by relative channel differences, and never read sensor noise as colour.
 Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
