@@ -252,7 +252,7 @@ Report: The page now has a 1950s look, with a tilted sign for the Fuible placeho
   Style guide: I found none in the checkout (the board's Guidelines section is empty), so I followed the task notes and the owner's words from Q-1. The colours and shapes are a first take and easy to change in styles.css.
 
 ### T-015 Screenshot the page with a fake camera
-- status: awaiting-review
+- status: done
 - approved: yes
 - deliverable: code
 - purpose: goal 1.4
