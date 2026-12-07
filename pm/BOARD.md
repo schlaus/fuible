@@ -630,3 +630,15 @@ Goal: add #hint, filled with the longest hint text, to the phone-check fit measu
 Notes: Proposed by the agent working on T-027 (run 73).
 Why not now: the recipe was not in this task's files
 
+### T-030 Calibrate colours against a white or grey reference (logic)
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.4
+- model: default
+
+Goal: A pure piece turns a reading of a white or neutral grey object into per-channel corrections, and the pipeline can use them in place of its own light estimate.
+Done when: New test/calibration.test.js, with frames fed through site/js/pipeline.js, shows that a grey reference under a warm and under a cool tint gives corrections that make that reference neutral and bring a tinted coloured patch close to its untinted colour; clipped, very dark, unsteady, mixed and strongly coloured references are each rejected with a reason; clearing the calibration restores the earlier behaviour; a calibrated reading is not judged unsure for 'light'. test/pipeline.test.js, test/confidence.test.js and test/agents.test.js pass.
+Notes: Files: site/js/calibration.js (new), site/js/pipeline.js, site/js/confidence.js, site/js/config.js (CONFIG.calibration limits), AGENTS.md, test/calibration.test.js. Not wired into app.js here. Work from the uncorrected colour (reading.observed) in linear light. The user does not say whether the reference is white or grey, so correct the colour cast only and keep luminance unchanged. Suggested shape: calibrationFrom(reading) -> {ok, gains, reason}; pipeline.setCalibration(gains or null); reading.stats.calibrated. pipeline.reset() clears frames but keeps the calibration; the page decides when to drop it. Reject gains outside configured bounds as 'not neutral'.
+
