@@ -16,10 +16,18 @@ export const CONFIG = Object.freeze({
     sampleSize: 64,
     minGain: 0.6,
     maxGain: 1.7,
-    /** Share of pixels in one chromaticity bin: no correction above `dominanceHigh`,
-     *  full correction below `dominanceLow`. */
-    dominanceLow: 0.5,
-    dominanceHigh: 0.8,
+    /** Share of sampled pixels in one chromaticity (3x3 bins of `chromaBin`, or all
+     *  clipped, or all near-black): no correction at or above `dominanceHigh`, full
+     *  correction at or below `dominanceLow`. 0.55 so that 60% coverage gives 0. */
+    dominanceLow: 0.35,
+    dominanceHigh: 0.55,
+    /** Bin width in r/(r+g+b), g/(r+g+b) chromaticity (linear light). */
+    chromaBin: 0.02,
+    /** Share of usable pixels: no correction at or below `usedLow`, full at `usedHigh`. */
+    usedLow: 0.2,
+    usedHigh: 0.5,
+    /** Linear-light limits: any channel >= clipLimit is clipped; brightest channel
+     *  < darkLimit is near-black. Both are ignored by the estimate. */
     clipLimit: 0.98,
     darkLimit: 0.02,
   },
