@@ -401,7 +401,7 @@ Report: Unsteady frames can no longer turn a strongly coloured reading into Whit
   - Checks to run: `test/classify.test.js`, `test/confidence.test.js`, `test/pipeline.test.js`, `test/accuracy.test.js` and `test/app.test.js`.
 
 ### T-046 Make the logo slightly larger and let it overlap the camera view a little
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: bug
