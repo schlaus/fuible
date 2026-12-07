@@ -336,3 +336,17 @@ Done when: New test/measure.test.js shows: a glare spot on a coloured patch does
 Notes: Files: site/js/measure.js, test/measure.test.js. Starting values are in CONFIG.measure and CONFIG.frames (site/js/config.js); tune or add keys in the measure block only if needed.
 Never reject everything: below the minimum kept fraction fall back to all pixels. A white object must not be treated as glare. Combine frames with a median or trimmed mean per channel.
 
+### T-019 Name colours with neutral, dark-colour and noise rules
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.2
+- blocked-by: T-016
+- model: default
+- consult-question: Which ordinary pale, dark or muted colours would the neutral threshold now call Grey or Black, or pull from Grey into a hue?
+
+Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark colours by relative channel differences, and never read sensor noise as colour.
+Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
+Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.test.js. palette.js only if a test requires it.
+Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
+
