@@ -12,7 +12,9 @@
 // given the name of its nearest reference point, measured in OKLab. The values
 // come from widely used colour sets (CSS named colours, Material Design,
 // common chart and office palettes) so that the space between them is split
-// the way people tend to name colours.
+// the way people tend to name colours. The Material "100" values give the
+// pale tints of Yellow, Green and Purple a reference of their own; without
+// them a pale green or lilac that is clearly not neutral drifts to light blue.
 
 const ref = (r, g, b, source) => ({ r, g, b, source });
 
@@ -49,6 +51,7 @@ const BASIC = [
         ref(255, 255, 0, 'CSS yellow'),
         ref(255, 215, 0, 'CSS gold'),
         ref(255, 235, 59, 'Material yellow 500'),
+        ref(255, 249, 196, 'Material yellow 100'),
       ],
     },
     {
@@ -89,6 +92,7 @@ const BASIC = [
         ref(46, 139, 87, 'CSS seagreen'),
         ref(44, 160, 44, 'Matplotlib tab:green'),
         ref(76, 175, 80, 'Material green 500'),
+        ref(200, 230, 201, 'Material green 100'),
       ],
     },
     {
@@ -127,6 +131,7 @@ const BASIC = [
         ref(153, 50, 204, 'CSS darkorchid'),
         ref(75, 0, 130, 'CSS indigo'),
         ref(147, 112, 219, 'CSS mediumpurple'),
+        ref(209, 196, 233, 'Material deep purple 100'),
       ],
     },
 ];
