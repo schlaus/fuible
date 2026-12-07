@@ -243,3 +243,16 @@ Done when: site/index.html shows svg/fuible-logo.svg by a relative URL with alt 
 Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py, test/recipe.test.js. Do not edit the SVG itself (it is large; do not read it whole, its viewBox is 77 75 1344 855). The height term in the .frame rule must grow to make room for the taller header; the camera view may shrink to no less than 12rem. test/style.test.js has a minimum for that term which still applies. Add the svg content type to the recipe's local server. Do not add the new logo check to the live-page check, which sees main and not this branch. Restyling the rest of the page is a later task.
 Owner request: D-3
 
+### T-040 Show RGB values under the colour name
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 3.1
+- blocked-by: T-039
+- model: default
+
+Goal: Below "It's X" the page shows the RGB values of the colour that was named.
+Done when: A line such as "RGB 12, 34, 56" directly under the name shows the rounded values of the corrected colour (the lower half of the box, including a held flashlight comparison result). It is blank while the name is waiting and keeps its height, so nothing jumps. Tests in test/app.test.js cover the shown values, the waiting state and the held comparison; test/page.test.js covers its place in the page. pm/recipes/phone-check.py includes the line in its fit checks with the widest value (255, 255, 255).
+Notes: Files: site/index.html, site/js/app.js, site/styles.css, test/app.test.js, test/page.test.js, pm/recipes/phone-check.py, test/recipe.test.js. The values come from the same reading as the name; the frame loop must still never write to the page. An existing test expects the hint directly after the name and needs updating. The hint stays outside the camera view. Make room by adjusting the .frame height term or gaps; the camera view may shrink to no less than 12rem. Waits for the logo task because both change the same layout, stylesheet and fit checks.
+Owner request: D-3
+
