@@ -264,7 +264,7 @@ Verification: I could not run node --test or phone-check in this session; both a
 Unresolved: whether the logo could be bigger than 4rem on taller screens. I kept it fixed to keep the fit at 360x640 safe; the phone-check shots will show the spare room.
 
 ### T-040 Show RGB values under the colour name
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 3.1
