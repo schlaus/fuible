@@ -111,3 +111,16 @@ Level 2 adds: Navy, Sky blue, Teal, Turquoise, Lime, Olive, Dark green, Maroon, 
 Level 3 adds: Ivory, Mint, Khaki, Mustard, Amber, Peach, Rust, Chocolate, Burgundy, Plum, Lilac, Indigo, Royal blue, Cyan, Emerald, Forest green, Charcoal, Silver.
 Use widely used reference values, each shade's distinct from the other shades'. A basic colour may already use the same value as one of its reference points (Navy under Blue, for example): at the shade's level the shade must win. If two names cannot sensibly be told apart, drop one and say which in the report. Disable the button that cannot go further. Keep styling minimal.
 
+### T-013 Flashlight and camera-switch buttons
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 1.3
+- blocked-by: T-011
+- model: default
+
+Goal: Small buttons turn the flashlight on and off and switch between the device's cameras.
+Done when: The driver's checks pass test/controls.test.js with fake media devices (torch is applied on and off when the track supports it and reported unavailable when it does not; switching cycles through all video inputs and stops the previous track; with one camera switching is unavailable; the flashlight state resets on switch), and test/camera.test.js and test/page.test.js still pass.
+Notes: Files: site/js/camera.js, site/js/app.js, site/index.html, site/styles.css, test/controls.test.js
+Flashlight: track.getCapabilities().torch and applyConstraints with advanced torch; getCapabilities may be missing altogether. Unavailable buttons stay visible but disabled. List cameras after permission is granted and request the next one by exact deviceId. If switching fails, keep or restore a working camera. Keep styling minimal.
+
