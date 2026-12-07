@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -157,6 +159,93 @@ for (const [label, branch] of [['empty', ''], ['not under shots/', 'main'], ['ba
     assert.equal(result.stdout, '');
   });
 }
+
+test('the page-shots entry has the listed fields and reuses the phone check', () => {
+  const entry = manifest().recipes.find((r) => r.name === 'page-shots');
+  assert.ok(entry, 'page-shots entry');
+  assert.equal(entry.machine, 'contti');
+  assert.equal(entry.shell, 'bash');
+  assert.equal(entry.effect, 'repo-branch');
+  assert.equal(entry.branch, 'shots/page');
+  assert.equal(entry.timeout, '10m');
+  assert.equal(entry.script, 'pm/recipes/page-shots.sh');
+  assert.deepEqual(entry.outputs, ['shots/*.png']);
+  const sh = readFileSync(at(entry.script), 'utf8');
+  assert.match(sh, /bash pm\/recipes\/phone-check\.sh \|\| status=\$\?/);
+  assert.match(sh, /-c user\.name='fuible recipe' -c user\.email=recipe@example\.invalid/);
+  assert.match(sh, /git push --force origin "\$commit:refs\/heads\/\$branch"/);
+  assert.doesNotMatch(sh, /\bmain\b/);
+});
+
+// Run in an empty directory, so a script that failed to refuse could not touch
+// this checkout's pictures or remote.
+for (const [label, branch] of [['empty', ''], ['not under shots/', 'main'], ['bare shots/', 'shots/']]) {
+  test(`page-shots refuses when PM_RECIPE_BRANCH is ${label}`, (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'page-shots-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const result = spawnSync('bash', [fileURLToPath(at('pm/recipes/page-shots.sh'))], {
+      cwd: dir,
+      env: { ...process.env, PM_RECIPE_BRANCH: branch },
+      encoding: 'utf8',
+      timeout: 20_000,
+    });
+    assert.equal(result.error, undefined, String(result.error));
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /PM_RECIPE_BRANCH .*refusing to run/);
+    assert.equal(result.stdout, '');
+  });
+}
+
+// A throwaway repository with a local bare origin and a stand-in phone check.
+const runPageShots = (t, phoneCheck) => {
+  const dir = mkdtempSync(join(tmpdir(), 'page-shots-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const work = join(dir, 'work');
+  const origin = join(dir, 'origin.git');
+  // Without GIT_DIR and the like, which would point git at another repository.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
+  );
+  const git = (cwd, ...args) => {
+    const result = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git(dir, 'init', '--quiet', '--bare', origin);
+  git(dir, 'init', '--quiet', work);
+  git(work, 'remote', 'add', 'origin', origin);
+  git(work, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
+    'commit', '--quiet', '--allow-empty', '-m', 'start');
+  mkdirSync(join(work, 'pm/recipes'), { recursive: true });
+  mkdirSync(join(work, 'shots'));
+  writeFileSync(join(work, 'shots/stale.png'), 'stale');
+  writeFileSync(join(work, 'pm/recipes/phone-check.sh'), phoneCheck);
+  const result = spawnSync('bash', [fileURLToPath(at('pm/recipes/page-shots.sh'))], {
+    cwd: work,
+    env: { ...env, PM_RECIPE_BRANCH: 'shots/page' },
+    encoding: 'utf8',
+    timeout: 20_000,
+  });
+  const pushed = () => git(origin, 'ls-tree', '-r', '--name-only', 'refs/heads/shots/page').split('\n');
+  const branches = () => git(origin, 'for-each-ref', '--format=%(refname)');
+  return { result, pushed, branches };
+};
+
+const TWO_PICTURES = 'echo a > shots/a.png\necho b > shots/b.png\necho c > shots/notes.txt\n';
+
+for (const status of [0, 3]) {
+  test(`page-shots pushes only this run's pictures and exits ${status} like the phone check`, (t) => {
+    const { result, pushed } = runPageShots(t, `${TWO_PICTURES}exit ${status}\n`);
+    assert.equal(result.status, status, result.stderr);
+    assert.deepEqual(pushed(), ['shots/a.png', 'shots/b.png']);
+  });
+}
+
+test('page-shots pushes nothing and fails when there are no pictures', (t) => {
+  const { result, branches } = runPageShots(t, 'exit 0\n');
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(branches(), '');
+});
 
 test('the recipe script and the Python file exist', () => {
   const entry = manifest().recipes.find((r) => r.name === 'phone-check');
