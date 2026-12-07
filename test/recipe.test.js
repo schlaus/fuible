@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const manifest = () => JSON.parse(readFileSync(at('pm/recipes/recipes.json'), 'utf8'));
@@ -59,6 +61,51 @@ test('phone-check fits the calibration steps and the calibrated state', () => {
   assert.match(py, /CALIBRATED_SELECTORS = FIT_SELECTORS \+ \["#hint", "#calibrated", "#clear-calibration"\]/);
   assert.match(py, /check_fit\(page, size, "calibrated", width, height, CALIBRATED_SELECTORS\)/);
 });
+
+test('the logo-render entry has the listed fields and its files exist', () => {
+  const entry = manifest().recipes.find((r) => r.name === 'logo-render');
+  assert.ok(entry, 'logo-render entry');
+  assert.equal(entry.machine, 'contti');
+  assert.equal(entry.shell, 'bash');
+  assert.equal(entry.effect, 'repo-branch');
+  assert.equal(entry.branch, 'shots/logo');
+  assert.equal(entry.timeout, '5m');
+  assert.equal(entry.script, 'pm/recipes/logo-render.sh');
+  assert.deepEqual(entry.outputs, ['shots/logo.png']);
+  assert.ok(existsSync(at(entry.script)), entry.script);
+  assert.ok(existsSync(at('pm/recipes/logo-render.py')), 'pm/recipes/logo-render.py');
+});
+
+test('logo-render commits as the neutral identity and never names main', () => {
+  const sh = readFileSync(at('pm/recipes/logo-render.sh'), 'utf8');
+  assert.match(sh, /-c user\.name='fuible recipe' -c user\.email=recipe@example\.invalid/);
+  assert.match(sh, /git push --force origin "\$commit:refs\/heads\/\$branch"/);
+  assert.doesNotMatch(sh, /\bmain\b/);
+  const py = readFileSync(at('pm/recipes/logo-render.py'), 'utf8');
+  assert.match(py, /from playwright\.sync_api import sync_playwright/);
+  assert.match(py, /WIDTH = 1000/);
+  assert.match(py, /background:#fff/);
+});
+
+// Runs the script itself; it must stop before python3 or git are reached.
+const runLogoRender = (branch) =>
+  spawnSync('bash', ['pm/recipes/logo-render.sh'], {
+    cwd: fileURLToPath(at('')),
+    env: { ...process.env, PM_RECIPE_BRANCH: branch },
+    encoding: 'utf8',
+    timeout: 20_000,
+  });
+
+for (const [label, branch] of [['empty', ''], ['not under shots/', 'main'], ['bare shots/', 'shots/']]) {
+  test(`logo-render refuses when PM_RECIPE_BRANCH is ${label}`, () => {
+    const result = runLogoRender(branch);
+    assert.equal(result.error, undefined, String(result.error));
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /PM_RECIPE_BRANCH .*refusing to run/);
+    // Nothing after the check ran: no playwright version line, no push line.
+    assert.equal(result.stdout, '');
+  });
+}
 
 test('the recipe script and the Python file exist', () => {
   const entry = manifest().recipes.find((r) => r.name === 'phone-check');

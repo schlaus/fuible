@@ -20,6 +20,17 @@
       "timeout": "5m",
       "effect": "none",
       "outputs": []
+    },
+    {
+      "name": "logo-render",
+      "description": "Renders the logo on white, about 1000 pixels wide, to shots/logo.png on a picture branch",
+      "machine": "contti",
+      "shell": "bash",
+      "script": "pm/recipes/logo-render.sh",
+      "timeout": "5m",
+      "effect": "repo-branch",
+      "branch": "shots/logo",
+      "outputs": ["shots/logo.png"]
     }
   ]
 }
