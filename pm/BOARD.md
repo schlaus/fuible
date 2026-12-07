@@ -290,7 +290,7 @@ Report: Added a "phone-check" recipe that opens the page with a pretend camera a
   The live check tests whatever is currently published at the public address, not this branch.
 
 ### T-016 Lay out the modules for the new measuring pipeline
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.1
