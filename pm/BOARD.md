@@ -332,18 +332,22 @@ Report: Added a recipe that draws the logo as a 1000-pixel-wide picture on white
 Files: pm/recipes/recipes.json (logo-render entry: machine contti, shell bash, script pm/recipes/logo-render.sh, timeout 5m, effect repo-branch, branch shots/logo, outputs ["shots/logo.png"]), pm/recipes/logo-render.sh, pm/recipes/logo-render.py, test/recipe.test.js. The sh script checks PM_RECIPE_BRANCH first and exits 2 if it is empty or does not match shots/?* (so a bare shots/ is also refused). It then runs python3 pm/recipes/logo-render.py, which uses Playwright Chromium to draw the SVG from a data URL in an img sized 1000x(1000*855/1344≈636) from the viewBox on #fff and screenshots that element. It exits non-zero if the image does not load. The push builds a single-file orphan commit with hash-object/mktree/commit-tree (identity set with -c user.name/user.email), so the checkout's HEAD, index and working tree are untouched, then runs git push --force origin "$commit:refs/heads/$branch". Tests: manifest fields; both files exist; static checks of identity, push line, no "main" in the script, WIDTH = 1000, white background; spawnSync('bash', ...) with PM_RECIPE_BRANCH '', 'main' and 'shots/', expecting a non-zero exit, a refusal message on stderr and empty stdout (which shows python3 and git were never reached). Not run: I had no shell, so I have no evidence the tests pass. Needs: npm test / node --test test/recipe.test.js with bash on PATH. The new "branch" field in the manifest is assumed to be what the runner expects for effect repo-branch; nothing in the repo checks it. The first real run on contti will confirm the picture and that pushing to origin works.
 
 ### T-043 Restyle the page to match the logo
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 3.2
 - branch: task/T-043-restyle-the-page-to-match-the-logo
 - model: default
-- last-run: 2026-12-07 14:26 · running on heze · run 117
+- last-run: 2026-12-07 14:27 · awaiting-review · run 117
 
 Goal: The whole page, including buttons, lettering, background, camera surround, footer and About popover, looks like it belongs with the owner's logo.
 Done when: site/styles.css uses the project style guide's look in place of the old teal, peach and yellow, across the page background, camera surround, name, RGB and hint text, all buttons in their normal, pressed, disabled and focused states, the footer and the About popover. test/style.test.js passes with its existing rules and a new test that the main text and button label colours have a contrast of at least 4.5:1 against their backgrounds, including the switched-on button. test/page.test.js passes.
 Notes: Follow the project style guide in your context. If none is there, work from the logo's SVG fills: navy about #00194c to #002c75, bright blues about #0062e4 to #0f97fc, light blues about #6cc4fc to #a8dafc, creams about #f9dcb8 and #d3af94, near-white #fdfdfd. Change colours, backgrounds, border colours and styles, shadows, corner shapes and font choices only. Do not change any height, spacing, font size, border width or frame calculation: the page fits 360x640 with very little spare room. If a different system font stack would set wider text than the current one, keep the current stack. The page background and the camera surround stay pale and muted (not saturated blue), so they do not sway how the colour looks. Do not touch the view, video, box or divider rules, the logo file, the page text, or pm/recipes. No new images, fonts or outside files. Keep the slightly askew buttons unless the style guide says otherwise. Disabled buttons must still look unavailable and the switched-on flashlight clearly on.
+
+Report: The whole page now uses the logo's navy, bright blue, light blue and cream on a pale, muted background and camera surround, including buttons in every state, the footer and the About popover. I added a test that main text and button labels reach at least 4.5:1 contrast. I haven't run any tests.
+
+Changed site/styles.css (colours, borders, shadows only) and added a contrast test to test/style.test.js. No style guide was in context, so I used the SVG fills as the task's fallback. The new test and test/page.test.js have not been run (no shell in this session); the driver's checks should run test/style.test.js and test/page.test.js. The visual result is unreviewed: the page-shots recipe run after merge covers that.
 
 ### T-044 Recipe that puts page pictures on a branch
 - status: done
