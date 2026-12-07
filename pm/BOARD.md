@@ -401,13 +401,13 @@ Report: Unsteady frames can no longer turn a strongly coloured reading into Whit
   - Checks to run: `test/classify.test.js`, `test/confidence.test.js`, `test/pipeline.test.js`, `test/accuracy.test.js` and `test/app.test.js`.
 
 ### T-046 Make the logo slightly larger and let it overlap the camera view a little
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: bug
 - branch: task/T-046-make-the-logo-slightly-larger-and-let-it
 - model: default
-- last-run: 2026-12-07 23:10 · running on isokone · run 135
+- last-run: 2026-12-07 23:11 · awaiting-review · run 135
 
 Goal: The header logo is about a quarter larger than now and its lower edge sits slightly over the top of the camera view, well clear of the centre colour box.
 Done when: The driver's node --test run passes with tests in test/page.test.js and test/style.test.js showing: the logo is 5rem tall with its proportions kept; the header is stacked above the camera frame and pulled down over it; the header takes no pointer events; the view, video and box rules are otherwise unchanged. pm/recipes/phone-check.py requires a logo at least 5rem tall and fails if the logo's bottom does not reach below the view's top, reaches more than 1.5rem below it, or touches the centre box; test/recipe.test.js covers those lines.
@@ -419,9 +419,19 @@ Review fixes 2026-12-07 23:09:
 1. In test/recipe.test.js, make the new overlap assertion match the code that check_logo in pm/recipes/phone-check.py actually has: the script compares state["bottom"] - state["viewTop"] against the local variable max_overlap, not against LOGO_MAX_OVERLAP_REM directly. Also assert the line that derives max_overlap from LOGO_MAX_OVERLAP_REM and the root font size, so the 1.5rem limit stays covered. Keep phone-check.py's behaviour unchanged.
 2. Compare every other assertion this task added to test/recipe.test.js, test/page.test.js and test/style.test.js character by character with the code it reads, and correct any other mismatch. No checks have run on this branch yet; the driver runs node --test after your edit.
 
-Report: The header logo is now 5rem tall (about a quarter larger) and its lower edge sits about 0.75rem over the top of the camera view, clear of the centre box. The logo, header and phone-check recipe changes and their tests are in place, but none of it has been run.
+Report: The logo is now about a quarter larger (5rem tall). Its lower edge reaches about 0.75rem into the top of the camera view and stays well clear of the centre colour box. The phone check script fails if the logo is too small, doesn't reach the view, reaches more than 1.5rem into it, or touches the box. This round, I fixed one test check so it matches what that script actually does, and corrected a stale test comment.
 
-I edited site/styles.css, test/page.test.js, test/style.test.js, test/recipe.test.js and pm/recipes/phone-check.py. I had no shell, so I ran neither `node --test` nor phone-check.py and took no screenshots. The 0.75rem overlap comes from the -1.7rem pull, which I worked out from the body gap, frame border and frame padding. The driver's `node --test` run is the first real check. phone-check.py should be run once with Playwright to confirm the overlap lands inside the 0 to 1.5rem window at 360x640, 360x740 and 390x844. I didn't open the logo SVG, and no scratch files were created.
+Whole task as it stands:
+- site/styles.css: `.logo` height is 5rem, with `width: auto` so its proportions are kept. `.site-header` has a custom property `--logo-pull: -1.7rem`, plus `position: relative`, `z-index: 1`, `pointer-events: none` and `margin-bottom: var(--logo-pull)`. The 1.7rem is the 0.75rem overlap plus the 0.25rem body gap, 3px frame border and 8px frame padding. The top-of-file comment and the `.frame` comment now say the logo may overlap the view. The `.frame` height term (26.625rem) is unchanged. The `.view`, video and `.box` rules are unchanged.
+- pm/recipes/phone-check.py: `check_logo` requires a logo at least 5rem tall (`LOGO_MIN_HEIGHT_REM = 5`) with its proportions kept. It sets `max_overlap = LOGO_MAX_OVERLAP_REM * state["rootFontSize"]` (`LOGO_MAX_OVERLAP_REM = 1.5`). It fails if `state["bottom"] <= state["viewTop"]`, if `state["bottom"] - state["viewTop"] > max_overlap`, or if `state["bottom"] >= state["boxTop"]`. Its behaviour did not change this round.
+- Review fix 1 (test/recipe.test.js): the overlap assertion now matches `state["bottom"] - state["viewTop"] > max_overlap`. A new assertion covers `max_overlap = LOGO_MAX_OVERLAP_REM * state["rootFontSize"]`, so the 1.5rem limit is still covered.
+- Review fix 2: I compared the other new assertions with the code they read:
+  - test/page.test.js: the `.logo` 5rem height and `width: auto`, and the header img's src, alt, width and height.
+  - test/style.test.js: the `.site-header` position, z-index, pointer-events, margin-bottom and `--logo-pull` range (1.5–1.9rem); no z-index on the view, video or box; no z-index or position on `.frame`; the frame height term.
+  - test/recipe.test.js: the constants, the bottom/viewTop and boxTop comparisons, `check_logo(page, size)` inside `check_size`, the `SIZES` loop, and no logo checks in `check_live`.
+  
+  They all match. The only other mismatch was a comment in test/recipe.test.js that said "At least 4rem tall"; it now says 5rem.
+- Verification: none run on this branch yet. The relevant checks are test/page.test.js, test/style.test.js and test/recipe.test.js under the driver's `node --test`. pm/recipes/phone-check.py has not been run either, so there are no screenshots of the overlap yet.
 
 ### T-047 Restyle buttons, panels and background as glossy puffy shapes like the logo
 - status: awaiting-review
