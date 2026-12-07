@@ -52,3 +52,16 @@ Goal: one file telling unattended agents how to build, test and lay out work in 
 Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
 
+### T-009 Publish the site folder to GitHub Pages
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 1.1
+- model: default
+
+Goal: Changes under site/ on main are published to GitHub Pages by a GitHub Actions workflow.
+Done when: The driver's checks pass test/pages.test.mjs, which reads the workflow file and confirms: it is triggered by pushes to main limited to site/** and by manual dispatch; it uploads site/ as the Pages artifact and deploys it; its permissions are only contents read, pages write and id-token write.
+Notes: Files: .github/workflows/pages.yml, test/pages.test.mjs
+Name the workflow "Publish site". Use actions/checkout@v5, actions/configure-pages@v5, actions/upload-pages-artifact@v4 and actions/deploy-pages@v4, the github-pages environment and a pages concurrency group. Do not add the workflow file itself to the path filter: site/ may not exist yet when this merges.
+The test uses only Node built-ins, with the .mjs extension (there may be no package.json yet), and normalises CRLF to LF before matching. Do not create anything in site/.
+
