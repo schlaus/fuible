@@ -44,6 +44,28 @@ export const CONFIG = Object.freeze({
     /** Share of frames trimmed from each end, per channel, when combining frames. */
     frameTrim: 0.2,
   },
+  /** Accepting a white or grey reference (calibration.js; not on the page yet).
+   *  Stricter than `confidence`, since one bad reference skews every later name.
+   *  Untested on a real phone. */
+  calibration: {
+    /** Share of box pixels with a channel at or above measure.clipLevel. */
+    clipLimit: 0.05,
+    /** Brightest linear channel of the reference: at or above maxLevel counts as
+     *  clipped (about sRGB 250), below minLevel as dark (about sRGB 63). */
+    maxLevel: 0.95,
+    minLevel: 0.05,
+    /** Share of box pixels whose brightest channel is below measure.darkLevel. */
+    darkLimit: 0.1,
+    /** Share of box pixels left out as outliers, glare or dark. */
+    rejectLimit: 0.15,
+    /** Frame-to-frame std dev (linear, largest channel) relative to the brightest
+     *  linear channel of the reference. */
+    noiseLimit: 0.02,
+    /** Allowed per-channel gains; outside them the reference is "not neutral".
+     *  Same bounds as the automatic light correction. */
+    minGain: 0.6,
+    maxGain: 1.7,
+  },
   /** Neutral or chromatic, then nearest name (naming.js). Live on the page. */
   classify: {
     /** Linear light. Channel differences at or below this always count as noise,

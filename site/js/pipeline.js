@@ -23,16 +23,19 @@ const toSrgb = ([r, g, b]) => ({ r: linearToSrgb(r), g: linearToSrgb(g), b: line
 /**
  * @param {object} [config] CONFIG-like object with frames, illuminant, measure
  *   blocks; anything left out comes from CONFIG
- * @returns {{addFrame(regionData, fullFrameData): void, reset(): void, reading(): object|null}}
+ * @returns {{addFrame(regionData, fullFrameData): void, reset(): void,
+ *   setCalibration(gains: number[]|null): void, reading(): object|null}}
  *   addFrame takes RGBA bytes of the centre region and of the whole frame; a frame
- *   with an empty region is ignored.
+ *   with an empty region is ignored. reset() clears frames, not the calibration.
  *   reading() is null until the minimum number of frames, else:
  *   - observed {r,g,b}: the camera's colour, sRGB 0-255 (fractional), uncorrected
  *   - colour {r,g,b}: the same, light-corrected (clamped to 0-255)
  *   - noise [r,g,b]: frame-to-frame std dev in linear light, times the gains
  *     (so it belongs to `colour`, before clamping)
  *   - stats {frames, rejectedFraction, clippedFraction, darkFraction,
- *     illuminantReliability, gains}
+ *     illuminantReliability, gains, calibrated}: gains are the calibration's when
+ *     calibrated, else from the light estimate; illuminantReliability is always
+ *     the estimate's
  */
 export function createPipeline(config = {}) {
   const frames = { ...CONFIG.frames, ...config.frames };
@@ -41,8 +44,24 @@ export function createPipeline(config = {}) {
 
   const colours = createFrameWindow({ ...frames, frameTrim: measure.frameTrim });
   let lights = [];
+  let calibration = null;
 
   return {
+    /**
+     * Use fixed gains (from calibrationFrom) in place of the light estimate, or
+     * null to go back to the estimate. Kept across reset(); the page decides when
+     * to drop it (e.g. on camera switch).
+     */
+    setCalibration(gains) {
+      if (gains === null || gains === undefined) {
+        calibration = null;
+        return;
+      }
+      if (!Array.isArray(gains) || gains.length !== 3 || !gains.every((k) => Number.isFinite(k) && k > 0)) {
+        throw new TypeError('calibration gains must be three positive numbers, or null');
+      }
+      calibration = Object.freeze([...gains]);
+    },
     addFrame(regionData, fullFrameData) {
       const sample = sampleFrame(regionData, measure);
       if (!sample.linear) return;
@@ -61,7 +80,7 @@ export function createPipeline(config = {}) {
         illuminant: [0, 1, 2].map((c) => median(lights.map((l) => l.illuminant[c]))),
         reliability: median(lights.map((l) => l.reliability)),
       };
-      const gains = correctionGains(light, illuminant);
+      const gains = calibration ? [...calibration] : correctionGains(light, illuminant);
       return {
         observed: toSrgb(measured.linear),
         colour: toSrgb(applyGains(measured.linear, gains)),
@@ -73,6 +92,7 @@ export function createPipeline(config = {}) {
           darkFraction: measured.darkFraction,
           illuminantReliability: light.reliability,
           gains,
+          calibrated: calibration !== null,
         },
       };
     },
