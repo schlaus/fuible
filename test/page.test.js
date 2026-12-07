@@ -40,6 +40,17 @@ test('the on-screen box size comes from the same config value as the sampled fra
   assert.doesNotMatch(app, /0\.2\b/, 'no hard-coded fraction in app.js');
 });
 
+test('the box holds the lower half, filled and cleared apart from the box itself', () => {
+  // One empty child inside #box, with no text or label.
+  assert.match(html, /<div id="box"[^>]*><div id="corrected" class="corrected"><\/div><\/div>/);
+  assert.match(app, /corrected = document\.getElementById\('corrected'\)/);
+  // Upper half (the box's own fill) from observed, lower half from colour.
+  assert.match(app, /box\.style\.backgroundColor = fill\(result\.observed\)/);
+  assert.match(app, /corrected\.style\.backgroundColor = fill\(result\.colour\)/);
+  // Both cleared on reset.
+  assert.match(app, /box\.style\.backgroundColor = '';\s*corrected\.style\.backgroundColor = '';/);
+});
+
 function assertRelative(url, where) {
   assert.ok(!/^([a-z][a-z0-9+.-]*:|\/)/i.test(url), `${where} loads non-relative URL ${url}`);
 }

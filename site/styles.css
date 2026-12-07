@@ -1,6 +1,7 @@
 /* Neo-retro 1950s look: diner-sign header, chunky candy buttons, confetti
    background. Everything next to the camera view stays calm and neutral, and
-   nothing tints or covers the view or the centre box, so the colour stays true.
+   nothing tints or covers the view or the centre box (apart from the box's own
+   lower half and divider), so the colour stays true.
    System fonts and CSS only: no downloaded files. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -107,6 +108,19 @@ main {
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%);
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #000;
+}
+
+/* The lower half of the box: the corrected colour (the box's own fill, above
+   it, is the camera's colour). The divider is a solid white line just above
+   mid-height and a solid black line just below, so it shows on any colour. */
+.corrected {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: 0;
+  border-top: 1px solid #000;
+  box-shadow: 0 -1px 0 #fff;
 }
 
 .message {
