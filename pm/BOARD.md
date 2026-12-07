@@ -238,18 +238,30 @@ Report: The centre sampling box now has half its old area. The side is 0.2 divid
 I changed `CONFIG.boxFraction` in site/js/config.js to `0.2 / Math.SQRT2`. In test/sample.test.js I changed only the test that pins the configured value. The other 0.2 literals passed to `sampleRegion` are arbitrary inputs, so I left them. A search found no other code that assumes 0.2. `app.js` sets the CSS `--box-fraction` variable and calls `sampleRegion` from `CONFIG.boxFraction`. `styles.css` reads that variable with no fallback value. I did not run the tests. The driver should run test/sample.test.js and test/page.test.js. The page test only checks that `app.js` uses `CONFIG.boxFraction`, so I expect it to pass unchanged. I made no visual change beyond the smaller box, so I have no pictures.
 
 ### T-039 Show the owner's logo at the top of the page
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 3.1
 - branch: task/T-039-show-the-owner-s-logo-at-the-top-of-the
 - model: default
-- last-run: 2026-12-07 13:57 · running on contti · run 101
+- last-run: 2026-12-07 13:58 · awaiting-review · run 101
 
 Goal: The owner's logo replaces the placeholder sign at the top of the page and is readable on a phone, with the page still fitting without scrolling.
 Done when: site/index.html shows svg/fuible-logo.svg by a relative URL with alt text, and the placeholder sign, its sparkles and their styles are gone. The logo is at least 4rem tall at 360x640 and keeps its proportions. Tests in test/page.test.js and test/style.test.js allow exactly the image svg/fuible-logo.svg besides the script and stylesheet, and no other. pm/recipes/phone-check.py fails when the logo does not load (natural width 0) on the local page and checks that it fits at all three sizes; test/recipe.test.js covers that check.
 Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py, test/recipe.test.js. Do not edit the SVG itself (it is large; do not read it whole, its viewBox is 77 75 1344 855). The height term in the .frame rule must grow to make room for the taller header; the camera view may shrink to no less than 12rem. test/style.test.js has a minimum for that term which still applies. Add the svg content type to the recipe's local server. Do not add the new logo check to the live-page check, which sees main and not this branch. Restyling the rest of the page is a later task.
 Owner request: D-3
+
+Report: The owner's logo now replaces the placeholder sign at the top of the page, 4rem tall with its proportions kept, and the camera view shrinks a little on short screens to make room. The tests and the phone-check now allow and check exactly this one image; nothing has been run yet.
+
+Changes:
+- site/index.html: `<header class="site-header"><img id="logo" class="logo" src="svg/fuible-logo.svg" alt="Fuible" width="1344" height="855"></header>`. Placeholder and sparkle SVGs removed.
+- site/styles.css: `.logo-placeholder`, `.sparkle` and `.sparkle-small` removed. New `.site-header` (flex, centred) and `.logo` (height 4rem, width auto, max-width 100%, object-fit contain). The `.frame` height term goes from 23rem to 24.5rem, since the old header was about 43px and the logo is 64px. By my arithmetic the frame is 248px at 360x640, so the view is about 226px ≈ 14.1rem, which is ≥ 12rem. The `max(13rem, …)` floor is unchanged. The test minimum of 21.5rem still holds.
+- test/page.test.js: new tests for exactly one header img (`svg/fuible-logo.svg`, alt, width/height 1344/855), no placeholder or sparkle in the HTML or CSS, and `.logo` height ≥ 4rem with width auto.
+- test/style.test.js: the only loaded files may be `js/app.js`, `styles.css` and `svg/fuible-logo.svg`. Exactly one img with that src. image/use/iframe/object/embed/picture/source are still forbidden.
+- pm/recipes/phone-check.py: the local server serves `.svg` as `image/svg+xml`. `#logo` is added to FIT_SELECTORS, so it is fit-checked in every state at all three sizes. New `check_logo` runs in check_size only: it waits for `img.complete` and fails if naturalWidth is 0, if the rendered height is under 4rem, or if the proportions differ from 1344/855 by more than 0.02. check_live is unchanged.
+- test/recipe.test.js: a new test covers the svg content type, the naturalWidth==0 failure, the 4rem and ratio constants, the logo check in check_size, `#logo` in FIT_SELECTORS, and that check_live has no logo check.
+Verification: I could not run node --test or phone-check in this session; both are needed before merging. Risk: the SVG has a viewBox but no width/height. A spec-following browser reports naturalWidth 0 for such an image even when it loads, and I am not certain which way Chromium goes. If phone-check reports "logo did not load (natural width 0)" while shots/home-*.png show the logo, replace the naturalWidth test with an `img.decode()` rejection check. The SVG itself does not need editing.
+Unresolved: whether the logo could be bigger than 4rem on taller screens. I kept it fixed to keep the fit at 360x640 safe; the phone-check shots will show the spare room.
 
 ### T-040 Show RGB values under the colour name
 - status: queued
