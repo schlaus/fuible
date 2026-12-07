@@ -59,7 +59,7 @@ Verification needed: the node tests (app, page, style, recipe, controls) and pho
 - A hint that wraps to two lines still pushes the buttons down, because only one line is reserved.
 
 ### T-032 Offer calibration on the page
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
