@@ -603,13 +603,15 @@ Report: Added a pure piece that judges whether a colour name is solid or unsure 
 Files: site/js/confidence.js (new), site/js/naming.js (classifyColour now also returns cutoffMargin, found by bisection along the line through the grey of the same luminance; existing fields unchanged), site/js/config.js (new CONFIG.confidence block), test/confidence.test.js (new), test/classify.test.js (expected key list now includes cutoffMargin), AGENTS.md. Not wired into app.js. Reasons: 'dark' | 'glare' | 'mixed' | 'unsteady' | 'light' | 'close'. 'mixed' (rejected pixels) is added to the suggested set so a box over two colours is not reported as glare. Order is dark, glare, mixed, unsteady, light, close; the first failing check is the reason. Each check gives figure/limit and fails at or above 1; score = min(1 - ratio/2), so sure exactly when score > 0.5. The light check runs only when illuminantReliability < 0.5 and is unsure only when a ±10% warm or cool linear gain shift changes the name. Noise figure = largest per-channel frame-to-frame sd / max(brightest linear channel, 0.05), limit 0.03. Expected ranges, worked out by hand and not observed: clean sigma-1 frames about 5e-4, sigma-5 pixel noise about 3e-3 to 5e-3, alternating ±10% flicker about 0.1. The tests print the real values with t.diagnostic; read them from the run output. Not verified: I had no shell, so no test was run. The driver should run npm test and look at test/confidence.test.js, test/classify.test.js, test/naming.test.js, test/shades.test.js, test/accuracy.test.js and test/agents.test.js. Most likely failure points: the clean red's margin may be under closeMargin 0.02 (estimated about 0.05), and the light-shift search between reference pairs may find no colour. If it finds none, closeMargin and lightShift need adjusting against each other. All thresholds are provisional and untested on a real phone.
 
 ### T-027 Show a not-sure hint on the page
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.3
 - blocked-by: T-026, T-028
+- branch: task/T-027-show-a-not-sure-hint-on-the-page
 - model: default
+- last-run: 2026-12-07 12:08 · running on heze · run 73
 
 Goal: When Fuible is unsure it still says "It's X" and adds one short hint on how to measure better; when sure, no hint.
 Done when: test/app.test.js, test/page.test.js, test/style.test.js, test/controls.test.js and test/confidence.test.js pass, with checks that the page wires the judgement in, hides the hint while waiting and after a reset, and does not tint or cover the camera view; a test of the hint-holding logic shows that the hint does not change on a single differing update and does change once the new state persists; every reason judgeConfidence can return has a hint text; test/confidence.test.js shows, with frames fed through site/js/pipeline.js, that a steady clear colour with ordinary pixel noise (sigma about 5 in 8-bit values) is sure and one with alternating 10% brightness flicker is unsure as 'unsteady'.
