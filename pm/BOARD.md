@@ -24,12 +24,14 @@ Notes: Proposed by the agent working on T-019 (run 52).
 Why not now: needs a real device and photos; no real-light data exists yet
 
 ### T-031 Offer the flashlight when Fuible is unsure
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.4
+- branch: task/T-031-offer-the-flashlight-when-fuible-is-unsu
 - model: default
+- last-run: 2026-12-07 12:29 · running on contti · run 82
 
 Goal: When Fuible is unsure and the phone has a controllable flashlight that is off, a button offers to measure with it; the measurement then starts over once the camera has had time to adjust to the light.
 Done when: test/app.test.js shows the offer appears only when unsure, with a torch available and off, is hidden while waiting and after a switch to no torch, turns the torch on when tapped, and that the configured number of frames after any torch toggle are not fed to the pipeline; test/page.test.js, test/style.test.js and test/controls.test.js pass. pm/recipes/phone-check.py also measures the longest hint text and the offer button in its fit check at 360x640, and test/recipe.test.js passes.
