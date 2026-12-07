@@ -434,7 +434,7 @@ Whole task as it stands:
 - Verification: none run on this branch yet. The relevant checks are test/page.test.js, test/style.test.js and test/recipe.test.js under the driver's `node --test`. pm/recipes/phone-check.py has not been run either, so there are no screenshots of the overlap yet.
 
 ### T-047 Restyle buttons, panels and background as glossy puffy shapes like the logo
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
