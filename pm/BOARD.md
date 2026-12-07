@@ -456,7 +456,7 @@ Report: Buttons, About popover, camera surround, footer links and page backgroun
 Edited site/styles.css and test/style.test.js. I added tests for the plain body, pill buttons with a thick navy border, rim and gloss over a solid colour, contrast at both gradient ends, and pressed and disabled states that look different. Please run `node --test`: Bash was disabled here, so I only checked the existing tests by reading them against the new CSS. No rendered picture was made, so gloss at small sizes and the highlight streak against label text are still unchecked.
 
 ### T-048 Draw "It's X" in chunky rounded lettering like the logo
-- status: running
+- status: queued
 - approved: yes
 - review: check
 - deliverable: code
@@ -464,7 +464,7 @@ Edited site/styles.css and test/style.test.js. I added tests for the plain body,
 - blocked-by: T-047
 - branch: task/T-048-draw-it-s-x-in-chunky-rounded-lettering
 - model: default
-- last-run: 2026-12-07 23:19 · running on heze · run 139
+- last-run: 2026-12-07 23:23 · retrying · run 139
 
 Goal: The result line reads in puffy, bouncy letters with a navy outline, a thin rim, glossy blue fill and a white highlight, looking the same on every phone.
 Done when: The driver's node --test run passes, with a new test/lettering.test.js showing: every character used by "It's …" and by every name at every shade level in site/js/palette.js has a glyph; the element's text content stays exactly the plain sentence (so screen readers and checks read it); an unknown character falls back to plain text; showing the same text again does not rebuild the drawing. test/recipe.test.js covers that pm/recipes/phone-check.py writes the result line through the same function.
