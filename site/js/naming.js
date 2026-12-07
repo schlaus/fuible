@@ -69,6 +69,42 @@ function isNeutral(linear, lab, noise) {
   return true;
 }
 
+// How close a colour is to the neutral/chromatic cut-off: the colour is moved
+// along the straight line through the grey of the same linear luminance, and
+// the result is the relative change in its distance from that grey at which the
+// decision flips (0.1 = 10% more or less colourful flips it). Infinity when no
+// change within 0..1 per channel flips it (exact greys, for example).
+const LUMA = [0.2126, 0.7152, 0.0722];
+
+function cutoffMargin(linear, neutral, noise) {
+  const y = LUMA[0] * linear[0] + LUMA[1] * linear[1] + LUMA[2] * linear[2];
+  const diff = linear.map((c) => c - y);
+  if (diff.every((d) => Math.abs(d) < 1e-12)) return Infinity;
+  const neutralAt = (k) => {
+    const lin = diff.map((d) => y + k * d);
+    return isNeutral(lin, linearToOklab(lin), noise);
+  };
+  // Neutral at lo, chromatic at hi. At k = 0 the colour is grey, so neutral.
+  let lo = 0;
+  let hi = 1;
+  if (neutral) {
+    let kMax = Infinity;
+    for (const d of diff) {
+      if (d > 0) kMax = Math.min(kMax, (1 - y) / d);
+      else if (d < 0) kMax = Math.min(kMax, y / -d);
+    }
+    if (!(kMax > 1) || neutralAt(kMax)) return Infinity;
+    lo = 1;
+    hi = kMax;
+  }
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (neutralAt(mid)) lo = mid;
+    else hi = mid;
+  }
+  return Math.abs((lo + hi) / 2 - 1);
+}
+
 // Scale a dark colour (all of L, a, b, which keeps its channel ratios) so it
 // keeps only `darkKeep` of its distance below `darkLightness`.
 function liftDark(lab) {
@@ -113,9 +149,12 @@ function channel(value, key) {
  * @param {{noise?: number[] | {r: number, g: number, b: number}}} [options]
  *   noise: per-channel linear std dev of the average (may be tiny, zero or absent;
  *   CONFIG.classify.noiseFloor applies regardless)
- * @returns {{name: string, runnerUp: string | null, margin: number, neutral: boolean}}
+ * @returns {{name: string, runnerUp: string | null, margin: number, neutral: boolean,
+ *   cutoffMargin: number}}
  *   runnerUp is the nearest other name in the same group (neutral or chromatic),
- *   margin how much farther it is (OKLab distance; Infinity without a runner-up)
+ *   margin how much farther it is (OKLab distance; Infinity without a runner-up).
+ *   cutoffMargin: relative change in colourfulness that would flip neutral and
+ *   chromatic (0 = right at the cut-off; Infinity = cannot flip).
  */
 export function classifyColour(rgb, level = 1, options = {}) {
   const linear = [
@@ -141,7 +180,7 @@ export function classifyColour(rgb, level = 1, options = {}) {
   const [name, best] = ranked[0];
   const runnerUp = ranked[1] ? ranked[1][0] : null;
   const margin = ranked[1] ? ranked[1][1] - best : Infinity;
-  return { name, runnerUp, margin, neutral };
+  return { name, runnerUp, margin, neutral, cutoffMargin: cutoffMargin(linear, neutral, options?.noise) };
 }
 
 /**

@@ -138,7 +138,7 @@ test('every reference keeps its own name, with a runner-up and a positive margin
 
 test('classifyColour reports the runner-up and margin', () => {
   const white = classifyColour({ r: 255, g: 255, b: 255 });
-  assert.deepEqual(Object.keys(white).sort(), ['margin', 'name', 'neutral', 'runnerUp']);
+  assert.deepEqual(Object.keys(white).sort(), ['cutoffMargin', 'margin', 'name', 'neutral', 'runnerUp']);
   assert.equal(white.name, 'White');
   assert.equal(white.runnerUp, 'Grey');
   assert.equal(white.neutral, true);
