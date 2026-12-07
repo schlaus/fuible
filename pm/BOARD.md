@@ -59,7 +59,7 @@ Verification needed: the node tests (app, page, style, recipe, controls) and pho
 - A hint that wraps to two lines still pushes the buttons down, because only one line is reserved.
 
 ### T-032 Offer calibration on the page
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -67,11 +67,15 @@ Verification needed: the node tests (app, page, style, recipe, controls) and pho
 - blocked-by: T-030, T-031
 - branch: task/T-032-offer-calibration-on-the-page
 - model: default
-- last-run: 2026-12-07 12:33 · running on contti · run 84
+- last-run: 2026-12-07 12:37 · awaiting-review · run 84
 
 Goal: When Fuible is unsure, the user can calibrate: put something white or grey in the box, confirm, and later names use that correction until it is cleared.
 Done when: test/app.test.js shows: Calibrate is offered when unsure, with or without a torch; once started, the steps stay on screen even if the reference reads as sure; confirming applies the calibration and restarts the measurement; a rejected reference says why and changes nothing; Cancel changes nothing; while calibrated a Clear control is shown; calibration is dropped on camera switch, camera restart and torch toggle. test/page.test.js, test/style.test.js, test/controls.test.js and test/recipe.test.js pass, with the new controls in phone-check's 360x640 fit check.
 Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (provisional texts), pm/recipes/phone-check.py, test files above. Use calibrationFrom and pipeline.setCalibration from site/js/calibration.js and pipeline.js. Provisional plain wording: 'Calibrate', 'Put something white or grey in the box', 'Use this', 'Cancel', 'Calibrated', 'Clear'. Kept for the session only, nothing stored. Goes live on merge.
+
+Report: When Fuible is unsure the page now offers Calibrate, with or without a flashlight. It shows the steps (Use this / Cancel) until one is tapped. An accepted white or grey reference corrects later names, and a refused one says why. "Calibrated" and Clear show while it is in use. The calibration is dropped when the camera starts, restarts or switches, or the flashlight is switched. None of this has been run yet: no shell was available.
+
+Files: site/js/app.js (startCalibration, useCalibration, cancelCalibrating, dropCalibration; showHint shows calibrationText while calibrating, and showOffer now controls the whole offers row), site/index.html (#calibrate, #use-reference, #cancel-calibration, span#calibrated.status, #clear-calibration, all hidden, in .offers), site/styles.css (.offers .status), site/js/config.js (calibrationPage: labels/step/refused, provisional), pm/recipes/phone-check.py (#calibrate added to LONGEST_SELECTORS; new "calibrating" and "calibrated" fit states with screenshots), tests in test/app.test.js, page.test.js, style.test.js, recipe.test.js. Use this passes the reading to calibrationFrom only when stats.frames >= CONFIG.frames.window, otherwise as 'no reading'. Choices: (1) the flashlight offer is hidden while calibrated, because a flashlight switch drops the calibration; this slightly changes T-031's offer rule and also keeps the row to one line. (2) Calibrate is offered for every unsure reason, glare included. (3) Calibrating mode survives a torch toggle or camera switch; only the applied calibration is dropped. Not verified: node tests and phone-check were not run in this session (no shell). Fit risk: at 360px, "Try with flashlight" plus "Calibrate" should fit with about 13px to spare in DejaVu Sans Bold. If it wraps, the 360x640 longest check may fail. Run phone-check after merge.
 
 ### T-033 Compare flashlight off and on (logic and camera locking)
 - status: done
