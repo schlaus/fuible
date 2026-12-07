@@ -171,7 +171,7 @@ Whole task as it stands: the shade names and their reference colours are data in
 Dropped name: Silver, from level 3, because it can't be told apart from Light grey. The shade list is a provisional draft the owner can edit.
 
 ### T-013 Flashlight and camera-switch buttons
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 1.3
