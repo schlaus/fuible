@@ -146,7 +146,7 @@ Files: site/index.html, site/styles.css, site/js/config.js, site/js/sample.js, s
 - No screenshot is included, because I couldn't open the page.
 
 ### T-012 Buttons for more and fewer shades
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 1.2
