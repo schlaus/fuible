@@ -24,18 +24,39 @@ Notes: Proposed by the agent working on T-019 (run 52).
 Why not now: needs a real device and photos; no real-light data exists yet
 
 ### T-031 Offer the flashlight when Fuible is unsure
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.4
 - branch: task/T-031-offer-the-flashlight-when-fuible-is-unsu
 - model: default
-- last-run: 2026-12-07 12:29 · running on contti · run 82
+- last-run: 2026-12-07 12:32 · awaiting-review · run 82
 
 Goal: When Fuible is unsure and the phone has a controllable flashlight that is off, a button offers to measure with it; the measurement then starts over once the camera has had time to adjust to the light.
 Done when: test/app.test.js shows the offer appears only when unsure, with a torch available and off, is hidden while waiting and after a switch to no torch, turns the torch on when tapped, and that the configured number of frames after any torch toggle are not fed to the pipeline; test/page.test.js, test/style.test.js and test/controls.test.js pass. pm/recipes/phone-check.py also measures the longest hint text and the offer button in its fit check at 360x640, and test/recipe.test.js passes.
 Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (settle frame count, button label), pm/recipes/phone-check.py, test/app.test.js, test/page.test.js, test/style.test.js, test/recipe.test.js. Auto exposure takes several frames to settle after a toggle; skip them for the existing Flashlight button too. Provisional plain label such as 'Try with flashlight'. The torch stays on until the user turns it off with the Flashlight button. Do not offer it for 'glare', where more light makes things worse. Put the offer in a row that a later Calibrate button can share, without pushing buttons off screen at 360x640. Keep the display setInterval phone-check relies on, and keep the frame loop free of page writes. Goes live on merge.
+
+Report: When Fuible is unsure and the phone's flashlight can be controlled and is off, a "Try with flashlight" button now appears under the hint. Tapping it switches the flashlight on and starts the measurement over. After any flashlight switch, including the existing Flashlight button, the first frames are skipped while the camera adjusts. The phone check now also measures the longest hint and the offer button at each phone size; none of this has been run yet.
+
+Changes by file:
+- site/js/config.js: new `flashlight: { settleFrames: 15, offerLabel: 'Try with flashlight' }`. The 15 frames (about 0.5 s at 30 fps) and the label are provisional guesses, not tested on a real phone.
+- site/js/app.js:
+  - `showOffer()` hides the offer when busy, when no hint is shown, for 'glare' (`NO_FLASHLIGHT_OFFER`), with no torch, or with the torch on. It runs from `showHint` and `updateControls`, so it follows the held hint and disappears during camera operations, resets and switches.
+  - `switchTorch()` toggles the torch, calls `resetMeasurement()` and sets `settling = CONFIG.flashlight.settleFrames`. The Flashlight button and `useFlashlight()` (the offer) both use it. The offer only ever turns the torch on, so it stays on until the Flashlight button.
+  - `collectFrame` drops frames while `settling > 0`. Frames the video isn't ready for don't count. It still writes nothing to the page, and the single display setInterval is unchanged.
+- site/index.html: a new `<div class="offers">` row between the hint and the controls, holding a hidden `#offer` button. A later Calibrate button can share this row.
+- site/styles.css:
+  - `.offers` keeps a min-height of 2.75rem so the buttons don't jump when the offer comes and goes. It wraps for a second button and uses mint buttons in the same style as the others.
+  - The frame's height term went from 18rem to 23rem. By my estimate, 360x640 then still fits even if both the name and the longest hint wrap to two lines. The camera view at 360x640 shrinks from about 330px to about 250px; taller sizes are unchanged. This is a calculation, not a measurement.
+- pm/recipes/phone-check.py: in the "longest" state it now also sets the longest `CONFIG.hint.texts` entry, shows the hint and the offer, and adds `#hint` and `#offer` to the fit check, at every size including 360x640. MEASURE now takes the list of elements to measure.
+- Tests:
+  - test/app.test.js: the harness now runs the real app.js functions (including `show`, `run`, `switchTorch`, `useFlashlight`, `collectFrame`) against fakes. New tests cover every case in the done criteria: offer only when unsure with a torch that's off, never for glare, hidden while waiting or busy and after a switch to no torch, tapping turns the torch on and leaves it on, and exactly settleFrames frames are dropped after the offer and after both Flashlight toggles.
+  - Also new tests in test/page.test.js (offer markup and label), test/style.test.js (offer row; frame term must now be ≥21.5rem) and test/recipe.test.js (phone-check measures the hint and the offer at 360x640).
+
+Verification needed: the node tests (app, page, style, recipe, controls) and phone-check. Known limits:
+- The settle count and the label are mocks to replace after testing on a real phone.
+- A hint that wraps to two lines still pushes the buttons down, because only one line is reserved.
 
 ### T-032 Offer calibration on the page
 - status: queued
