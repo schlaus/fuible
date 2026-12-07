@@ -276,7 +276,7 @@ Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.te
 Owner request: D-3
 
 ### T-042 Recipe that renders the logo to a picture on a branch
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 3.2
