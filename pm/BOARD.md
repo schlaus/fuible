@@ -547,3 +547,16 @@ Goal: A pure piece takes a pipeline reading and the classification and says whet
 Done when: New test/confidence.test.js shows: a steady, well-exposed, clear-cut colour is sure; high frame-to-frame noise, heavy clipping, a very dark box, many rejected pixels, a near-tie between two names and a colour right at the grey/colour cut-off are each unsure and give the matching reason; a strong one-colour view with an untrusted light estimate stays sure; a borderline colour whose name flips under the configured warm or cool shift is unsure when the light estimate is untrusted. At least the clean, noisy, clipped and dark cases are built by feeding synthetic frames through site/js/pipeline.js, not by hand-written readings. test/classify.test.js, test/naming.test.js and test/shades.test.js pass.
 Notes: Files: site/js/confidence.js (new), site/js/naming.js, site/js/config.js (new CONFIG.confidence block), AGENTS.md, test/confidence.test.js. Not wired into app.js here. Suggested shape: judgeConfidence(reading, classification, options) -> {sure, score 0-1, reason: null | 'dark' | 'glare' | 'unsteady' | 'light' | 'close'}. Inputs are reading.noise and reading.stats from site/js/pipeline.js. Add to classifyColour's result, without changing existing fields, a figure for how close the colour is to the grey/colour cut-off, since margin only compares names within the same group. A low light-estimate reliability alone must not mean unsure: it is 0 whenever one colour fills the view, which is normal use. Count it only when a small warm or cool gain shift (its size in CONFIG.confidence) would change the name. reading.noise is the frame-to-frame variation of a many-pixel average and is often tiny, so choose the noise threshold from what the pipeline actually produces on noisy and flickering synthetic frames, and say in the report what range that was. All thresholds go in CONFIG.confidence.
 
+### T-027 Show a not-sure hint on the page
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.3
+- blocked-by: T-026
+- model: default
+
+Goal: When Fuible is unsure it still says "It's X" and adds one short hint on how to measure better; when sure, no hint.
+Done when: test/app.test.js, test/page.test.js, test/style.test.js, test/controls.test.js and test/confidence.test.js pass, with checks that the page wires the judgement in, hides the hint while waiting and after a reset, and does not tint or cover the camera view; a test of the hint-holding logic shows that the hint does not change on a single differing update and does change once the new state persists.
+Notes: Files: site/js/app.js, site/js/confidence.js (the small hint-holding helper), site/index.html, site/styles.css, site/js/config.js (hint texts and hold count), test/app.test.js, test/confidence.test.js. Provisional plain wording per reason, for example 'Not sure. Try more light.', 'Not sure. Avoid the glare.', 'Not sure. Hold steady.'. No torch-assisted or calibration controls yet. The hint must fit at 360x640 without pushing the buttons off screen. Keep the display setInterval that pm/recipes/phone-check.py relies on. Goes live on merge.
+
