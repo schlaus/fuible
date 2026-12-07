@@ -33,7 +33,7 @@ test('frames go to the pipeline, the whole frame point-sampled small', () => {
   const collect = body('collectFrame');
   assert.match(collect, /imageSmoothingEnabled\s*=\s*false/);
   assert.match(collect, /pipeline\.addFrame\(\s*regionData\s*,\s*frameData\s*\)/);
-  assert.doesNotMatch(collect, /reading\.|box\.|corrected\.|offer|torch\.|show\w*\(/, 'the frame loop never writes to the page');
+  assert.doesNotMatch(collect, /reading\.|rgb\.|box\.|corrected\.|offer|torch\.|show\w*\(/, 'the frame loop never writes to the page');
 });
 
 // The whole declaration of a function in app.js, `async` included.
@@ -44,7 +44,7 @@ const declaration = (name) => {
   return `${isAsync ? 'async ' : ''}function ${name}(${params}) ${body(name)}`;
 };
 
-const FUNCTIONS = ['fill', 'showName', 'changeLevel', 'showHint', 'showOffer', 'heldReading', 'update',
+const FUNCTIONS = ['fill', 'showName', 'rgbText','changeLevel', 'showHint', 'showOffer', 'heldReading', 'update',
   'resetMeasurement', 'collectFrame', 'updateControls', 'run', 'afterLightChange', 'endHold',
   'restartCamera', 'switchCameraNow', 'switchTorch', 'measureWindow', 'compareWithFlashlight',
   'useFlashlight', 'leavePage', 'show',
@@ -63,7 +63,7 @@ function display(result, {
   assert.ok(waiting, 'WAITING exists');
   const element = () => ({ style: { backgroundColor: '' }, textContent: '', hidden: true, disabled: false, setAttribute() {} });
   const [box, corrected, hint, offer, torch, flip, reading, fewer, more,
-    calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration] = Array.from({ length: 14 }, element);
+    calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration, rgb] = Array.from({ length: 15 }, element);
   /** Camera and comparison events, in order. */
   const events = [];
   const comparisons = [];
@@ -118,7 +118,7 @@ function display(result, {
     return comparison(args);
   };
   const fakes = {
-    box, corrected, hint, offer, torch, flip, reading, fewer, more,
+    box, corrected, hint, offer, torch, flip, reading, rgb, fewer, more,
     pipeline, camera, video, hintHold, judgeReading, CONFIG,
     calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration, calibrationFrom,
     nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL, runComparison,
@@ -143,7 +143,7 @@ ${source}
 const state = () => ({ comparing, held, settling, idle, level, lastReading });
 return { state, ${FUNCTIONS.join(', ')} };`);
   return {
-    box, corrected, hint, offer, torch, flip, reading, camera, video, fed, pipeline, events, comparisons, judged,
+    box, corrected, hint, offer, torch, flip, reading, rgb, camera, video,fed, pipeline, events, comparisons, judged,
     calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration,
     ...make(...Object.values(fakes)),
   };
@@ -179,6 +179,29 @@ test('both halves stay empty without a reading and are cleared on reset', () => 
   shown.resetMeasurement();
   assert.equal(shown.box.style.backgroundColor, '');
   assert.equal(shown.corrected.style.backgroundColor, '');
+});
+
+test('the RGB line shows the rounded corrected colour, not the camera colour', () => {
+  const d = display({ observed: { r: 200, g: 100, b: 50 }, colour: { r: 12.4, g: 33.5, b: 55.7 } });
+  d.update();
+  assert.equal(d.rgb.textContent, 'RGB 12, 34, 56');
+  d.changeLevel(1);
+  assert.equal(d.rgb.textContent, 'RGB 12, 34, 56', 'the shade level does not change the values');
+});
+
+test('the RGB line is blank while the name is waiting', () => {
+  const waiting = display(null);
+  waiting.update();
+  waiting.changeLevel(0);
+  assert.equal(waiting.reading.textContent, "It's …");
+  assert.equal(waiting.rgb.textContent, '');
+
+  const colour = { r: 1, g: 2, b: 3 };
+  const d = display({ observed: colour, colour });
+  d.update();
+  assert.equal(d.rgb.textContent, 'RGB 1, 2, 3');
+  d.resetMeasurement();
+  assert.equal(d.rgb.textContent, '');
 });
 
 test('one display timer at the sample interval shows observed above, colour below and in the name', () => {
@@ -656,6 +679,7 @@ test('success: upper half live, lower half and name from the comparison, judged 
   assert.equal(d.box.style.backgroundColor, 'rgb(120 130 140)', 'upper half: the live camera colour');
   assert.equal(d.corrected.style.backgroundColor, 'rgb(40 150 60)', 'lower half: the comparison colour');
   assert.equal(d.reading.textContent, nameOf(COMPARED.colour));
+  assert.equal(d.rgb.textContent, 'RGB 40, 150, 60', 'the values of the held comparison colour');
   const last = d.judged.at(-1);
   assert.deepEqual(last.colour, COMPARED.colour);
   assert.deepEqual(last.noise, COMPARED.noise);
@@ -669,6 +693,7 @@ test('success: upper half live, lower half and name from the comparison, judged 
   // The shade buttons rename the comparison colour.
   d.changeLevel(1);
   assert.equal(d.reading.textContent, nameOf(COMPARED.colour, stepLevel(CONFIG.shadeLevel, 1)));
+  assert.equal(d.rgb.textContent, 'RGB 40, 150, 60', 'still held on later updates');
   assert.equal(d.releases.length, 0, 'still the same thing: kept');
 });
 

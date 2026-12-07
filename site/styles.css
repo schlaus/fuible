@@ -57,11 +57,11 @@ main {
 
 /* A plain television-set surround. It is 22px wider than the view (8px padding
    and 3px border each side). The height term leaves room for the 4rem logo,
-   reading, hint, offer row and buttons (and a wrapped name or hint), so short
-   screens get a smaller view (at 360x640 the view is about 14rem). */
+   reading, RGB line, hint, offer row and buttons (and a wrapped name or hint),
+   so short screens get a smaller view (at 360x640 the view is about 12.6rem). */
 .frame {
-  width: min(100%, 34rem, max(13rem, calc(100vh - 24.5rem)));
-  width: min(100%, 34rem, max(13rem, calc(100dvh - 24.5rem)));
+  width: min(100%, 34rem, max(13rem, calc(100vh - 26rem)));
+  width: min(100%, 34rem, max(13rem, calc(100dvh - 26rem)));
   padding: 8px;
   border: 3px solid #2b2a28;
   border-radius: 1.5rem;
@@ -135,7 +135,19 @@ main {
   text-align: center;
 }
 
-/* The not-sure hint: one short line below the name, outside the camera view.
+/* The named colour's RGB values, pulled up close under the name. The line keeps
+   its height while blank, so nothing jumps. */
+.rgb {
+  align-self: stretch;
+  min-height: 1.3em;
+  margin: -0.5rem 0 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The not-sure hint: one short line below the name and values, outside the camera view.
    Its line is kept while hidden so the buttons do not jump when it comes and goes. */
 .hint {
   display: block;

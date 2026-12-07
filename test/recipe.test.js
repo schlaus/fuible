@@ -51,6 +51,14 @@ test('phone-check fits the longest hint and the flashlight offer at 360x640', ()
   assert.match(py, /page\.evaluate\(MEASURE, selectors\)/);
 });
 
+test('phone-check fits the RGB line with its widest value', () => {
+  const py = readFileSync(at('pm/recipes/phone-check.py'), 'utf8');
+  const longest = py.match(/SET_LONGEST_TEXTS = """[\s\S]*?"""/)?.[0] ?? '';
+  assert.match(longest, /querySelector\('#rgb'\)\.textContent = "RGB 255, 255, 255"/);
+  // Measured in every fit state.
+  assert.match(py, /FIT_SELECTORS = \["#logo", "#reading", "#rgb",/);
+});
+
 test('phone-check fits the calibration steps and the calibrated state', () => {
   const py = readFileSync(at('pm/recipes/phone-check.py'), 'utf8');
   // The steps: the longest step or refusal text, with Use this and Cancel.
