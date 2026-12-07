@@ -421,13 +421,15 @@ Report: The header logo is now 5rem tall (about a quarter larger) and its lower 
 I edited site/styles.css, test/page.test.js, test/style.test.js, test/recipe.test.js and pm/recipes/phone-check.py. I had no shell, so I ran neither `node --test` nor phone-check.py and took no screenshots. The 0.75rem overlap comes from the -1.7rem pull, which I worked out from the body gap, frame border and frame padding. The driver's `node --test` run is the first real check. phone-check.py should be run once with Playwright to confirm the overlap lands inside the 0 to 1.5rem window at 360x640, 360x740 and 390x844. I didn't open the logo SVG, and no scratch files were created.
 
 ### T-047 Restyle buttons, panels and background as glossy puffy shapes like the logo
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: bug
 - blocked-by: T-046
+- branch: task/T-047-restyle-buttons-panels-and-background-as
 - model: default
+- last-run: 2026-12-07 23:08 · running on heze · run 133
 
 Goal: Buttons, the About popover, the camera surround, the footer links and the page background look like the owner's logo: soft swollen glossy shapes with thick navy outlines on a light plain page, while the camera view and centre box stay untinted.
 Done when: The driver's node --test run passes, with test/style.test.js showing: the body has no background image or dot pattern; the page's buttons (controls, shades, offers, About close) have fully rounded pill corners, a thick navy border with a thin offset rim and a gloss gradient over a solid background colour; disabled and pressed states stay visibly different from enabled ones; the existing tests for the untouched view and box, label contrast of at least 4.5:1 (checked against both ends of each gradient), no external files and the closed popover still pass.
