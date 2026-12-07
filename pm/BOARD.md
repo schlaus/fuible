@@ -377,7 +377,7 @@ Limits:
 - When less than 30% of a box is clipped, the clipped pixels are dropped as glare, so a partly blown-out white object reads a little darker than it really is.
 
 ### T-019 Name colours with neutral, dark-colour and noise rules
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.2
@@ -385,12 +385,46 @@ Limits:
 - branch: task/T-019-name-colours-with-neutral-dark-colour-an
 - model: default
 - consult-question: Which ordinary pale, dark or muted colours would the neutral threshold now call Grey or Black, or pull from Grey into a hue?
-- last-run: 2026-12-07 11:27 · running on heze · run 52
+- last-run: 2026-12-07 11:38 · awaiting-review · run 52
 
 Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark colours by relative channel differences, and never read sensor noise as colour.
 Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
 Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.test.js. palette.js only if a test requires it.
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
+
+Report: Colour naming now first decides whether a colour is a grey (white, grey or black) or a real colour, then picks the nearest name only among names of the same kind. Slightly tinted greys stay grey, very dark navy and dark green get colour names instead of "Black", small channel differences that are only noise stay neutral, and pale pink and light blue keep their colour names. I could not run the tests here, so the driver's run is the first real check.
+
+Files changed: site/js/naming.js, site/js/config.js (new CONFIG.classify block), AGENTS.md, plus new test/classify.test.js. palette.js is unchanged.
+
+How it decides (naming.js):
+1. Neutral if every pair of linear channel differences is within noiseFloor (0.006) + 3·hypot(σi, σj). options.noise can be an [r,g,b] array, which is what pipeline.js gives, or an {r,g,b} object. If noise is zero or missing, only the floor applies.
+2. Otherwise a colour (chromatic) if OKLCH chroma is above neutralChroma(L). This is a straight-line threshold through the points [[0.3, 0.04], [0.6, 0.025], [1, 0.038]].
+3. Otherwise, if L < 0.4 and (max−min)/max of the linear channels ≥ 0.6, chromatic. This is the dark-colour rule.
+4. Otherwise neutral.
+
+How it picks a name:
+- Each palette reference goes through the same test without noise and joins either the neutral or the chromatic group, so every reference keeps its own name.
+- Neutral colours are matched by plain OKLab distance.
+- Chromatic colours darker than L 0.4 (input and references alike) are brightened towards L 0.4, keeping a quarter of the gap (darkKeep). This keeps the channel ratios. Without it, (10,45,20) was nearer to dark brown than to dark green, because the palette has no very dark references. The mapping is one-to-one, so no two references can land on the same point.
+- New exports: classifyColour(rgb, level, options) returns {name, runnerUp, margin, neutral}. runnerUp is the nearest other name in the same group; margin is the OKLab distance gap. neutralChroma(L) is also exported. nameColour(rgb, level, options) still works as before and returns the name.
+
+Before → after (worked out by hand, not run):
+- (10,15,50) Black → Blue
+- (10,45,20) Black → Green
+- (16,16,32) Black → Blue
+- (12,4,16) stays Black
+- Beige (245,245,220) stays neutral, so White at level 1 and Beige at level 2.
+- Charcoal is treated as neutral.
+
+Verification: hand-checked only.
+- test/classify.test.js covers every "Done when" item, plus runner-up and margin.
+- All 21 naming.test.js cases, reference self-naming and shades.test.js are unchanged and checked by hand.
+- Also look at test/illuminant.test.js: its SWEEP compares names after the correction gains. It relies on those gains being exactly 1 when one colour fills 60% or more of the view, which is what its comments say.
+- Cases closest to a threshold: pale pink (250,215,220) is about 0.004 chroma above it, and beige about 0.004 below it.
+
+Open choices for the owner:
+- All the threshold values are first guesses, not tested on a real phone.
+- runnerUp only looks within the same group. How close a colour is to the grey/colour cut-off is not returned.
 
 ### T-020 Combine the frame measurements and light correction into one reading
 - status: done
@@ -466,4 +500,22 @@ Recipe on contti, bash, following the phone-check entry. Old method = one frame 
 Goal: shows whether handling every camera frame keeps the page smooth or whether frames need thinning
 Notes: Proposed by the agent working on T-021 (run 51).
 Why not now: needs a real device and timing
+
+### T-024 Gate-closeness in the classification result
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: tell the confidence step how close a colour was to the grey/colour cut-off, not only to the next name
+Notes: Proposed by the agent working on T-019 (run 52).
+Why not now: the task fixed the return shape to {name, runnerUp, margin, neutral}
+
+### T-025 Real-phone check of the neutral thresholds
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: photograph greys, blacks under dim light, navy and dark green clothes and pale colours, then adjust CONFIG.classify
+Notes: Proposed by the agent working on T-019 (run 52).
+Why not now: needs a real device and photos; no real-light data exists yet
 
