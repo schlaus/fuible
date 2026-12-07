@@ -66,6 +66,37 @@ export const CONFIG = Object.freeze({
     minGain: 0.6,
     maxGain: 1.7,
   },
+  /** Colour from flashlight off and on with the camera locked (differential.js,
+   *  camera.js lockCamera; not on the page yet). Starting values, untested on a
+   *  real phone: any doubt refuses the result. */
+  differential: {
+    /** The flashlight-on reading: share of box pixels with a channel at or above
+     *  measure.clipLevel, and the highest allowed brightest linear channel. */
+    clipLimit: 0.05,
+    maxLevel: 0.95,
+    /** Share of box pixels left out as outliers, glare or dark, in any reading. */
+    rejectLimit: 0.3,
+    /** Frame-to-frame std dev (linear, largest channel) of any reading, relative
+     *  to the brightest linear channel of the flashlight-on reading. */
+    noiseLimit: 0.02,
+    /** The flashlight's addition: brightest linear channel at least minDifference,
+     *  and at least this share of the flashlight-on luminance. */
+    minDifference: 0.01,
+    minFlashShare: 0.2,
+    /** Largest channel change between the off readings before and after the
+     *  flashlight, relative to the flashlight's brightest channel. */
+    driftLimit: 0.05,
+    /** A channel darker with the flashlight on by more than this many std devs
+     *  (plus driftLimit) means the lock or the scene did not hold. */
+    noiseSigmas: 3,
+    /** The flashlight's colour as the locked camera sees it, linear [r, g, b].
+     *  Mock: assumed neutral. Replace once measured on real phones (the locked
+     *  white balance is the room's, so a white LED may look bluish). */
+    flashTint: [1, 1, 1],
+    /** Relative tolerance when reading locked camera settings back (exposure
+     *  time, ISO, colour temperature, exposure compensation). */
+    settingTolerance: 0.02,
+  },
   /** Neutral or chromatic, then nearest name (naming.js). Live on the page. */
   classify: {
     /** Linear light. Channel differences at or below this always count as noise,

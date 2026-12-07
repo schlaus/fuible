@@ -1,6 +1,8 @@
 // Camera access. The media devices object is injectable so tests can fake it.
 // Frames stay on the device: nothing here sends them anywhere.
 
+import { CONFIG } from './config.js';
+
 export const CAMERA_CONSTRAINTS = Object.freeze({
   audio: false,
   video: { facingMode: { ideal: 'environment' } },
@@ -100,6 +102,134 @@ export async function applyTorch(track, on) {
   } catch {
     return false;
   }
+}
+
+// Locking exposure and white balance, for the flashlight off/on comparison
+// (differential.js). Browsers may resolve applyConstraints without applying
+// anything, so every step reads getSettings() back; any doubt is a failure.
+// Untested on a real phone; iPhones likely report no support.
+
+const LOCK_MODES = ['exposureMode', 'whiteBalanceMode'];
+const LOCK_VALUES = ['exposureTime', 'iso', 'colorTemperature', 'exposureCompensation'];
+
+function capabilitiesOf(track) {
+  try {
+    return track.getCapabilities() ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function settingsOf(track) {
+  try {
+    return track.getSettings() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const isNumber = (x) => typeof x === 'number' && Number.isFinite(x);
+
+/** True when the track offers manual exposure and manual white balance. */
+export function lockSupported(track) {
+  if (!track) return false;
+  if (!['getCapabilities', 'getSettings', 'applyConstraints'].every((f) => typeof track[f] === 'function')) {
+    return false;
+  }
+  const capabilities = capabilitiesOf(track);
+  return LOCK_MODES.every((key) => Array.isArray(capabilities[key]) && capabilities[key].includes('manual'));
+}
+
+/** Modes to go back to: the ones in use before, else 'continuous', else any automatic one. */
+function restoreModes(capabilities, before) {
+  const restore = {};
+  for (const key of LOCK_MODES) {
+    const offered = (capabilities[key] ?? []).filter((mode) => mode !== 'manual');
+    const mode = offered.includes(before?.[key]) ? before[key]
+      : offered.includes('continuous') ? 'continuous' : offered[0];
+    if (mode) restore[key] = mode;
+  }
+  return restore;
+}
+
+/** Both modes manual and every expected value still there, within tolerance. */
+function lockHolds(settings, values, tolerance) {
+  if (!settings || !LOCK_MODES.every((key) => settings[key] === 'manual')) return false;
+  return Object.entries(values).every(([key, value]) =>
+    isNumber(settings[key]) && Math.abs(settings[key] - value) <= tolerance * Math.max(Math.abs(value), 1e-9));
+}
+
+/**
+ * Lock exposure and white balance at their current values.
+ * @returns {Promise<{state: 'locked', lock: object} | {state: 'unsupported'}
+ *   | {state: 'failed', reason: 'rejected'|'not applied'}>}
+ *   On failure the modes are put back. Pass `lock` to torchWhileLocked and
+ *   unlockCamera; always call unlockCamera when done.
+ */
+export async function lockCamera(track, { tolerance = CONFIG.differential.settingTolerance } = {}) {
+  if (!lockSupported(track)) return { state: 'unsupported' };
+  const capabilities = capabilitiesOf(track);
+  const before = settingsOf(track) ?? {};
+  // Pin the current values where the camera reports and offers them.
+  const pinned = {};
+  for (const key of LOCK_VALUES) {
+    if (isNumber(before[key]) && capabilities[key] !== undefined) pinned[key] = before[key];
+  }
+  const constraints = { exposureMode: 'manual', whiteBalanceMode: 'manual', ...pinned };
+  const restore = restoreModes(capabilities, before);
+  const failed = async (reason) => {
+    await unlockCamera(track, { restore });
+    return { state: 'failed', reason };
+  };
+
+  try {
+    await track.applyConstraints({ advanced: [constraints] });
+  } catch {
+    return failed('rejected');
+  }
+  const held = settingsOf(track);
+  if (!lockHolds(held, pinned, tolerance)) return failed('not applied');
+  // What the camera reports now is what must not change while locked.
+  const values = {};
+  for (const key of LOCK_VALUES) if (isNumber(held[key])) values[key] = held[key];
+  return { state: 'locked', lock: Object.freeze({ constraints, values, restore, tolerance }) };
+}
+
+/**
+ * Switch the torch while locked, keeping the lock constraints in the same call,
+ * then check that the torch and the locked settings read back unchanged.
+ * @returns {Promise<{ok: boolean, reason: null|'no torch'|'rejected'|'torch not applied'|'lock lost'}>}
+ */
+export async function torchWhileLocked(track, lock, on) {
+  if (!lock || !torchAvailable(track)) return { ok: false, reason: 'no torch' };
+  try {
+    await track.applyConstraints({ advanced: [{ ...lock.constraints, torch: Boolean(on) }] });
+  } catch {
+    return { ok: false, reason: 'rejected' };
+  }
+  const settings = settingsOf(track);
+  // Browsers that do not report the torch leave it to the measurement ('weak').
+  if (settings && 'torch' in settings && settings.torch !== Boolean(on)) {
+    return { ok: false, reason: 'torch not applied' };
+  }
+  if (!lockHolds(settings, lock.values, lock.tolerance)) return { ok: false, reason: 'lock lost' };
+  return { ok: true, reason: null };
+}
+
+/**
+ * Put exposure and white balance back to automatic. Leaves the torch as it is.
+ * Never throws; resolves true when the settings read back as restored.
+ */
+export async function unlockCamera(track, lock) {
+  const restore = lock?.restore ?? {};
+  if (!track || typeof track.applyConstraints !== 'function' || Object.keys(restore).length === 0) return false;
+  try {
+    await track.applyConstraints({ advanced: [restore] });
+  } catch {
+    return false;
+  }
+  const settings = settingsOf(track);
+  return Object.entries(restore).every(([key, mode]) => settings?.[key] === mode);
 }
 
 /**

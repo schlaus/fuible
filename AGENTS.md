@@ -48,8 +48,8 @@ It is published from `site/` to https://schlaus.github.io/fuible.
 | `site/index.html` | The single page. Element ids are used by `app.js` and the tests, so keep them. |
 | `site/styles.css` | All styling. No inline styles or `<style>` blocks. |
 | `site/js/app.js` | Wires the page together: camera, frame loop into the pipeline (requestVideoFrameCallback, timer fallback), display timer at `sampleIntervalMs`, buttons, reading. The frame loop never writes to the page; `pm/recipes/phone-check.py` clears the display timer to freeze the reading. |
-| `site/js/config.js` | Tunable values (box fraction, sample interval, starting shade level, measuring, `classify`, `confidence` and `calibration` thresholds). Change them only here. |
-| `site/js/camera.js` | Opening the camera, flashlight and camera switching. |
+| `site/js/config.js` | Tunable values (box fraction, sample interval, starting shade level, measuring, `classify`, `confidence`, `calibration` and `differential` thresholds). Change them only here. |
+| `site/js/camera.js` | Opening the camera, flashlight and camera switching. `lockSupported`, `lockCamera`, `torchWhileLocked`, `unlockCamera`: exposure and white-balance locking for the off/on comparison; every step reads `getSettings()` back and any doubt is a failure. Not wired into `app.js` yet. |
 | `site/js/sample.js` | Which video pixels to sample, and averaging them in linear light. |
 | `site/js/naming.js` | `classifyColour(rgb, level, {noise})`: neutral or chromatic first (noise floor, lightness-dependent chroma, dark-colour rule), then the nearest reference in OKLab among references of the same kind; also reports `margin` to the runner-up and `cutoffMargin` to the grey/colour cut-off. `nameColour` returns just the name. |
 | `site/js/confidence.js` | `judgeConfidence(reading, classification, {level})`: sure or unsure, a 0-1 score and the main reason (`dark`, `glare`, `mixed`, `unsteady`, `light`, `close`). Pure; not wired into `app.js` yet. |
@@ -58,6 +58,7 @@ It is published from `site/` to https://schlaus.github.io/fuible.
 | `site/js/measure.js` | Robust per-frame (glare/outlier rejection) and rolling-window (trimmed mean) measuring. |
 | `site/js/pipeline.js` | Combines illuminant and measure over a window of frames into one reading; `app.js` feeds it every frame and resets it on camera start/switch, torch toggle and return to the page. `setCalibration(gains or null)` replaces the light estimate; `reset()` keeps it. |
 | `site/js/calibration.js` | `calibrationFrom(reading)`: per-channel gains from a reading of a white or grey reference (cast only, luminance kept), or a reason it is refused (`clipped`, `dark`, `mixed`, `unsteady`, `not neutral`). Pure; not wired into `app.js` yet. |
+| `site/js/differential.js` | `differentialColour({off, on, offAfter})`: the object's colour from flashlight-off and -on readings taken with the camera locked (on minus off in linear light, luminance of the on reading), or a reason it is refused (`clipped`, `mixed`, `unsteady`, `weak`, `drift`). Pure; not wired into `app.js` yet. |
 | `site/js/palette.js` | Colour names and reference colours, as data, per shade level. |
 | `test/` | One test file per area, named `<area>.test.js` (`.mjs` only where needed). |
 | `.github/workflows/pages.yml` | The Pages deploy. |
