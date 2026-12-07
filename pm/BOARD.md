@@ -207,3 +207,15 @@ Choice for the owner: Calibrate is not offered while a comparison result is held
 
 Nothing here has been tested on a real phone.
 
+### T-037 Make the logo file smaller
+- status: proposed
+- approved: no
+- review: check
+- purpose: backlog
+- model: default
+
+Goal: The page would load faster on a phone, with the logo looking the same.
+Done when: The logo file is a fraction of its current 1.4 MB and looks the same at the size shown on the page.
+Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipping a PNG or WebP at display size would both work.
+Why not now: Noticed while planning your logo request; the request does not need it.
+
