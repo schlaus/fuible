@@ -75,13 +75,21 @@ test('the box holds the lower half, filled and cleared apart from the box itself
 
 test('the hint starts hidden, below the reading and outside the camera view', () => {
   assert.match(html, /<p id="hint" class="hint" aria-live="polite" hidden><\/p>/);
-  // Directly after the reading, after the view's frame has closed.
-  assert.match(html, /id="reading"[^>]*>It's …<\/p>\s*<p id="hint"/);
+  // After the reading and its RGB line, after the view's frame has closed.
+  assert.match(html, /id="reading"[^>]*>It's …<\/p>\s*<p id="rgb"[^>]*><\/p>\s*<p id="hint"/);
   const frameStart = html.indexOf('<div class="frame">');
   assert.ok(frameStart >= 0 && html.indexOf('id="hint"') > html.indexOf('id="message"'));
   assert.ok(html.indexOf('id="hint"') > html.indexOf('</div>', html.indexOf('id="message"')), 'hint is not inside the view');
   // Hidden with no text whenever nothing is unsure.
   assert.match(app, /hint\.textContent = text;\s*hint\.hidden = !text;/);
+});
+
+test('the RGB line starts blank directly under the name and keeps its height', () => {
+  assert.match(html, /id="reading"[^>]*>It's …<\/p>\s*<p id="rgb" class="rgb"><\/p>/);
+  const rule = css.match(/\n\.rgb\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(rule, /min-height:\s*1\.3em/);
+  assert.match(rule, /line-height:\s*1\.3;/);
+  assert.match(app, /rgb = document\.getElementById\('rgb'\)/);
 });
 
 test('the flashlight offer starts hidden in its own row between the hint and the buttons', () => {

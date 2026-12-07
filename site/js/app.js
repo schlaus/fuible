@@ -1,7 +1,7 @@
 // Wiring: camera -> video -> every new frame into the measuring pipeline ->
 // box fill (upper half the camera's colour, lower half the light-corrected one)
-// and "It's X" (judged from the corrected colour) with a short hint below it when
-// Fuible is unsure, plus flashlight, camera-switch and shade buttons. While unsure
+// and "It's X" (judged from the corrected colour) with that colour's RGB values
+// under it, and a short hint below those when Fuible is unsure, plus flashlight, camera-switch and shade buttons. While unsure
 // (not from glare) with a flashlight that is off, a button offers to switch it on.
 // After any flashlight switch the next CONFIG.flashlight.settleFrames frames are
 // dropped while the camera adjusts.
@@ -47,6 +47,7 @@ const video = document.getElementById('video');
 const box = document.getElementById('box');
 const corrected = document.getElementById('corrected');
 const reading = document.getElementById('reading');
+const rgb = document.getElementById('rgb');
 const hint = document.getElementById('hint');
 const message = document.getElementById('message');
 
@@ -112,10 +113,17 @@ const more = document.getElementById('more');
 
 const WAITING = "It's …";
 
+/** The name and, below it, the RGB values of the colour named (blank while waiting). */
 function showName() {
   reading.textContent = lastReading
     ? `It's ${nameColour(lastReading.colour, level, { noise: lastReading.noise })}`
     : WAITING;
+  rgb.textContent = lastReading ? rgbText(lastReading.colour) : '';
+}
+
+/** Rounded like the box fill, so the text and the lower half agree. */
+function rgbText({ r, g, b }) {
+  return `RGB ${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}`;
 }
 
 /** One short hint below the name when unsure; hidden (no text) when sure or waiting.

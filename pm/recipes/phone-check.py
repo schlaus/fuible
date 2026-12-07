@@ -37,7 +37,8 @@ window.setInterval = (...args) => {
 };
 """
 
-# Longest name, longest not-sure hint and the flashlight offer, all at once.
+# Longest name, widest RGB values, longest not-sure hint and the flashlight offer,
+# all at once.
 SET_LONGEST_TEXTS = """
 async () => {
   const { PALETTE } = await import('./js/palette.js');
@@ -45,6 +46,7 @@ async () => {
   const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
   window.__intervals.forEach((id) => clearInterval(id));
   document.querySelector('#reading').textContent = "It's " + longestOf(PALETTE[3].map((entry) => entry.name));
+  document.querySelector('#rgb').textContent = "RGB 255, 255, 255";
   const hint = document.querySelector('#hint');
   hint.textContent = longestOf(Object.values(CONFIG.hint.texts));
   hint.hidden = false;
@@ -60,6 +62,7 @@ SET_MEASURING = """
 async () => {
   const { CONFIG } = await import('./js/config.js');
   document.querySelector('#reading').textContent = "It's \\u2026";
+  document.querySelector('#rgb').textContent = "";
   const hint = document.querySelector('#hint');
   hint.textContent = CONFIG.flashlight.measuringText;
   hint.hidden = false;
@@ -76,6 +79,7 @@ async () => {
   const { PALETTE } = await import('./js/palette.js');
   const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
   document.querySelector('#reading').textContent = "It's " + longestOf(PALETTE[3].map((entry) => entry.name));
+  document.querySelector('#rgb').textContent = "RGB 255, 255, 255";
   for (const id of ['torch', 'flip']) document.querySelector('#' + id).disabled = false;
 }
 """
@@ -103,7 +107,7 @@ async () => {
 }
 """
 
-FIT_SELECTORS = ["#logo", "#reading", "#torch", "#flip", "#fewer", "#more"]
+FIT_SELECTORS = ["#logo", "#reading", "#rgb","#torch", "#flip", "#fewer", "#more"]
 
 # The logo once it has finished loading: a broken image has natural width 0.
 LOGO_COMPLETE = "() => document.querySelector('#logo').complete"
