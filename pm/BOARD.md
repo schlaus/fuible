@@ -321,3 +321,16 @@ Notes: Files: site/js/illuminant.js, test/illuminant.test.js. Starting values ar
 Work in linear RGB via site/js/color.js. Minkowski norm p from config. Normalise gains so a neutral patch keeps its brightness. Reliability comes from the share of usable pixels and from how much of the frame shares one chromaticity: it must reach about 0 when one chromaticity covers 60% or more. Overall spread of chromaticity is not enough, since a mostly blue view with a few other colours has a large spread. Shrink gains toward 1 by reliability, then clamp. Empty or fully rejected input gives gains of 1 and reliability 0.
 Phone cameras already apply their own white balance, so expect modest residual casts. A plain white surface filling the view under warm light is deliberately left uncorrected; say so in a comment.
 
+### T-018 Average the centre box robustly over many frames
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-016
+- model: default
+
+Goal: Measure the target region in linear light over a window of frames, rejecting glare and extreme outliers.
+Done when: New test/measure.test.js shows: a glare spot on a coloured patch does not shift the result; stray outlier pixels and one bad frame are rejected; a patch that is entirely clipped or entirely black still gives a colour and reports it; the window is ready only after the minimum frames, keeps at most the configured number, and reset empties it; identical frames give zero noise.
+Notes: Files: site/js/measure.js, test/measure.test.js. Starting values are in CONFIG.measure and CONFIG.frames (site/js/config.js); tune or add keys in the measure block only if needed.
+Never reject everything: below the minimum kept fraction fall back to all pixels. A white object must not be treated as glare. Combine frames with a median or trimmed mean per channel.
+
