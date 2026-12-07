@@ -54,7 +54,7 @@ It is published from `site/` to https://schlaus.github.io/fuible.
 | `site/js/naming.js` | `nameColour({r,g,b}, level)`: nearest reference colour in OKLab. |
 | `site/js/color.js` | Shared colour maths: sRGB/linear, linear to OKLab, OKLab to OKLCH. |
 | `site/js/illuminant.js` | Light estimation and gains (stub until T-017). |
-| `site/js/measure.js` | Robust per-frame and rolling-window measuring (stub until T-018). |
+| `site/js/measure.js` | Robust per-frame (glare/outlier rejection) and rolling-window (trimmed mean) measuring. |
 | `site/js/pipeline.js` | Combines illuminant and measure (stub; not wired into app.js). |
 | `site/js/palette.js` | Colour names and reference colours, as data, per shade level. |
 | `test/` | One test file per area, named `<area>.test.js` (`.mjs` only where needed). |
