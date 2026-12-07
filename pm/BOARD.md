@@ -321,13 +321,15 @@ The changes are:
 - The `dominanceLow`/`dominanceHigh` thresholds, `clipLimit` and `darkLimit` are placeholders for T-017 to tune.
 
 ### T-017 Estimate the room's light from the whole frame and correct for it
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-016
+- branch: task/T-017-estimate-the-room-s-light-from-the-whole
 - model: default
 - consult-question: Can a view mostly filled by one saturated or pale colour, with a few other colours in it, have that colour corrected away so it is named differently?
+- last-run: 2026-12-07 11:13 · running on contti · run 41
 
 Goal: Implement Shades of Gray on the whole camera frame and per-channel correction factors, switched off when the view cannot support a trustworthy estimate.
 Done when: New test/illuminant.test.js shows: a neutral mixed scene gets gains near 1; a varied scene under a warm cast brings a grey patch clearly closer to neutral; a sweep of the eleven basic colours plus pale and muted ones (such as cream, pale yellow, pale pink, light blue), each filling 60% to 100% of a frame under neutral light, gets gains near 1 and keeps the name it has uncorrected; reliability alone is tested to be about 0 when one chromaticity dominates and high for a varied scene; clipped and near-black pixels are ignored; gains stay within the configured limits.
