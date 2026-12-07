@@ -135,7 +135,11 @@ test('the "Calibrated" text keeps its hidden attribute working and stays in the 
 
 test('no external fonts or files are loaded', () => {
   assert.doesNotMatch(css, /@import|@font-face|url\(|image-set\(/i);
-  assert.doesNotMatch(html, /<(img|image|use|iframe|object|embed)[\s>/]/i);
+  assert.doesNotMatch(html, /<(image|use|iframe|object|embed|picture|source)[\s>/]/i);
+  // Exactly one image: the owner's logo, from the site itself.
+  const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
+  assert.equal(imgs.length, 1);
+  assert.match(imgs[0], /\ssrc="svg\/fuible-logo\.svg"/);
   const loaded = [...html.matchAll(/\s(?:src|href|srcset|poster)="([^"]*)"/g)].map((m) => m[1]);
-  assert.deepEqual(loaded.sort(), ['js/app.js', 'styles.css']);
+  assert.deepEqual(loaded.sort(), ['js/app.js', 'styles.css', 'svg/fuible-logo.svg']);
 });

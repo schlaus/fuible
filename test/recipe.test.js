@@ -62,6 +62,27 @@ test('phone-check fits the calibration steps and the calibrated state', () => {
   assert.match(py, /check_fit\(page, size, "calibrated", width, height, CALIBRATED_SELECTORS\)/);
 });
 
+test('phone-check fails when the local logo does not load and fits it at every size', () => {
+  const py = readFileSync(at('pm/recipes/phone-check.py'), 'utf8');
+  // The local server serves the SVG with its content type.
+  assert.match(py, /"\.svg": "image\/svg\+xml"/);
+  // A loaded-but-broken logo (natural width 0) is a problem.
+  assert.match(py, /img\.naturalWidth/);
+  assert.match(py, /if state\["naturalWidth"\] == 0:\s*\n\s*problem\(where, "logo did not load/);
+  // At least 4rem tall, with the SVG's proportions.
+  assert.match(py, /LOGO_MIN_HEIGHT_REM = 4\b/);
+  assert.match(py, /LOGO_RATIO = 1344 \/ 855/);
+  // Run on the local page at each size, before the fit checks, and measured in every fit state.
+  const checkSize = py.match(/def check_size\([\s\S]*?\n\ndef /)?.[0] ?? '';
+  assert.match(checkSize, /check_logo\(page, size\)/);
+  assert.match(py, /FIT_SELECTORS = \["#logo",/);
+  assert.match(py, /for width, height in SIZES:\s*\n\s*run_checked\(f"\{width\}x\{height\}",\s*\n\s*partial\(check_size,/);
+  // Not on the live page, which shows main rather than this branch.
+  const checkLive = py.match(/def check_live\([\s\S]*?\n\ndef /)?.[0] ?? '';
+  assert.ok(checkLive.length > 0, 'check_live exists');
+  assert.doesNotMatch(checkLive, /logo|LOGO|FIT_SELECTORS/);
+});
+
 test('the logo-render entry has the listed fields and its files exist', () => {
   const entry = manifest().recipes.find((r) => r.name === 'logo-render');
   assert.ok(entry, 'logo-render entry');
