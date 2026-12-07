@@ -436,3 +436,17 @@ Edit site/styles.css and test/style.test.js (and test/page.test.js only if it as
 Look: navy outlines about #0B2F7A, at least 3px, with a thinner offset rim (box-shadow rings add no size); glossy royal blue #1E5FD9 to #0A3FB0 and cream #F5DDB8; a white highlight streak top-left and a soft inner shadow along the lower edge, never behind label text; no grain or patterns. Page background: a very pale plain cream-white. Body text and RGB values: a rounded readable system stack (ui-rounded, 'Arial Rounded MT Bold' for labels, system-ui fallback). A slight tilt on buttons may stay. The About popover is a puffy rounded panel with the same outline. The camera surround gets the navy outline and rim but a calm neutral fill.
 Limits: nothing tints, filters, overlays or clips .view, video, .box or .corrected. Keep the logo and header rules from T-046. Keep the page's height budget: do not make buttons, gaps or footer taller (it must still fit 360x640; the .frame height term depends on it). Do not change the result line's lettering; a following task does that. Do not open site/svg/fuible-logo.svg. No scratch files. Merges go live.
 
+### T-048 Draw "It's X" in chunky rounded lettering like the logo
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: bug
+- blocked-by: T-047
+- model: default
+
+Goal: The result line reads in puffy, bouncy letters with a navy outline, a thin rim, glossy blue fill and a white highlight, looking the same on every phone.
+Done when: The driver's node --test run passes, with a new test/lettering.test.js showing: every character used by "It's …" and by every name at every shade level in site/js/palette.js has a glyph; the element's text content stays exactly the plain sentence (so screen readers and checks read it); an unknown character falls back to plain text; showing the same text again does not rebuild the drawing. test/recipe.test.js covers that pm/recipes/phone-check.py writes the result line through the same function.
+Notes: Owner (Q-7): the logo is the style reference; the project visual style asks for puffy lettering on the result line. No font files can be added, so draw the letters as inline SVG from a small stroke alphabet of our own: a new site/js/lettering.js with glyphs as simple centre-line paths, drawn with thick round caps and joins in layers (navy outline, thin cream rim, blue fill, thin white highlight offset up and left), each letter tilted or shifted a little by a fixed, repeatable amount. Keep letter shapes plain and very readable; the colour name matters more than the bounce. Tunables (weights, colours, bounce) in one place.
+site/js/app.js writes #reading with textContent; route it through the new function. Keep the real sentence in a visually hidden span and mark the SVG aria-hidden with no text nodes. #reading is aria-live, so do not rewrite it when unchanged. The line must not grow taller than now, and the longest name must fit 360px width (scale down or wrap between words). pm/recipes/phone-check.py also sets #reading textContent in several places: use the new function there. Tests run under node without a DOM library: keep glyph and path building pure and testable. test/style.test.js limits which files the page loads and bans inline style attributes in the HTML; no change to either should be needed. No scratch files. Merges go live.
+
