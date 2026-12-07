@@ -119,12 +119,51 @@ test('the calibration controls start hidden in the offers row, labelled from the
   }
 });
 
+test('the footer, after main, has the About control and the GitHub link', () => {
+  const footer = html.match(/<\/main>\s*<footer class="site-footer">([\s\S]*?)<\/footer>/)?.[1];
+  assert.ok(footer, 'footer directly after main');
+  assert.match(footer, /<button id="about-open" type="button" popovertarget="about">About<\/button>/);
+  assert.match(footer, /<a id="github" href="https:\/\/github\.com\/schlaus\/fuible">GitHub<\/a>/);
+  // An ordinary link: no new window, script or download. A standalone
+  // target attribute is refused; popovertarget on the About button is not.
+  assert.doesNotMatch(footer, /\starget=|onclick|download|javascript:/i);
+});
+
+test('the About popover is native, light-dismissable and has exactly the owner\'s text', () => {
+  // popover with no value is "auto": tapping outside and Escape close it.
+  const about = html.match(/<div id="about" class="about" popover>([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(about, 'auto popover #about');
+  const paragraphs = [...about.matchAll(/<p>([^<]*)<\/p>/g)].map((m) => m[1]);
+  assert.deepEqual(paragraphs, [
+    'Fuible, short for "F U, It\'s BLuE", is a simple web app aimed at resolving disagreements, arguments, marital crises and armed conflicts over what color something is.',
+    'Everything runs on your device. Camera pictures are not sent anywhere.',
+  ]);
+  // A close button and nothing else.
+  assert.equal(
+    about.replace(/<p>[^<]*<\/p>/g, '').trim(),
+    '<button id="about-close" type="button" popovertarget="about" popovertargetaction="hide">Close</button>',
+  );
+  // Outside main, so it cannot sit between the page's own rows.
+  assert.ok(html.indexOf('id="about"') > html.indexOf('</main>'));
+  // Needs no script: the native popover attributes do the work.
+  assert.doesNotMatch(app, /getElementById\('about|#about/);
+});
+
 function assertRelative(url, where) {
   assert.ok(!/^([a-z][a-z0-9+.-]*:|\/)/i.test(url), `${where} loads non-relative URL ${url}`);
 }
 
-test('the page loads only relative URLs', () => {
-  for (const m of html.matchAll(/\s(?:src|href)="([^"]*)"/g)) assertRelative(m[1], 'index.html');
+const GITHUB = 'https://github.com/schlaus/fuible';
+
+test('the page loads only relative URLs; the one outside address is the GitHub link', () => {
+  for (const tag of html.matchAll(/<([a-z][\w-]*)\b[^>]*>/gi)) {
+    for (const m of tag[0].matchAll(/\s(?:src|href)="([^"]*)"/g)) {
+      // Exactly one exception: the ordinary GitHub link, which loads nothing.
+      if (tag[1] === 'a' && m[1] === GITHUB) continue;
+      assertRelative(m[1], 'index.html');
+    }
+  }
+  assert.equal(html.split(GITHUB).length - 1, 1, 'the GitHub address appears once');
   for (const m of css.matchAll(/url\(\s*['"]?([^'")]+)/g)) assertRelative(m[1], 'styles.css');
   for (const m of css.matchAll(/@import\s+['"]([^'"]+)/g)) assertRelative(m[1], 'styles.css');
   for (const file of jsFiles) {

@@ -140,6 +140,31 @@ test('no external fonts or files are loaded', () => {
   const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
   assert.equal(imgs.length, 1);
   assert.match(imgs[0], /\ssrc="svg\/fuible-logo\.svg"/);
-  const loaded = [...html.matchAll(/\s(?:src|href|srcset|poster)="([^"]*)"/g)].map((m) => m[1]);
+  // Every tag except links (<a>, which the browser does not load) loads only these.
+  const tags = [...html.matchAll(/<([a-z][\w-]*)\b[^>]*>/gi)];
+  const loaded = tags.filter((t) => t[1].toLowerCase() !== 'a')
+    .flatMap((t) => [...t[0].matchAll(/\s(?:src|href|srcset|poster|data|action|formaction)="([^"]*)"/gi)].map((m) => m[1]));
   assert.deepEqual(loaded.sort(), ['js/app.js', 'styles.css', 'svg/fuible-logo.svg']);
+});
+
+test('the only outside address is the GitHub link', () => {
+  const links = [...html.matchAll(/<a\b[^>]*>/gi)].map((m) => m[0]);
+  assert.deepEqual(links.map((a) => a.match(/\shref="([^"]*)"/)?.[1]), ['https://github.com/schlaus/fuible']);
+  // No other absolute or protocol-relative address anywhere in the page or stylesheet.
+  const addresses = [...html.matchAll(/(?:[a-z][a-z0-9+.-]*:)?\/\/[^\s"'<>)]+/gi)].map((m) => m[0]);
+  assert.deepEqual(addresses, ['https://github.com/schlaus/fuible']);
+  assert.doesNotMatch(css, /[a-z][a-z0-9+.-]*:\/\/|\/\/[a-z0-9]/i);
+});
+
+test('the closed About popover stays hidden: no display value outside its open state', () => {
+  const ABOUT = /[.#]about(?![\w-])|\[popover\]/;
+  for (const rule of rules) {
+    for (const selector of rule.selectors) {
+      const target = subject(selector);
+      if (ABOUT.test(target) && !/:popover-open/.test(target)) {
+        assert.doesNotMatch(rule.body, /(^|;|\s)display\s*:/, `${selector} sets display`);
+      }
+    }
+  }
+  assert.ok(rulesFor(/[.#]about(?![\w-])/).length > 0, '.about rule exists');
 });

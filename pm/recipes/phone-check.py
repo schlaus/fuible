@@ -107,7 +107,22 @@ async () => {
 }
 """
 
-FIT_SELECTORS = ["#logo", "#reading", "#rgb","#torch", "#flip", "#fewer", "#more"]
+FIT_SELECTORS = ["#logo", "#reading", "#rgb", "#torch", "#flip", "#fewer", "#more",
+                 "#about-open", "#github"]
+
+# The About popover: whether it is open, and its box and its close button's.
+ABOUT_STATE = """
+() => {
+  const about = document.querySelector('#about');
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  };
+  return { open: about.matches(':popover-open'),
+           display: getComputedStyle(about).display,
+           about: box(about), close: box(document.querySelector('#about-close')) };
+}
+"""
 
 # The logo once it has finished loading: a broken image has natural width 0.
 LOGO_COMPLETE = "() => document.querySelector('#logo').complete"
@@ -234,6 +249,49 @@ def check_logo(page, where):
                        f"proportions differ from {LOGO_RATIO:.3f}")
 
 
+def check_about_closed(page, where, how):
+    state = page.evaluate(ABOUT_STATE)
+    if state["open"] or state["display"] != "none" or not page.is_hidden("#about"):
+        problem(where, f"About popover is visible {how} (display {state['display']})")
+
+
+def check_about(page, where, width, height):
+    """The About popover: hidden while closed, inside the screen when open, and
+    closed by its button, Escape and a tap outside it."""
+    check_about_closed(page, where, "before opening")
+
+    def open_about(how):
+        page.click("#about-open")
+        page.wait_for_function("() => document.querySelector('#about').matches(':popover-open')",
+                               timeout=WAIT_MS)
+        state = page.evaluate(ABOUT_STATE)
+        if not page.is_visible("#about"):
+            problem(where, f"About popover is not visible once opened ({how})")
+        for name in ("about", "close"):
+            r = state[name]
+            empty = r["right"] <= r["left"] or r["bottom"] <= r["top"]
+            outside = (r["left"] < -0.5 or r["top"] < -0.5
+                       or r["right"] > width + 0.5 or r["bottom"] > height + 0.5)
+            if empty or outside:
+                problem(where, f"About popover {name} {'has no size' if empty else 'is outside'}: "
+                               f"left {r['left']:.1f} top {r['top']:.1f} right {r['right']:.1f} "
+                               f"bottom {r['bottom']:.1f}, viewport {width}x{height}")
+
+    open_about("first")
+    save(page, where, f"about-{width}x{height}.png")
+    page.click("#about-close")
+    check_about_closed(page, where, "after its Close button")
+
+    open_about("for Escape")
+    page.keyboard.press("Escape")
+    check_about_closed(page, where, "after Escape")
+
+    open_about("for a tap outside")
+    # Top-left corner: body padding, outside the centred popover and every control.
+    page.mouse.click(2, 2)
+    check_about_closed(page, where, "after a tap outside it")
+
+
 def check_message_hidden(page, where):
     if not page.is_hidden("#message"):
         problem(where, f"#message is showing: {page.text_content('#message')}")
@@ -268,6 +326,7 @@ def check_size(browser, url, width, height):
         attempt(size, "logo check", lambda: check_logo(page, size))
         attempt(size, "home fit", lambda: check_fit(page, size, "home", width, height))
         save(page, size, f"home-{size}.png")
+        attempt(size, "about popover", lambda: check_about(page, size, width, height))
 
         attempt(size, "shade buttons", lambda: check_shade_buttons(page, size))
         attempt(size, "scrolling", lambda: page.evaluate("() => window.scrollTo(0, 0)"))

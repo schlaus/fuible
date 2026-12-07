@@ -91,6 +91,28 @@ test('phone-check fails when the local logo does not load and fits it at every s
   assert.doesNotMatch(checkLive, /logo|LOGO|FIT_SELECTORS/);
 });
 
+test('phone-check fits the footer and checks the About popover at every size', () => {
+  const py = readFileSync(at('pm/recipes/phone-check.py'), 'utf8');
+  // Both footer controls measured in every fit state.
+  assert.match(py, /FIT_SELECTORS = \[[^\]]*"#about-open", "#github"\]/);
+  // Hidden while closed: not open, display none.
+  assert.match(py, /about\.matches\(':popover-open'\)/);
+  assert.match(py, /state\["display"\] != "none"/);
+  // Opened: popover and close button inside the screen, with a picture.
+  const checkAbout = py.match(/def check_about\([\s\S]*?\n\ndef /)?.[0] ?? '';
+  assert.match(checkAbout, /page\.click\("#about-open"\)/);
+  assert.match(checkAbout, /for name in \("about", "close"\)/);
+  assert.match(checkAbout, /r\["right"\] > width \+ 0\.5 or r\["bottom"\] > height \+ 0\.5/);
+  assert.match(checkAbout, /save\(page, where, f"about-\{width\}x\{height\}\.png"\)/);
+  // Closed by its button, Escape and a tap outside.
+  assert.match(checkAbout, /page\.click\("#about-close"\)/);
+  assert.match(checkAbout, /page\.keyboard\.press\("Escape"\)/);
+  assert.match(checkAbout, /page\.mouse\.click\(2, 2\)/);
+  // Run at each size on the local page.
+  const checkSize = py.match(/def check_size\([\s\S]*?\n\ndef /)?.[0] ?? '';
+  assert.match(checkSize, /check_about\(page, size, width, height\)/);
+});
+
 test('the logo-render entry has the listed fields and its files exist', () => {
   const entry = manifest().recipes.find((r) => r.name === 'logo-render');
   assert.ok(entry, 'logo-render entry');
