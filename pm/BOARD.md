@@ -486,3 +486,17 @@ Hint text: 'Not sure. Show more colours around it.' Also change CONFIG.calibrati
 Test scenes: linear surface 0.8 for white; warm cast [1.2,1,0.75], cool [0.75,1,1.2], greenish [0.75,0.95,0.7]; white under pink light and pale pink are linear [0.7,0.45,0.5] (as in pm/recipes/accuracy-report.mjs).
 Existing tests to keep meaningful: test/confidence.test.js lists the ratio keys; it and test/calibration.test.js search for a colour whose reason must be 'light', which the new earlier check could take over, so narrow those searches rather than weaken the assertions. Do not edit pm/recipes/accuracy-report.mjs (a following task does). No scratch files. Merges go live.
 
+### T-050 Check that following the advice names pale and white surfaces correctly
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 4.2
+- blocked-by: T-049
+- model: default
+
+Goal: The made-up scene report covers pale and white surfaces under coloured light and shows what Fuible says at first and after following the advice, with the right name after it.
+Done when: The driver's node --test run passes, with test/accuracy.test.js showing, for white under warm, cool, pink and greenish light and for pale pink and light blue surfaces under neutral light, each filling the view: the first result is the expected name or is judged unsure as 'plain'; with the surface covering about 0.3 of a varied view under the same light, the expected name; after calibrating against a different white or grey surface under the same light, the expected name on the full view.
+Notes: Edit pm/recipes/accuracy-report.mjs and test/accuracy.test.js; the report prints the first result and both after-advice names for these cases. Use the real pipeline, calibrationFrom and judgeConfidence. Make the calibration reference about linear 0.5, so a warm cast does not clip it. Pale pink and white under pink light stay one identical-pixel pair at first sight.
+Do not loosen an assertion to make it pass. If a remedy does not give the expected name, fix it through tunables in site/js/config.js while keeping the other tests passing; if it cannot be fixed that way, say which case and why in your report. No scratch files. Merges that change site/ go live.
+
