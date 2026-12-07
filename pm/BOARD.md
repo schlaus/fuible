@@ -391,7 +391,7 @@ Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.tes
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
 
 ### T-020 Combine the frame measurements and light correction into one reading
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.1
