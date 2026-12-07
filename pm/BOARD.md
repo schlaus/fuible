@@ -414,12 +414,14 @@ Report: The app now has one piece that takes camera frames one after another and
   - I updated the `pipeline.js` row in `AGENTS.md`. The `illuminant.js` row there still says "stub until T-017", which is out of date; I left it unchanged.
 
 ### T-021 Use the new measurement on the live page
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-020
+- branch: task/T-021-use-the-new-measurement-on-the-live-page
 - model: default
+- last-run: 2026-12-07 11:27 · running on contti · run 51
 
 Goal: The page collects consecutive camera frames and names the light-corrected colour; the centre box keeps showing the colour the camera sees.
 Done when: test/page.test.js, test/sample.test.js, test/pipeline.test.js and test/controls.test.js pass; the page code starts at most one frame loop and resets the pipeline on camera switch, flashlight toggle, restart and return to the page.
