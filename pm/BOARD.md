@@ -238,7 +238,7 @@ Report: The centre sampling box now has half its old area. The side is 0.2 divid
 I changed `CONFIG.boxFraction` in site/js/config.js to `0.2 / Math.SQRT2`. In test/sample.test.js I changed only the test that pins the configured value. The other 0.2 literals passed to `sampleRegion` are arbitrary inputs, so I left them. A search found no other code that assumes 0.2. `app.js` sets the CSS `--box-fraction` variable and calls `sampleRegion` from `CONFIG.boxFraction`. `styles.css` reads that variable with no fallback value. I did not run the tests. The driver should run test/sample.test.js and test/page.test.js. The page test only checks that `app.js` uses `CONFIG.boxFraction`, so I expect it to pass unchanged. I made no visual change beyond the smaller box, so I have no pictures.
 
 ### T-039 Show the owner's logo at the top of the page
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 3.1
