@@ -171,17 +171,57 @@ Whole task as it stands: the shade names and their reference colours are data in
 Dropped name: Silver, from level 3, because it can't be told apart from Light grey. The shade list is a provisional draft the owner can edit.
 
 ### T-013 Flashlight and camera-switch buttons
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 1.3
 - blocked-by: T-011
 - branch: task/T-013-flashlight-and-camera-switch-buttons
 - model: default
-- last-run: 2026-12-07 10:37 · running on contti · run 20
+- last-run: 2026-12-07 10:40 · awaiting-review · run 20
 
 Goal: Small buttons turn the flashlight on and off and switch between the device's cameras.
 Done when: The driver's checks pass test/controls.test.js with fake media devices (torch is applied on and off when the track supports it and reported unavailable when it does not; switching cycles through all video inputs and stops the previous track; with one camera switching is unavailable; the flashlight state resets on switch), and test/camera.test.js and test/page.test.js still pass.
 Notes: Files: site/js/camera.js, site/js/app.js, site/index.html, site/styles.css, test/controls.test.js
 Flashlight: track.getCapabilities().torch and applyConstraints with advanced torch; getCapabilities may be missing altogether. Unavailable buttons stay visible but disabled. List cameras after permission is granted and request the next one by exact deviceId. If switching fails, keep or restore a working camera. Keep styling minimal.
+
+Report: Added the two small buttons under the camera view: one turns the flashlight on and off, the other switches cameras. Each one stays visible but greyed out when the phone or browser can't do it. A new test file covers both buttons using pretend cameras. I had no way to run tests here, so the checks have not been run yet.
+
+**What changed**
+- `site/js/camera.js` gained these pieces:
+  - `torchAvailable(track)`: checks for `getCapabilities` and `applyConstraints`, and safely handles `getCapabilities` being missing or throwing an error. It accepts `torch: true` or an array that contains `true`.
+  - `applyTorch(track, on)`: calls `applyConstraints({advanced:[{torch}]})` and returns false if the browser rejects it.
+  - `listCameras()`: lists video inputs from `enumerateDevices`, keeping only ones with a non-empty deviceId (the ids are only filled in after permission is granted).
+  - `exactCamera(id)`: builds the request for one specific camera.
+  - `createCameraControl(mediaDevices)`: exposes `start`, `switchCamera`, `toggleTorch`, `stop` and the getters `stream`, `torchOn`, `torchAvailable` and `canSwitch`.
+
+**How the camera control behaves**
+- **Start:** `start()` reopens the currently selected camera by exact deviceId. If that fails, it falls back to `openCamera` (back camera), so the existing error messages still apply.
+- **Switch order:** `switchCamera()` works out the current camera from `track.getSettings().deviceId`. It stops the old track first, because many phones can't open two cameras at once, then asks for the next camera in the list by exact deviceId.
+- **Failed switch:** it reopens the previous camera, or the back camera as a fallback.
+- **Flashlight reset:** every new stream starts with the flashlight off.
+- **Camera list:** the list is refreshed after each successful open.
+
+**Page and styling**
+- `site/js/app.js` now goes through the camera control. Camera actions run one at a time, and both buttons are disabled while one is running.
+- The flashlight button is disabled when `!torchAvailable` and shows `aria-pressed` for on/off. The switch button is disabled when `!canSwitch`.
+- After the page comes back into view, it reopens the selected camera rather than always the back one.
+- `site/index.html` has `#torch` ("Flashlight") and `#flip` ("Switch camera"), both disabled until a camera is live.
+- `site/styles.css` only got minimal shared button styling plus a pressed outline. The labels and styling are neutral placeholders for the later 1950s-look task.
+
+**Tests**
+- `test/controls.test.js` covers:
+  - flashlight on and off is applied
+  - flashlight reported unavailable when the camera doesn't offer it, or `getCapabilities` is missing
+  - flashlight stays off when the browser rejects it
+  - switching cycles back → front → wide → back, asks for each by exact deviceId, stops the previous track, and only one camera is ever open
+  - switching unavailable with one camera
+  - flashlight resets on switch
+  - flashlight availability follows the current camera
+  - a failed switch restores the working camera
+  - a restart reopens the selected camera
+  - the page has both buttons, disabled at first
+- Not run here (no shell available in this session). The driver should run `node --test`, specifically `test/controls.test.js`, `test/camera.test.js` and `test/page.test.js`. I kept `openCamera`'s behaviour and every element id `page.test.js` checks for unchanged.
+
+**Still unknown:** how flashlight and switching behave on real phones (camera order, flashlight on iPhones) can only be checked on the live page.
 
