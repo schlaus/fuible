@@ -44,9 +44,11 @@ Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: needs the owner's answer to decision (1); nothing in the repo describes the project
 
 ### T-003 Add AGENTS.md conventions
-- status: queued
+- status: running
 - approved: yes
 - purpose: backlog
+- branch: task/T-003-add-agents-md-conventions
+- last-run: 2026-12-07 10:53 · running on contti · run 32
 
 Goal: one file telling unattended agents how to build, test and lay out work in this repo
 Notes: Proposed by the agent working on T-001 (run 1).
