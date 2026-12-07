@@ -6,11 +6,13 @@
 ## Tasks
 
 ### T-001 Survey the repository and propose tasks
-- status: queued
+- status: running
 - approved: yes
 - machine: contti
 - review: trust
+- branch: task/T-001-survey-the-repository-and-propose-tasks
 - model: default
+- last-run: 2026-12-07 09:59 · running on contti · run 1
 
 Goal: Read this repository and propose the next tasks for its board, so the owner can choose what to work on.
 Done when: The result block's proposed list has 5 to 15 concrete tasks in priority order. Each is small enough for one unattended session and has a one-line goal that says what is true when it is finished. No files are changed.
