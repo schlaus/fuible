@@ -220,11 +220,13 @@ Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipp
 Why not now: Noticed while planning your logo request; the request does not need it.
 
 ### T-038 Halve the area of the sampling box
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 3.1
+- branch: task/T-038-halve-the-area-of-the-sampling-box
 - model: default
+- last-run: 2026-12-07 13:54 · running on heze · run 97
 
 Goal: The centre box, both as drawn and as sampled, has half the area it has now.
 Done when: CONFIG.boxFraction is 0.2 divided by the square root of 2 (about 0.1414), the on-screen box and the sampled square still both come from that one value, and test/sample.test.js and test/page.test.js pass with the new value.
