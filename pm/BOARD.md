@@ -24,7 +24,7 @@ Notes: Proposed by the agent working on T-019 (run 52).
 Why not now: needs a real device and photos; no real-light data exists yet
 
 ### T-031 Offer the flashlight when Fuible is unsure
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
