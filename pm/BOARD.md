@@ -6,7 +6,7 @@
 ## Tasks
 
 ### T-002 Write README from owner brief
-- status: awaiting-review
+- status: done
 - approved: yes
 - purpose: backlog
 - branch: task/T-002-write-readme-from-owner-brief
