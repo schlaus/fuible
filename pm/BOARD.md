@@ -376,7 +376,7 @@ Report: Added a "page-shots" recipe that runs the phone check and puts its page 
   Verification needed: `test/recipe.test.js`. It covers the manifest entry and the three refusals. It also runs the script in a temporary repository with a local origin and a stand-in phone check, covering success, failure with pictures and no pictures. The real phone check and a real push to shots/page happen only when the recipe runs on contti.
 
 ### T-045 Keep noise from turning a strongly coloured reading into Grey
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
