@@ -14,6 +14,18 @@
 // "Calibrated" and Clear are shown. Any camera start, switch or flashlight switch
 // drops the calibration. Nothing is stored beyond the page.
 //
+// Flashlight off/on comparison (comparison.js): where the camera can be locked
+// (lockSupported), "Try with flashlight" runs the comparison instead of just
+// switching the flashlight on. While it runs the hint says to hold still, the
+// offers are hidden, the name waits and the display timer writes nothing; leaving
+// the page aborts it. A success is held: the upper half stays the live camera
+// colour, the lower half and the name show the comparison colour, judged like a
+// calibrated reading. Once the live reading no longer shows the same thing, or
+// before the Flashlight button, a camera switch or restart, or leaving the page,
+// the hold is released (camera unlocked, flashlight left on) and the plain live
+// measurement resumes. A failed unlock reopens the camera. A fallback uses the
+// plain flashlight. Untested on a real phone.
+//
 // Two loops with separate jobs:
 // - the frame loop (requestVideoFrameCallback, or a timer where that is missing)
 //   only feeds frames to the pipeline;
@@ -22,7 +34,8 @@
 //   the reading, so the frame loop must never write to the page.
 
 import { CONFIG } from './config.js';
-import { createCameraControl, isStreamLive } from './camera.js';
+import { createCameraControl, isStreamLive, lockSupported, videoTrackOf } from './camera.js';
+import { runComparison } from './comparison.js';
 import { sampleRegion } from './sample.js';
 import { createPipeline } from './pipeline.js';
 import { nameColour, classifyColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
@@ -86,6 +99,10 @@ let calibrating = false;
 let calibrationText = '';
 /** The pipeline has a calibration from this session. */
 let calibrated = false;
+/** AbortController of the running flashlight comparison, or null. */
+let comparing = null;
+/** A successful comparison outcome being shown (camera still locked), or null. */
+let held = null;
 
 // More light does not help these.
 const NO_FLASHLIGHT_OFFER = new Set(['glare']);
@@ -106,22 +123,23 @@ function showName() {
 function showHint(reason) {
   heldReason = reason;
   const unsure = reason ? CONFIG.hint.texts[reason] ?? '' : '';
-  const text = calibrating ? calibrationText : unsure;
+  const text = comparing ? CONFIG.flashlight.measuringText : calibrating ? calibrationText : unsure;
   hint.textContent = text;
   hint.hidden = !text;
-  hintReason = !calibrating && unsure ? reason : null;
+  hintReason = !comparing && !calibrating && unsure ? reason : null;
   showOffer();
 }
 
 /** The offers row. While the hint says unsure: Calibrate, and the flashlight if the
  *  camera has one and it is off. While calibrating: Use this and Cancel only. While
  *  calibrated: "Calibrated" and Clear (the flashlight offer is left out, since a
- *  flashlight switch drops the calibration). */
+ *  flashlight switch drops the calibration). While a comparison result is held,
+ *  neither (it already replaces the light correction). */
 function showOffer() {
   const unsure = !busy && !calibrating && hintReason !== null;
-  offer.hidden = !unsure || calibrated || NO_FLASHLIGHT_OFFER.has(hintReason)
+  offer.hidden = !unsure || calibrated || held !== null || NO_FLASHLIGHT_OFFER.has(hintReason)
     || !camera.torchAvailable || camera.torchOn;
-  calibrate.hidden = !unsure || calibrated;
+  calibrate.hidden = !unsure || calibrated || held !== null;
   useReference.hidden = !calibrating;
   cancelCalibration.hidden = !calibrating;
   calibratedLabel.hidden = !calibrated || calibrating;
@@ -258,10 +276,29 @@ function fill({ r, g, b }) {
   return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
 }
 
-/** Display timer: camera colour above, corrected colour (and its name) below. */
+/** A live reading shown with the held comparison colour and noise, judged like a
+ *  calibrated reading (no light-estimate check). */
+function heldReading(measured) {
+  return {
+    ...measured,
+    colour: held.result.colour,
+    noise: held.result.noise,
+    stats: { ...measured.stats, calibrated: true },
+  };
+}
+
+/** Display timer: camera colour above, corrected colour (and its name) below.
+ *  Writes nothing while a comparison runs. */
 function update() {
-  const result = pipeline.reading();
-  if (!result) return;
+  if (comparing) return;
+  const measured = pipeline.reading();
+  if (!measured) return;
+  if (held && !held.sameThing(measured)) {
+    // Something else is in the box: back to the plain live measurement.
+    run(endHold);
+    return;
+  }
+  const result = held ? heldReading(measured) : measured;
   lastReading = result;
   box.style.backgroundColor = fill(result.observed);
   corrected.style.backgroundColor = fill(result.colour);
@@ -301,23 +338,66 @@ async function show(result) {
   if (timer === null) timer = setInterval(update, CONFIG.sampleIntervalMs);
 }
 
-// Runs one camera operation at a time; buttons are disabled meanwhile.
-async function run(operation) {
-  if (busy) return;
+/** The operation in progress (or the last one), settled when it ends. */
+let idle = Promise.resolve();
+
+// Runs one camera operation at a time; buttons are disabled meanwhile. While busy,
+// returns the running operation without starting another.
+function run(operation) {
+  if (busy) return idle;
   busy = true;
   updateControls();
-  try {
-    await operation();
-  } finally {
-    busy = false;
-    updateControls();
-  }
+  idle = (async () => {
+    try {
+      await operation();
+    } finally {
+      busy = false;
+      updateControls();
+    }
+  })();
+  return idle;
 }
 
-const start = () => run(async () => show(await camera.start()));
+/** The light or the camera's exposure changed: measure afresh once it settles. */
+function afterLightChange() {
+  resetMeasurement();
+  dropCalibration();
+  settling = CONFIG.flashlight.settleFrames;
+}
+
+/** Drop a held comparison result: unlock the camera (the flashlight stays on) and
+ *  measure live again. A failed unlock reopens the camera. Resolves false when the
+ *  camera was reopened, true otherwise (also when nothing was held). */
+async function endHold() {
+  const outcome = held;
+  if (!outcome) return true;
+  held = null;
+  if (!(await outcome.release())) {
+    // Exposure or white balance may still be manual.
+    await show(await camera.start());
+    return false;
+  }
+  afterLightChange();
+  return true;
+}
+
+/** Start or restart the camera, releasing a held comparison first. */
+async function restartCamera() {
+  if (await endHold()) await show(await camera.start());
+}
+
+/** Switch to the next camera, releasing a held comparison first. */
+async function switchCameraNow() {
+  await endHold();
+  await show(await camera.switchCamera());
+}
+
+const start = () => run(restartCamera);
 
 /** Flip the flashlight and measure again once the camera has adjusted. */
 async function switchTorch() {
+  // A failed unlock has reopened the camera, with the flashlight off.
+  if (!(await endHold())) return;
   await camera.toggleTorch();
   // The light changed: frames from before do not describe the scene now.
   resetMeasurement();
@@ -325,10 +405,87 @@ async function switchTorch() {
   settling = CONFIG.flashlight.settleFrames;
 }
 
-/** The offer: switch the flashlight on (it stays on until the Flashlight button). */
+/** For runComparison: skip `settleFrames` frames, then resolve with the reading of
+ *  a full window (no calibration is set while comparing), or null on abort. The
+ *  frame loop keeps feeding the pipeline; this only resets and polls it. */
+function measureWindow({ settleFrames, signal }) {
+  pipeline.reset();
+  settling = settleFrames;
+  return new Promise((resolve) => {
+    const check = () => {
+      if (signal?.aborted) {
+        resolve(null);
+        return;
+      }
+      const result = pipeline.reading();
+      if (result?.stats?.frames >= CONFIG.frames.window) resolve(result);
+      else setTimeout(check, CONFIG.sampleIntervalMs);
+    };
+    check();
+  });
+}
+
+/** Flashlight off/on comparison; hold a success, else fall back to the plain flashlight. */
+async function compareWithFlashlight() {
+  // The comparison reads uncalibrated colours.
+  dropCalibration();
+  const controller = new AbortController();
+  comparing = controller;
+  resetMeasurement(); // waiting name, "hold still" hint, no offers
+  let outcome;
+  try {
+    outcome = await runComparison({ camera, measure: measureWindow, signal: controller.signal });
+  } finally {
+    comparing = null;
+    controller.abort(); // stops a reading still polling after a timeout
+  }
+  if (outcome.outcome === 'success') {
+    held = outcome;
+    hintHold.reset();
+    showHint(null);
+    update();
+    return;
+  }
+  if (outcome.unlockFailed) {
+    // Exposure or white balance may still be manual: reopen the camera.
+    await show(await camera.start());
+    return;
+  }
+  // After a fallback the comparison may have left the flashlight on already.
+  if (outcome.outcome === 'fallback' && !camera.torchOn) {
+    await switchTorch();
+    return;
+  }
+  afterLightChange();
+}
+
+/** The offer: switch the flashlight on (it stays on until the Flashlight button),
+ *  through the off/on comparison where the camera can be locked. */
 function useFlashlight() {
   return run(async () => {
-    if (!camera.torchOn) await switchTorch();
+    if (camera.torchOn) return;
+    if (lockSupported(videoTrackOf(camera.stream))) await compareWithFlashlight();
+    else await switchTorch();
+  });
+}
+
+/** Leaving the page: stop a running comparison, release a held one. */
+function leavePage() {
+  comparing?.abort();
+  if (held) run(endHold);
+}
+
+/** Back on the page, once an aborted comparison or a release has finished. */
+async function backOnPage() {
+  await idle.catch(() => {});
+  if (camera.stream && !isStreamLive(camera.stream)) {
+    await start(); // show() resets
+    return;
+  }
+  await run(async () => {
+    await endHold();
+    // Back on the page: the scene and light may have changed meanwhile.
+    resetMeasurement();
   });
 }
 
@@ -338,16 +495,12 @@ calibrate.addEventListener('click', startCalibration);
 useReference.addEventListener('click', useCalibration);
 cancelCalibration.addEventListener('click', cancelCalibrating);
 clearCalibration.addEventListener('click', dropCalibration);
-flip.addEventListener('click', () => run(async () => show(await camera.switchCamera())));
+flip.addEventListener('click', () => run(switchCameraNow));
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
-  if (camera.stream && !isStreamLive(camera.stream)) {
-    start(); // show() resets
-  } else {
-    // Back on the page: the scene and light may have changed meanwhile.
-    resetMeasurement();
-  }
+  if (document.visibilityState === 'visible') backOnPage();
+  else leavePage();
 });
+window.addEventListener('pagehide', leavePage);
 
 start();

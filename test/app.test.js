@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { createHintHold } from '../site/js/confidence.js';
 import { calibrationFrom } from '../site/js/calibration.js';
 import { CONFIG } from '../site/js/config.js';
+import { nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from '../site/js/naming.js';
+import { sameThingAs } from '../site/js/comparison.js';
 
 const app = readFileSync(new URL('../site/js/app.js', import.meta.url), 'utf8');
 
@@ -42,19 +44,30 @@ const declaration = (name) => {
   return `${isAsync ? 'async ' : ''}function ${name}(${params}) ${body(name)}`;
 };
 
-const FUNCTIONS = ['fill', 'showHint', 'showOffer', 'update', 'resetMeasurement', 'collectFrame',
-  'updateControls', 'run', 'switchTorch', 'useFlashlight', 'show',
+const FUNCTIONS = ['fill', 'showName', 'changeLevel', 'showHint', 'showOffer', 'heldReading', 'update',
+  'resetMeasurement', 'collectFrame', 'updateControls', 'run', 'afterLightChange', 'endHold',
+  'restartCamera', 'switchCameraNow', 'switchTorch', 'measureWindow', 'compareWithFlashlight',
+  'useFlashlight', 'leavePage', 'show',
   'startCalibration', 'useCalibration', 'cancelCalibrating', 'dropCalibration'];
 
 // Runs those functions from app.js's source against fakes. `reasons` lists what
-// the judgement returns on successive updates.
-function display(result, { reasons = [null], hold = 2, torchAvailable = true } = {}) {
+// the judgement returns on successive updates. `lockable` gives the camera a track
+// that lockSupported accepts; `comparison(args)` stands in for runComparison.
+function display(result, {
+  reasons = [null], hold = 2, torchAvailable = true, lockable = false, comparison = null,
+} = {}) {
   const source = FUNCTIONS.map(declaration).join('\n');
   const noOffer = app.match(/const NO_FLASHLIGHT_OFFER = [^;]+;/);
   assert.ok(noOffer, 'NO_FLASHLIGHT_OFFER exists');
+  const waiting = app.match(/const WAITING = [^;]+;/);
+  assert.ok(waiting, 'WAITING exists');
   const element = () => ({ style: { backgroundColor: '' }, textContent: '', hidden: true, disabled: false, setAttribute() {} });
-  const [box, corrected, hint, offer, torch, flip,
-    calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration] = Array.from({ length: 11 }, element);
+  const [box, corrected, hint, offer, torch, flip, reading, fewer, more,
+    calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration] = Array.from({ length: 14 }, element);
+  /** Camera and comparison events, in order. */
+  const events = [];
+  const comparisons = [];
+  const judged = [];
   const fed = [];
   const pipeline = {
     calibration: null,
@@ -73,21 +86,44 @@ function display(result, { reasons = [null], hold = 2, torchAvailable = true } =
     torchOn: false,
     canSwitch: false,
     toggles: 0,
+    stream: lockable ? { track: { lockable: true } } : {},
     async toggleTorch() {
       this.toggles += 1;
+      events.push('toggle');
       if (this.torchAvailable) this.torchOn = !this.torchOn;
       return this.torchOn;
+    },
+    async start() {
+      events.push('start');
+      this.torchOn = false;
+      return { state: 'live', stream: this.stream };
+    },
+    async switchCamera() {
+      events.push('switch');
+      this.torchOn = false;
+      return { state: 'live', stream: this.stream };
     },
   };
   const video = { readyState: 4, videoWidth: 640, videoHeight: 480, srcObject: null, play: async () => {} };
   const context = { imageSmoothingEnabled: true, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(16) }) };
   const hintHold = createHintHold(hold);
   let call = 0;
-  const judgeReading = () => reasons[Math.min(call++, reasons.length - 1)];
+  const judgeReading = (r) => {
+    judged.push(r);
+    return reasons[Math.min(call++, reasons.length - 1)];
+  };
+  const runComparison = async (args) => {
+    comparisons.push(args);
+    events.push('compare');
+    return comparison(args);
+  };
   const fakes = {
-    box, corrected, hint, offer, torch, flip, pipeline, camera, video, hintHold, judgeReading, CONFIG,
+    box, corrected, hint, offer, torch, flip, reading, fewer, more,
+    pipeline, camera, video, hintHold, judgeReading, CONFIG,
     calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration, calibrationFrom,
-    showName: () => {},
+    nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL, runComparison,
+    lockSupported: (track) => Boolean(track?.lockable),
+    videoTrackOf: (stream) => stream?.track ?? null,
     showMessage: () => {},
     startFrameLoop: () => {},
     sampleRegion: () => ({ x: 0, y: 0, size: 2 }),
@@ -100,11 +136,14 @@ function display(result, { reasons = [null], hold = 2, torchAvailable = true } =
     // timer is non-null so show() starts no real interval.
     `let lastReading = null, busy = false, hintReason = null, settling = 0, timer = 1, loopToken = 0;
 let heldReason = null, calibrating = false, calibrationText = '', calibrated = false;
+let comparing = null, held = null, idle = Promise.resolve(), level = CONFIG.shadeLevel;
 ${noOffer[0]}
+${waiting[0]}
 ${source}
-return { ${FUNCTIONS.join(', ')} };`);
+const state = () => ({ comparing, held, settling, idle, level, lastReading });
+return { state, ${FUNCTIONS.join(', ')} };`);
   return {
-    box, corrected, hint, offer, camera, video, fed, pipeline,
+    box, corrected, hint, offer, torch, flip, reading, camera, video, fed, pipeline, events, comparisons, judged,
     calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration,
     ...make(...Object.values(fakes)),
   };
@@ -489,5 +528,242 @@ test('the pipeline is reset on camera start or switch, torch toggle and return t
   assert.match(body('resetMeasurement'), /pipeline\.reset\(\)/);
   assert.match(body('show'), /resetMeasurement\(\)/); // start, restart and switch all go through show
   assert.match(app, /toggleTorch\(\);\s*\n(?:\s*\/\/.*\n)*\s*resetMeasurement\(\)/);
-  assert.match(app, /visibilitychange[\s\S]*resetMeasurement\(\)/);
+  assert.match(app, /visibilitychange[\s\S]*backOnPage\(\)/);
+  assert.match(body('backOnPage'), /resetMeasurement\(\)/);
+});
+
+// ---- flashlight off/on comparison ---------------------------------------------------
+
+// A live reading under the locked camera with the flashlight on (bluish grey), and
+// the comparison's colour for the same box (green, as if the room light were odd).
+const LIVE = {
+  observed: { r: 120, g: 130, b: 140 }, colour: { r: 125, g: 130, b: 135 },
+  noise: [0.001, 0.001, 0.001], stats: { ...STATS, illuminantReliability: 0 },
+};
+const ELSEWHERE = { ...LIVE, observed: { r: 200, g: 60, b: 40 }, colour: { r: 200, g: 60, b: 40 } };
+const COMPARED = { ok: true, colour: { r: 40, g: 150, b: 60 }, noise: [0.002, 0.002, 0.002] };
+const ABORTED = {
+  outcome: 'aborted', reason: 'aborted', step: 'off', unlockFailed: false,
+  result: null, reference: null, sameThing: null, release: null,
+};
+const fallback = (extra = {}) => ({ ...ABORTED, outcome: 'fallback', reason: 'weak', step: 'compute', ...extra });
+
+/** A display on a lockable camera whose comparison succeeds. `live` is what the
+ *  pipeline reads (a value or a function); the release resolves `unlocks`. */
+function compared({ live = LIVE, unlocks = true, reasons = ['dark'] } = {}) {
+  let d;
+  const releases = [];
+  const outcome = {
+    outcome: 'success', reason: null, step: null, unlockFailed: false,
+    result: COMPARED,
+    reference: { ...LIVE.observed },
+    sameThing: (r) => sameThingAs(LIVE.observed, r),
+    release: () => {
+      releases.push(1);
+      d.events.push('release');
+      return Promise.resolve(unlocks);
+    },
+  };
+  d = display(live, {
+    reasons, hold: 1, lockable: true,
+    comparison: () => {
+      // The comparison leaves the flashlight on and the camera locked.
+      d.camera.torchOn = true;
+      return outcome;
+    },
+  });
+  d.releases = releases;
+  return d;
+}
+
+const nameOf = (colour, level = CONFIG.shadeLevel, noise = COMPARED.noise) => `It's ${nameColour(colour, level, { noise })}`;
+
+test('the page runs the comparison from comparison.js, only where the camera can be locked', () => {
+  assert.match(app, /import\s*\{\s*runComparison\s*\}\s*from\s*'\.\/comparison\.js'/);
+  assert.match(body('useFlashlight'), /lockSupported\(videoTrackOf\(camera\.stream\)\)/);
+  assert.match(body('compareWithFlashlight'), /runComparison\(\{ camera, measure: measureWindow, signal: controller\.signal \}\)/);
+  assert.match(app, /window\.addEventListener\('pagehide', leavePage\)/);
+  assert.match(app, /visibilitychange[\s\S]*else leavePage\(\)/);
+  assert.match(app, /flip\.addEventListener\('click', \(\) => run\(switchCameraNow\)\)/);
+  assert.match(app, /const start = \(\) => run\(restartCamera\)/);
+  assert.ok(CONFIG.flashlight.measuringText);
+});
+
+test('a phone that cannot lock the camera: the offer only switches the flashlight on, as before', async () => {
+  const d = display(COLOUR, { reasons: ['dark'], hold: 1, lockable: false, comparison: () => assert.fail('no comparison') });
+  d.update();
+  await d.useFlashlight();
+  assert.equal(d.comparisons.length, 0);
+  assert.deepEqual(d.events, ['toggle']);
+  assert.equal(d.camera.torchOn, true);
+  assert.equal(d.state().held, null);
+  assert.equal(d.state().settling, CONFIG.flashlight.settleFrames);
+});
+
+test('while comparing: hold-still hint, no offers, waiting name, nothing written; leaving the page aborts', async () => {
+  const d = display(LIVE, {
+    reasons: ['dark'], hold: 1, lockable: true,
+    comparison: ({ signal }) => new Promise((resolve) => {
+      signal.addEventListener('abort', () => resolve(ABORTED), { once: true });
+    }),
+  });
+  d.update();
+  assert.deepEqual(visible(d), ['offer', 'calibrate']);
+  const running = d.useFlashlight();
+  assert.equal(d.comparisons.length, 1);
+  assert.equal(d.hint.textContent, CONFIG.flashlight.measuringText);
+  assert.equal(d.hint.hidden, false);
+  assert.deepEqual(visible(d), []);
+  assert.equal(d.reading.textContent, "It's …");
+  assert.equal(d.torch.disabled, true, 'Flashlight disabled while it runs');
+  d.update();
+  assert.equal(d.box.style.backgroundColor, '', 'the display timer writes nothing');
+  assert.equal(d.reading.textContent, "It's …");
+  assert.equal(d.hint.textContent, CONFIG.flashlight.measuringText);
+
+  d.leavePage();
+  assert.equal(d.comparisons[0].signal.aborted, true);
+  await running;
+  assert.equal(d.state().comparing, null);
+  assert.equal(d.state().held, null);
+  assert.deepEqual(d.events, ['compare'], 'no plain flashlight after an abort');
+  assert.notEqual(d.hint.textContent, CONFIG.flashlight.measuringText);
+  assert.equal(d.torch.disabled, false);
+});
+
+test('the comparison measures a full window after the settle frames, and stops on abort', async () => {
+  let frames = 0;
+  const d = display(() => ({ ...LIVE, stats: { ...STATS, frames } }));
+  const resets = d.pipeline.resets;
+  const done = d.measureWindow({ settleFrames: 7, signal: new AbortController().signal });
+  assert.equal(d.state().settling, 7);
+  assert.equal(d.pipeline.resets, resets + 1, 'earlier frames dropped');
+  frames = CONFIG.frames.window;
+  assert.equal((await done).stats.frames, CONFIG.frames.window);
+
+  frames = 0;
+  const controller = new AbortController();
+  const stopped = d.measureWindow({ settleFrames: 1, signal: controller.signal });
+  controller.abort();
+  assert.equal(await stopped, null);
+});
+
+test('success: upper half live, lower half and name from the comparison, judged as calibrated', async () => {
+  const d = compared();
+  d.update();
+  await d.useFlashlight();
+  assert.ok(d.state().held, 'held');
+  assert.equal(d.box.style.backgroundColor, 'rgb(120 130 140)', 'upper half: the live camera colour');
+  assert.equal(d.corrected.style.backgroundColor, 'rgb(40 150 60)', 'lower half: the comparison colour');
+  assert.equal(d.reading.textContent, nameOf(COMPARED.colour));
+  const last = d.judged.at(-1);
+  assert.deepEqual(last.colour, COMPARED.colour);
+  assert.deepEqual(last.noise, COMPARED.noise);
+  assert.equal(last.stats.calibrated, true, 'no light-estimate check');
+  assert.equal(d.camera.torchOn, true);
+  // Unsure about the comparison colour: the hint shows, but no offers (the torch is on, and
+  // the comparison replaces the light correction).
+  d.update();
+  assert.equal(d.hint.textContent, CONFIG.hint.texts.dark);
+  assert.deepEqual(visible(d), []);
+  // The shade buttons rename the comparison colour.
+  d.changeLevel(1);
+  assert.equal(d.reading.textContent, nameOf(COMPARED.colour, stepLevel(CONFIG.shadeLevel, 1)));
+  assert.equal(d.releases.length, 0, 'still the same thing: kept');
+});
+
+test('when the same-thing check says the box changed, it releases and measures live with the flashlight on', async () => {
+  let current = LIVE;
+  const d = compared({ live: () => current });
+  d.update();
+  await d.useFlashlight();
+  assert.ok(sameThingAs(LIVE.observed, LIVE) && !sameThingAs(LIVE.observed, ELSEWHERE));
+  current = ELSEWHERE;
+  d.update();
+  await d.state().idle;
+  assert.equal(d.releases.length, 1);
+  assert.equal(d.state().held, null);
+  assert.equal(d.camera.torchOn, true, 'the flashlight stays on');
+  assert.deepEqual(d.events, ['compare', 'release']);
+  assert.equal(d.state().settling, CONFIG.flashlight.settleFrames);
+  assert.equal(d.box.style.backgroundColor, '', 'measuring afresh');
+  d.update();
+  assert.equal(d.corrected.style.backgroundColor, 'rgb(200 60 40)', 'the plain live colour again');
+  assert.equal(d.reading.textContent, nameOf(ELSEWHERE.colour, CONFIG.shadeLevel, ELSEWHERE.noise));
+});
+
+test('a failed unlock after the box changed reopens the camera', async () => {
+  let current = LIVE;
+  const d = compared({ live: () => current, unlocks: false });
+  await d.useFlashlight();
+  current = ELSEWHERE;
+  d.update();
+  await d.state().idle;
+  assert.deepEqual(d.events, ['compare', 'release', 'start']);
+  assert.equal(d.state().held, null);
+});
+
+test('Flashlight, camera switch, restart and leaving the page release a held result first', async () => {
+  const cases = [
+    ['Flashlight', (d) => d.run(d.switchTorch), ['release', 'toggle']],
+    ['camera switch', (d) => d.run(d.switchCameraNow), ['release', 'switch']],
+    ['restart', (d) => d.run(d.restartCamera), ['release', 'start']],
+    ['leaving the page', (d) => { d.leavePage(); return d.state().idle; }, ['release']],
+  ];
+  for (const [how, act, after] of cases) {
+    const d = compared();
+    await d.useFlashlight();
+    assert.ok(d.state().held, how);
+    await act(d);
+    assert.deepEqual(d.events, ['compare', ...after], how);
+    assert.equal(d.state().held, null, how);
+  }
+  // Flashlight: the flashlight goes off after the release.
+  const d = compared();
+  await d.useFlashlight();
+  await d.run(d.switchTorch);
+  assert.equal(d.camera.torchOn, false);
+});
+
+test('a failed unlock on Flashlight, switch or restart reopens the camera', async () => {
+  const cases = [
+    ['Flashlight', (d) => d.run(d.switchTorch), ['release', 'start']],
+    ['camera switch', (d) => d.run(d.switchCameraNow), ['release', 'start', 'switch']],
+    ['restart', (d) => d.run(d.restartCamera), ['release', 'start']],
+  ];
+  for (const [how, act, after] of cases) {
+    const d = compared({ unlocks: false });
+    await d.useFlashlight();
+    await act(d);
+    assert.deepEqual(d.events, ['compare', ...after], how);
+  }
+});
+
+test('a failed comparison falls back to the plain flashlight', async () => {
+  // Flashlight still off: switched on once.
+  const off = display(LIVE, { reasons: ['dark'], hold: 1, lockable: true, comparison: () => fallback() });
+  await off.useFlashlight();
+  assert.deepEqual(off.events, ['compare', 'toggle']);
+  assert.equal(off.camera.torchOn, true);
+  assert.equal(off.state().held, null);
+
+  // The comparison left it on: not toggled off again, the measurement settles afresh.
+  let on;
+  on = display(LIVE, {
+    reasons: ['dark'], hold: 1, lockable: true,
+    comparison: () => {
+      on.camera.torchOn = true;
+      return fallback({ step: 'torch off again', reason: 'lock lost' });
+    },
+  });
+  await on.useFlashlight();
+  assert.deepEqual(on.events, ['compare']);
+  assert.equal(on.camera.torchOn, true);
+  assert.equal(on.state().settling, CONFIG.flashlight.settleFrames);
+  assert.equal(on.box.style.backgroundColor, '');
+
+  // The camera could not be confirmed unlocked: reopened.
+  const stuck = display(LIVE, { reasons: ['dark'], hold: 1, lockable: true, comparison: () => fallback({ unlockFailed: true }) });
+  await stuck.useFlashlight();
+  assert.deepEqual(stuck.events, ['compare', 'start']);
 });
