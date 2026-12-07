@@ -336,7 +336,7 @@ Report: The app can now estimate the colour of the room's light from the whole c
 Files: site/js/illuminant.js (implemented), site/js/config.js (illuminant block only: dominanceLow 0.5→0.35, dominanceHigh 0.8→0.55 so 60% coverage gives reliability 0; added chromaBin 0.02, usedLow 0.2, usedHigh 0.5), test/illuminant.test.js (new). The estimate point-samples about sampleSize² pixels of the RGBA frame by index stride, linearises through color.js byteToLinear, rejects pixels with any channel >= clipLimit or max channel < darkLimit, and runs a Minkowski p-norm. The illuminant is scaled to luminance 1, and gains are Y(e)/e_c so neutral luminance is kept. Dominance is the largest share of all sampled pixels in a 3x3 window of rg-chromaticity bins, or the clipped share, or the near-black share, whichever is largest. Reliability is a linear ramp on dominance (low to high) times a ramp on the usable share (usedLow to usedHigh). correctionGains computes full^reliability and then clamps to [minGain, maxGain]. estimateIlluminant also returns a `dominance` field, which is additive and doesn't change the stub signature. illuminant.js imports CONFIG for defaults; options override them. Verification: none run by me because I had no shell. Thresholds were checked by hand (for example, the gentle-cast grey patch has an OKLab chroma of about 0.012). The relevant check is `node --test` (test/illuminant.test.js); existing tests don't read the illuminant config.
 
 ### T-018 Average the centre box robustly over many frames
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.1
