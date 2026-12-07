@@ -31,10 +31,10 @@ test('the header shows the owner\'s logo by a relative URL, with alt text', () =
   assert.doesNotMatch(css, /logo-placeholder|sparkle/i);
 });
 
-test('the logo is at least 4rem tall and keeps its proportions', () => {
+test('the logo is 5rem tall and keeps its proportions', () => {
   const rule = css.match(/\n\.logo\s*\{([^}]*)\}/)?.[1] ?? '';
   const height = rule.match(/(?:^|;|\s)height:\s*(\d+(?:\.\d+)?)rem/)?.[1];
-  assert.ok(Number(height) >= 4, `logo height ${height}rem`);
+  assert.equal(Number(height), 5, `logo height ${height}rem`);
   assert.match(rule, /width:\s*auto/);
   assert.doesNotMatch(rule, /aspect-ratio|object-fit:\s*fill/);
 });

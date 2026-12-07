@@ -94,6 +94,21 @@ test('the divider is horizontal at mid-height, solid black and white', () => {
   ]);
 });
 
+test('the header is stacked above the frame, pulled down over it, and takes no pointer events', () => {
+  const header = declarations(/\.site-header(?![\w-])/);
+  const get = (name) => header.filter(([p]) => p === name).map(([, v]) => v);
+  assert.deepEqual(get('position'), ['relative']);
+  assert.deepEqual(get('z-index'), ['1']);
+  assert.deepEqual(get('pointer-events'), ['none']);
+  assert.deepEqual(get('margin-bottom'), ['var(--logo-pull)']);
+  const pull = get('--logo-pull')[0] ?? '';
+  const rem = Number(pull.match(/^-(\d+(?:\.\d+)?)rem$/)?.[1]);
+  assert.ok(rem >= 1.5 && rem <= 1.9, `logo pull ${pull}`);
+  // Nothing else is positioned above the view or given a z-index.
+  assertNone(VIEW, /^z-index$/, 'view, video or box');
+  assertNone(/\.frame(?![\w-])/, /^(z-index|position)$/, 'frame');
+});
+
 test('the hint sits in the page flow and cannot tint or cover the camera view', () => {
   const HINT = /[.#]hint(?![\w-])/;
   assert.ok(rulesFor(HINT).length > 0, '.hint rule exists');
