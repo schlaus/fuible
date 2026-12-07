@@ -377,7 +377,7 @@ Limits:
 - When less than 30% of a box is clipped, the clipped pixels are dropped as glare, so a partly blown-out white object reads a little darker than it really is.
 
 ### T-019 Name colours with neutral, dark-colour and noise rules
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.2
