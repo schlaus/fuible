@@ -106,12 +106,14 @@ Notes: Proposed by the agent working on T-033 (run 79).
 Why not now: needs a real phone, and choosing between the approaches is a design decision
 
 ### T-035 Run the flashlight off/on comparison sequence, with safe interruption
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.4
+- branch: task/T-035-run-the-flashlight-off-on-comparison-seq
 - model: default
+- last-run: 2026-12-07 12:41 · running on contti · run 87
 
 Goal: A tested piece, site/js/comparison.js, that runs the flashlight off, on, off measurement with the camera locked. It reports one of: success (with the result, a same-thing check and a release), fall back (use the plain flashlight) or aborted, and says if unlocking failed. It always leaves the flashlight state truthful, and unlocked except while a success is held. Nothing changes on the page yet.
 Done when: New tests in test/comparison.test.js, with fake camera tracks and readings, pass in the driver's checks and cover: success; lock unsupported or failed; a torch step failing or the lock being lost; an unusable differentialColour result; frames never arriving (time limit); abort during each measuring step; abort while the lock call and a torch call are still pending, with no relock or torch-on afterwards; unlockCamera resolving false; release unlocking once, and a second release doing nothing. Each non-success test asserts the fake track's final lock and torch state. test/camera.test.js and test/agents.test.js pass.
