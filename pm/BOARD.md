@@ -424,7 +424,7 @@ Report: The header logo is now 5rem tall (about a quarter larger) and its lower 
 I edited site/styles.css, test/page.test.js, test/style.test.js, test/recipe.test.js and pm/recipes/phone-check.py. I had no shell, so I ran neither `node --test` nor phone-check.py and took no screenshots. The 0.75rem overlap comes from the -1.7rem pull, which I worked out from the body gap, frame border and frame padding. The driver's `node --test` run is the first real check. phone-check.py should be run once with Playwright to confirm the overlap lands inside the 0 to 1.5rem window at 360x640, 360x740 and 390x844. I didn't open the logo SVG, and no scratch files were created.
 
 ### T-047 Restyle buttons, panels and background as glossy puffy shapes like the logo
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -432,7 +432,7 @@ I edited site/styles.css, test/page.test.js, test/style.test.js, test/recipe.tes
 - blocked-by: T-046
 - branch: task/T-047-restyle-buttons-panels-and-background-as
 - model: default
-- last-run: 2026-12-07 23:08 · running on heze · run 133
+- last-run: 2026-12-07 23:10 · awaiting-review · run 133
 
 Goal: Buttons, the About popover, the camera surround, the footer links and the page background look like the owner's logo: soft swollen glossy shapes with thick navy outlines on a light plain page, while the camera view and centre box stay untinted.
 Done when: The driver's node --test run passes, with test/style.test.js showing: the body has no background image or dot pattern; the page's buttons (controls, shades, offers, About close) have fully rounded pill corners, a thick navy border with a thin offset rim and a gloss gradient over a solid background colour; disabled and pressed states stay visibly different from enabled ones; the existing tests for the untouched view and box, label contrast of at least 4.5:1 (checked against both ends of each gradient), no external files and the closed popover still pass.
@@ -440,6 +440,10 @@ Notes: Owner (Q-7): the T-043 restyle, mostly colours, is not the style wanted; 
 Edit site/styles.css and test/style.test.js (and test/page.test.js only if it asserts the old look).
 Look: navy outlines about #0B2F7A, at least 3px, with a thinner offset rim (box-shadow rings add no size); glossy royal blue #1E5FD9 to #0A3FB0 and cream #F5DDB8; a white highlight streak top-left and a soft inner shadow along the lower edge, never behind label text; no grain or patterns. Page background: a very pale plain cream-white. Body text and RGB values: a rounded readable system stack (ui-rounded, 'Arial Rounded MT Bold' for labels, system-ui fallback). A slight tilt on buttons may stay. The About popover is a puffy rounded panel with the same outline. The camera surround gets the navy outline and rim but a calm neutral fill.
 Limits: nothing tints, filters, overlays or clips .view, video, .box or .corrected. Keep the logo and header rules from T-046. Keep the page's height budget: do not make buttons, gaps or footer taller (it must still fit 360x640; the .frame height term depends on it). Do not change the result line's lettering; a following task does that. Do not open site/svg/fuible-logo.svg. No scratch files. Merges go live.
+
+Report: Buttons, About popover, camera surround, footer links and page background now look like the logo: glossy pill shapes with thick navy outlines on a plain cream-white page. The camera view and centre box are untouched. I couldn't run the tests in this session.
+
+Edited site/styles.css and test/style.test.js. I added tests for the plain body, pill buttons with a thick navy border, rim and gloss over a solid colour, contrast at both gradient ends, and pressed and disabled states that look different. Please run `node --test`: Bash was disabled here, so I only checked the existing tests by reading them against the new CSS. No rendered picture was made, so gloss at small sizes and the highlight streak against label text are still unchecked.
 
 ### T-048 Draw "It's X" in chunky rounded lettering like the logo
 - status: queued
