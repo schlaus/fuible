@@ -31,6 +31,17 @@
       "effect": "repo-branch",
       "branch": "shots/logo",
       "outputs": ["shots/logo.png"]
+    },
+    {
+      "name": "page-shots",
+      "description": "Runs the phone check and puts its pictures of the page on a picture branch",
+      "machine": "contti",
+      "shell": "bash",
+      "script": "pm/recipes/page-shots.sh",
+      "timeout": "10m",
+      "effect": "repo-branch",
+      "branch": "shots/page",
+      "outputs": ["shots/*.png"]
     }
   ]
 }
