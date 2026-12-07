@@ -226,7 +226,7 @@ Report: Added the two small buttons under the camera view: one turns the flashli
 **Still unknown:** how flashlight and switching behave on real phones (camera order, flashlight on iPhones) can only be checked on the live page.
 
 ### T-014 Give the page its neo-retro 1950s look
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -234,7 +234,7 @@ Report: Added the two small buttons under the camera view: one turns the flashli
 - branch: task/T-014-give-the-page-its-neo-retro-1950s-look
 - model: default
 - consult-question: Can any of the new styling change how the camera image or the sampled colour looks, or hide a control or the reading on a small phone screen?
-- last-run: 2026-12-07 10:44 · running on contti · run 24
+- last-run: 2026-12-07 10:46 · awaiting-review · run 24
 
 Goal: The whole page looks neo-retro 1950s with a quirky twist, and still reads clearly and works the same on a phone.
 Done when: The driver's checks pass test/page.test.js, test/controls.test.js, test/shades.test.js and a new test/style.test.js. The new test confirms: no filter, backdrop-filter, blend mode, opacity, mask or clip-path in any rule for body, main, the view, the video or the centre box; no ::before or ::after on the view, video or box; no border, padding or transform on the view; and no external fonts or files loaded.
@@ -242,4 +242,23 @@ Notes: Files: site/styles.css, site/index.html, test/style.test.js
 Follow the project style guide; the owner's words are 'neo-retro 50's with a quirky twist' (Q-1). Use CSS and inline SVG only, with system font stacks: no downloaded fonts or images. Keep the wording on the page, and add no slogans, mascot or logo design: the logo stays a plain placeholder with the word Fuible, framed to suit the style.
 The colour must stay honest. Do not tint, filter, distort or cover the camera view or the centre box (no scanlines, vignette or inset shadow). Do not set a background on the centre box (app.js fills it), keep it square-cornered, and keep its outline black and white. Put any frame around the view on a new wrapper element, so the view stays an untilted square and the box still matches the sampled area. Keep the quirk on the header, buttons and background, with calm, low-saturation surroundings next to the view.
 Keep every element id, clearly visible disabled and pressed states, touch targets at least 2.75rem, and a readable camera message. The view, reading and all four buttons should fit portrait screens of 360x740 and 360x640 without scrolling, including with the longest shade name: use dvh with a vh fallback, shrink the view on short screens, and do not hide overflow to achieve it. test/page.test.js requires the .box rule to take its width from --box-fraction, with no value or fallback for that variable in styles.css.
+
+Report: The page now has a 1950s look, with a tilted sign for the Fuible placeholder, a confetti background, askew buttons and a plain TV-style frame around the camera. The camera colour is left untouched. It has not been seen in a browser yet, so there are no pictures.
+
+|
+  Files: site/styles.css, site/index.html (new .frame wrapper around #view, two decorative inline SVG sparkles in the header, ids and wording unchanged), and a new test/style.test.js.
+  Verification: I ran nothing, as I only had file tools. The driver needs to run test/page.test.js, test/controls.test.js, test/shades.test.js and test/style.test.js.
+  The new test also checks a few extras. The wrapper, html and * rules have no filters or opacity. The box has no background or border and keeps its exact black and white outline. index.html has no inline styles and loads only styles.css and js/app.js.
+  Fit, estimated by arithmetic only: at 360x640 and 360x740 the view is about 314px square and the content about 560px tall. It shrinks with dvh (vh fallback) on shorter screens. Below a minimum view of about 186px, as in landscape, the page scrolls. "It's Forest green" should fit on one line.
+  Still to check in a real browser: the fit, the button wrapping, and how the fonts look. Fonts are system stacks, so Android and iPhone will differ.
+  Style guide: I found none in the checkout (the board's Guidelines section is empty), so I followed the task notes and the owner's words from Q-1. The colours and shapes are a first take and easy to change in styles.css.
+
+### T-015 Screenshot the page with a fake camera
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: pictures at 360x640 and 360x740 showing the look, and proof that the assembled page runs
+Notes: Proposed by the agent working on T-014 (run 24).
+Why not now: needs a browser recipe or check that this task's files and tools do not include
 
