@@ -293,7 +293,7 @@ Report: The page now shows a line such as "RGB 12, 34, 56" directly under the co
   Existing limit, left unchanged: on screens shorter than about 39rem, the 13rem frame minimum gives a view of about 11.6rem. None of the three target sizes is that short.
 
 ### T-041 Add a footer with About and a GitHub link
-- status: awaiting-review
+- status: queued
 - approved: yes
 - review: check
 - purpose: goal 3.1
@@ -306,6 +306,8 @@ Goal: A footer offers an About link that opens a popover describing the project,
 Done when: The page has a footer with an About control that opens a popover (native HTML popover, closable by a close button, tapping outside or Escape) and a link to https://github.com/schlaus/fuible. Tests allow exactly that one outside address and still refuse every other. pm/recipes/phone-check.py checks that both footer controls fit without scrolling at all three sizes, that the popover is not visible while closed, and that once opened it is within the screen, and saves a picture of it open; tests cover the footer markup.
 Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py, test/recipe.test.js. Popover text, from the owner's own description, keep it as written: 'Fuible, short for "F U, It's BLuE", is a simple web app aimed at resolving disagreements, arguments, marital crises and armed conflicts over what color something is.' Then one more line: 'Everything runs on your device. Camera pictures are not sent anywhere.' Add nothing else. The GitHub link is an ordinary link; the page still loads no outside files. The closed popover must stay hidden, so do not give it a display value outside its open state. The camera view may shrink to no less than 12rem to make room. Waits for the RGB task because both change the same layout, stylesheet and fit checks.
 Owner request: D-3
+Review fixes 2026-12-07 14:06:
+1. One test fails: test/page.test.js, 'the footer, after main, has the About control and the GitHub link' (about line 128). Its pattern /target=|onclick|download|javascript:/i also matches the required popovertarget="about" on the About button. Change only the test so that it refuses a standalone target attribute (for example /\starget=|onclick|download|javascript:/i) and still allows popovertarget. Keep the page markup and all other assertions as they are, then end normally.
 
 Report: The page now ends with a small footer holding an "About" link and a "GitHub" link. About opens a small box with the owner's description and the line about nothing leaving the device. A Close button, a tap outside or Escape shuts it. To make room on short phones I tightened the spacing a little and let the camera view shrink to its 12rem minimum. The tests and the phone check now cover the footer and the About box. I have not run anything yet.
 
