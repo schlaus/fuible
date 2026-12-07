@@ -377,7 +377,7 @@ Limits:
 - When less than 30% of a box is clipped, the clipped pixels are dropped as glare, so a partly blown-out white object reads a little darker than it really is.
 
 ### T-019 Name colours with neutral, dark-colour and noise rules
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.2
@@ -385,7 +385,7 @@ Limits:
 - branch: task/T-019-name-colours-with-neutral-dark-colour-an
 - model: default
 - consult-question: Which ordinary pale, dark or muted colours would the neutral threshold now call Grey or Black, or pull from Grey into a hue?
-- last-run: 2026-12-07 11:45 · running on contti · run 63
+- last-run: 2026-12-07 11:48 · awaiting-review · run 63
 
 Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark colours by relative channel differences, and never read sensor noise as colour.
 Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
@@ -396,29 +396,43 @@ Review fixes 2026-12-07 11:41:
 Review fixes 2026-12-07 11:44:
 1. Pale greens and pale purples that pass the neutral gate are pulled to the wrong hue, because the chromatic references have no pale green or pale purple. By hand calculation from main's palette (not run), sRGB (210,240,210) and (225,215,245) both come out as Blue at level 1. Fix it in site/js/palette.js, which this fix allows you to edit: add a few sourced pale references to the basic names (for example Material green 100 (200,230,201) for Green and Material deep purple 100 (209,196,233) for Purple). Check by calculation that each new reference passes the chromatic gate without noise and is the nearest one for the example colours. In test/classify.test.js, assert that (210,240,210) is Green at level 1 and (225,215,245) is Purple at level 1. At levels 2 and 3, assert a name from the same hue family (not Blue, Beige, White or Grey). Also assert that pale pink, light blue and a pale yellow such as (255,249,196) keep their own hue. Leave the neutral thresholds as they are: very faint tints such as (220,240,220) may stay White. test/naming.test.js and test/shades.test.js must pass unchanged. The driver's node --test run covers these.
 
-Report: The app now names colours in two steps. It first decides whether a colour is a grey (or black or white) or a real colour, using rules for greys, very dark colours and camera noise. It then picks the closest name among colours of that same kind. This round I fixed the clash with the latest main in the project guide, so the branch merges cleanly again, and checked that the new naming fits the measuring code that is now on the page.
+Report: Colour naming now first decides whether a colour is neutral (white, grey, black) or a real colour. The neutral cut-off depends on how light the colour is, very dark colours are judged by how much their channels differ, and small differences that could be sensor noise count as neutral. In this round I added a pale green, a pale purple and a pale yellow reference, so pale tints keep their own colour instead of turning Blue. I couldn't run the tests here; only hand calculations back the new cases.
 
 Whole task as it stands:
-- `site/js/naming.js`: exports `classifyColour(rgb, level, {noise})`, which returns `{name, runnerUp, margin, neutral}`. It works in OKLCH (using `site/js/color.js`) and decides neutral or chromatic first:
-  - Channel differences within a noise allowance count as neutral. The allowance is the absolute `noiseFloor` or `noiseSigmas` times the reported per-channel noise, whichever is larger, so the floor still applies when noise reads zero or is missing.
-  - The neutral chroma threshold depends on lightness.
-  - Below `darkLightness`, a colour is also chromatic when its relative linear channel spread reaches `darkRelative`. Dark colours are matched as if lit up toward that lightness.
-  - The nearest reference is then picked in OKLab only among references that pass the same gate without noise, so every reference keeps its own name.
-  - `nameColour(rgb, level, options)` is unchanged as the entry point. Noise can be given as an `[r,g,b]` array or as `{r,g,b}`.
-- `site/js/config.js`: the `CONFIG.classify` block (noiseFloor 0.006, noiseSigmas 3, neutralChroma points, darkLightness 0.4, darkRelative 0.6, darkKeep 0.25).
-- `test/classify.test.js`: covers slightly tinted greys, dark navy and dark green, near-black and mid grey within noise, pale pink and light blue at every level, every reference named as itself, and the runner-up and margin.
+- `site/js/naming.js`: `classifyColour(rgb, level, {noise})` returns `{name, runnerUp, margin, neutral}`. `nameColour` still returns just the name.
+- The neutral test runs in this order:
+  1. All linear channel differences ≤ `noiseFloor` + 3σ of the reported noise → neutral. The floor works even when noise is zero or missing.
+  2. OKLCH chroma above a threshold that depends on lightness → a colour.
+  3. Dark colours (L < 0.4) whose (max−min)/max ≥ 0.6 → a colour.
+  4. Otherwise neutral.
+- The nearest reference is chosen only among references that pass the same test without noise. Dark colours are brightened (same channel ratios) before matching.
+- Values are in `CONFIG.classify` in `site/js/config.js`. The `AGENTS.md` naming rule and layout row were updated earlier and are unchanged this round.
 
-This round:
-- Resolved the AGENTS.md conflict. I kept main's `app.js` row and main's `config.js` row, and added "measuring and `classify` thresholds" to the config row. The `naming.js` row and the naming rule are kept.
-- Replaced the illuminant.js row's "stub until T-017" with a description of what the module now does.
-- A repository-wide search found no leftover conflict markers.
-- `test/accuracy.test.js` does not exist, so there were no expected names to check.
-- Compatibility checked by reading:
-  - main's `app.js` calls `nameColour(lastReading.colour, level, { noise: lastReading.noise })`. The pipeline passes `colour` as `{r,g,b}` sRGB and `noise` as a linear `[r,g,b]` array, and both formats are supported.
-  - `test/illuminant.test.js` compares names before and after correction when one colour covers 60–100% of the view. In that case reliability is about 0, so the gains are about 1 and the names should not change.
-  - `test/agents.test.js` path and module checks should still pass: every `site/js` module is listed and every named path exists.
+This round, in `site/js/palette.js`, three level-1 references:
+- Material yellow 100 (255,249,196) for Yellow
+- Material green 100 (200,230,201) for Green
+- Material deep purple 100 (209,196,233) for Purple
 
-I had no shell this round, so I have not run any tests myself. The driver should look at `test/classify.test.js`, `test/naming.test.js`, `test/shades.test.js`, `test/illuminant.test.js`, `test/agents.test.js` and `test/app.test.js`.
+The neutral thresholds are unchanged.
+
+Hand checks against `color.js` maths (not run), as OKLab L and chroma C, with the chroma cut-off for that lightness in brackets:
+- All three new references count as colours without noise: green 100 is L 0.895, C 0.050 (cut-off 0.035); deep purple 100 is L 0.843, C 0.053 (0.033); yellow 100 is L 0.974, C 0.068 (0.037).
+- (210,240,210) counts as a colour (C 0.051 > 0.036). Its nearest reference is green 100 at distance 0.030; CSS lightblue is 0.089 away.
+- (225,215,245) counts as a colour (C 0.042 > 0.035). Its nearest reference is deep purple 100 at 0.055; lightblue is 0.072 and CSS pink 0.074. That margin of about 0.017 is the tightest one here; it was Blue before.
+- No level-2 or level-3 shade sits closer for either colour. Mint, Lavender and Lilac are all more than 0.1 away.
+- Earlier cases still hold:
+  - Pale pink (250,215,220) is nearer CSS pink (0.054) than deep purple 100 (0.085) or Peach (0.074).
+  - Lemonchiffon (255,250,205) is 0.011 from yellow 100, against 0.092 for green 100 and 0.052 for Peach.
+  - Without the yellow reference, (255,249,196) would have become Green (0.092 to green 100 against about 0.116 to Material yellow 500). That is why yellow 100 was added.
+- In `test/illuminant.test.js`, which checks that a near-neutral light correction leaves names unchanged, the extra 'mint' colour is now clearly Green (0.029 from green 100).
+- Each new reference has its own value, so the "every reference keeps its own name" checks still hold.
+
+New test in `test/classify.test.js`, "pale tints keep their own hue":
+- At level 1: (210,240,210) is Green, (225,215,245) is Purple, (255,249,196) and (255,250,205) are Yellow, pale pink is Pink, and lightblue and (180,215,235) are Blue.
+- At levels 2 and 3, each must get a name from the same hue family. The family lists exclude Blue, Beige, White and Grey for the pale green and pale purple.
+- Faint tints like (220,240,220) are not asserted and may stay White.
+
+`test/naming.test.js` and `test/shades.test.js` are unchanged. There is no `test/accuracy.test.js` in this checkout. Needed check: the driver's `node --test` run (classify, naming, shades, illuminant, agents).
 
 ### T-020 Combine the frame measurements and light correction into one reading
 - status: done
