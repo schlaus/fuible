@@ -675,7 +675,7 @@ Done when: test/app.test.js shows: Calibrate is offered when unsure, with or wit
 Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (provisional texts), pm/recipes/phone-check.py, test files above. Use calibrationFrom and pipeline.setCalibration from site/js/calibration.js and pipeline.js. Provisional plain wording: 'Calibrate', 'Put something white or grey in the box', 'Use this', 'Cancel', 'Calibrated', 'Clear'. Kept for the session only, nothing stored. Goes live on merge.
 
 ### T-033 Compare flashlight off and on (logic and camera locking)
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -683,9 +683,22 @@ Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.j
 - blocked-by: T-030
 - branch: task/T-033-compare-flashlight-off-and-on-logic-and
 - model: default
-- last-run: 2026-12-07 12:18 · running on contti · run 79
+- last-run: 2026-12-07 12:25 · awaiting-review · run 79
 
 Goal: Where the camera lets exposure and white balance be locked, Fuible can work out the colour from the difference between flashlight-off and flashlight-on measurements, which takes the room's light out, and it refuses the result whenever the lock cannot be trusted.
 Done when: New test/differential.test.js shows that synthetic off and on measurements under a tinted room light give the object's untinted colour, and that too little flashlight effect, clipping in the on measurement, unsteady input, and an off measurement that shifts when the camera is locked are each reported unusable. test/camera.test.js covers, with fake tracks: detecting lock support; locking and unlocking; a rejected lock; a lock that is accepted but not reflected in getSettings(); and exposure or white-balance settings that change across a torch toggle, each of the last three reported as failed. test/agents.test.js passes.
 Notes: Files: site/js/differential.js (new), site/js/camera.js, site/js/config.js (limits), AGENTS.md, test/differential.test.js, test/camera.test.js. Not wired into the page here. Subtract in linear light. The difference's brightness depends on distance, so take only its colour from it and keep the luminance of the flashlight-on measurement, so black, grey and white naming still works. Locking needs exposureMode and whiteBalanceMode 'manual' in getCapabilities; without both, report unsupported. Do not trust applyConstraints resolving: read getSettings() back after locking and again after the torch toggle. Many phones will not support this, and no real phone is available to try, so every doubt must end in 'unusable'. Always unlock afterwards.
+
+Report: Added the logic that works out an object's colour by comparing flashlight-off and flashlight-on measurements, and the camera locking it needs. Any doubt about the lock or the measurements makes the result unusable. It is not on the page yet, and the tests have not been run in this session.
+
+New site/js/differential.js: differentialColour({off, on, offAfter}) takes pipeline readings (reading.observed, uncorrected) taken with the camera locked: off, on, then off again. It subtracts the average of the two off readings from the on reading in linear light, divides by CONFIG.differential.flashTint, and scales the result to the on reading's luminance. It returns {ok, reason, linear, colour (sRGB), noise (for classifyColour), gains (on reading -> result, for pipeline.setCalibration; null if any channel is 0)}. Refusal reasons are checked in this order: no reading, clipped (on reading), mixed (rejectedFraction of any reading), unsteady (noise of any reading relative to the on reading's top channel), weak (difference below minDifference or below minFlashShare of the on reading's luminance), drift (the off readings before and after disagree, or a channel is darker with the flashlight on beyond noise). camera.js adds lockSupported, lockCamera, torchWhileLocked and unlockCamera. lockCamera pins exposureTime, iso, colorTemperature and exposureCompensation where they are reported and offered, reads getSettings back, and on failure ('rejected' or 'not applied') restores the modes. torchWhileLocked re-sends the lock constraints together with the torch and reads back both the torch and the locked values, within settingTolerance; it can return 'lock lost', 'torch not applied', 'rejected' or 'no torch'. unlockCamera restores the earlier automatic modes and does not touch the torch. config.js has a new `differential` block. AGENTS.md is updated. No shell was available, so I did not run the tests: the driver should look at test/differential.test.js, test/camera.test.js and test/agents.test.js, and at test/page.test.js because camera.js now imports config.js. Interpretation: "an off measurement that shifts when the camera is locked" is implemented as the off readings before and after the flashlight disagreeing while locked. flashTint [1,1,1] is a labelled stand-in: with white balance locked to the room's light, a real LED probably looks bluish. Replace it once it is measured on a real phone, or lock white balance at a colour temperature near the flashlight's when colorTemperature is offered.
+
+### T-034 Flashlight tint under a locked camera
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: measure or set how the flashlight's colour looks with white balance locked (for example, lock at a colour temperature near the flashlight's), so off/on results are not tinted by the flashlight itself
+Notes: Proposed by the agent working on T-033 (run 79).
+Why not now: needs a real phone, and choosing between the approaches is a design decision
 
