@@ -642,3 +642,15 @@ Goal: A pure piece turns a reading of a white or neutral grey object into per-ch
 Done when: New test/calibration.test.js, with frames fed through site/js/pipeline.js, shows that a grey reference under a warm and under a cool tint gives corrections that make that reference neutral and bring a tinted coloured patch close to its untinted colour; clipped, very dark, unsteady, mixed and strongly coloured references are each rejected with a reason; clearing the calibration restores the earlier behaviour; a calibrated reading is not judged unsure for 'light'. test/pipeline.test.js, test/confidence.test.js and test/agents.test.js pass.
 Notes: Files: site/js/calibration.js (new), site/js/pipeline.js, site/js/confidence.js, site/js/config.js (CONFIG.calibration limits), AGENTS.md, test/calibration.test.js. Not wired into app.js here. Work from the uncorrected colour (reading.observed) in linear light. The user does not say whether the reference is white or grey, so correct the colour cast only and keep luminance unchanged. Suggested shape: calibrationFrom(reading) -> {ok, gains, reason}; pipeline.setCalibration(gains or null); reading.stats.calibrated. pipeline.reset() clears frames but keeps the calibration; the page decides when to drop it. Reject gains outside configured bounds as 'not neutral'.
 
+### T-031 Offer the flashlight when Fuible is unsure
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.4
+- model: default
+
+Goal: When Fuible is unsure and the phone has a controllable flashlight that is off, a button offers to measure with it; the measurement then starts over once the camera has had time to adjust to the light.
+Done when: test/app.test.js shows the offer appears only when unsure, with a torch available and off, is hidden while waiting and after a switch to no torch, turns the torch on when tapped, and that the configured number of frames after any torch toggle are not fed to the pipeline; test/page.test.js, test/style.test.js and test/controls.test.js pass. pm/recipes/phone-check.py also measures the longest hint text and the offer button in its fit check at 360x640, and test/recipe.test.js passes.
+Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (settle frame count, button label), pm/recipes/phone-check.py, test/app.test.js, test/page.test.js, test/style.test.js, test/recipe.test.js. Auto exposure takes several frames to settle after a toggle; skip them for the existing Flashlight button too. Provisional plain label such as 'Try with flashlight'. The torch stays on until the user turns it off with the Flashlight button. Do not offer it for 'glare', where more light makes things worse. Put the offer in a row that a later Calibrate button can share, without pushing buttons off screen at 360x640. Keep the display setInterval phone-check relies on, and keep the frame loop free of page writes. Goes live on merge.
+
