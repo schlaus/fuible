@@ -1,9 +1,18 @@
-// Wiring: camera -> video -> sampled centre square -> box fill and "It's X",
-// plus flashlight and camera-switch buttons.
+// Wiring: camera -> video -> every new frame into the measuring pipeline ->
+// box fill (the camera's colour) and "It's X" (the light-corrected colour),
+// plus flashlight, camera-switch and shade buttons.
+//
+// Two loops with separate jobs:
+// - the frame loop (requestVideoFrameCallback, or a timer where that is missing)
+//   only feeds frames to the pipeline;
+// - the display timer (setInterval at CONFIG.sampleIntervalMs) only updates the
+//   box and the reading. pm/recipes/phone-check.py clears that timer to freeze
+//   the reading, so the frame loop must never write to the page.
 
 import { CONFIG } from './config.js';
 import { createCameraControl, isStreamLive } from './camera.js';
-import { sampleRegion, averageColour } from './sample.js';
+import { sampleRegion } from './sample.js';
+import { createPipeline } from './pipeline.js';
 import { nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
 
 const view = document.getElementById('view');
@@ -18,8 +27,17 @@ view.style.setProperty('--box-fraction', String(CONFIG.boxFraction));
 video.muted = true;
 video.playsInline = true;
 
-const canvas = document.createElement('canvas');
-const context = canvas.getContext('2d', { willReadFrequently: true });
+// Centre box at full resolution.
+const regionCanvas = document.createElement('canvas');
+const regionContext = regionCanvas.getContext('2d', { willReadFrequently: true });
+// Whole frame, point-sampled small for the light estimate.
+const frameSize = CONFIG.illuminant.sampleSize;
+const frameCanvas = document.createElement('canvas');
+frameCanvas.width = frameSize;
+frameCanvas.height = frameSize;
+const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true });
+
+const pipeline = createPipeline(CONFIG);
 
 const camera = createCameraControl();
 const torch = document.getElementById('torch');
@@ -27,13 +45,17 @@ const flip = document.getElementById('flip');
 let busy = false;
 let timer = null;
 let level = CONFIG.shadeLevel;
-let lastColour = null;
+let lastReading = null;
 
 const fewer = document.getElementById('fewer');
 const more = document.getElementById('more');
 
+const WAITING = "It's …";
+
 function showName() {
-  if (lastColour) reading.textContent = `It's ${nameColour(lastColour, level)}`;
+  reading.textContent = lastReading
+    ? `It's ${nameColour(lastReading.colour, level, { noise: lastReading.noise })}`
+    : WAITING;
 }
 
 function changeLevel(step) {
@@ -52,20 +74,69 @@ function showMessage(text) {
   message.hidden = !text;
 }
 
-function sample() {
+/** Forget all frames: the light or the camera changed. */
+function resetMeasurement() {
+  pipeline.reset();
+  lastReading = null;
+  box.style.backgroundColor = '';
+  showName();
+}
+
+/** Feed the current video frame to the pipeline. Writes nothing to the page. */
+function collectFrame() {
   if (video.readyState < 2) return;
   // Read every time: rotation swaps the frame dimensions.
-  const region = sampleRegion(video.videoWidth, video.videoHeight, CONFIG.boxFraction);
+  const width = video.videoWidth;
+  const height = video.videoHeight;
+  const region = sampleRegion(width, height, CONFIG.boxFraction);
   if (!region) return;
   const { x, y, size } = region;
-  if (canvas.width !== size) canvas.width = size;
-  if (canvas.height !== size) canvas.height = size;
-  context.drawImage(video, x, y, size, size, 0, 0, size, size);
-  const colour = averageColour(context.getImageData(0, 0, size, size).data);
-  if (!colour) return;
-  const css = `rgb(${Math.round(colour.r)} ${Math.round(colour.g)} ${Math.round(colour.b)})`;
-  box.style.backgroundColor = css;
-  lastColour = colour;
+  if (regionCanvas.width !== size) regionCanvas.width = size;
+  if (regionCanvas.height !== size) regionCanvas.height = size;
+  regionContext.drawImage(video, x, y, size, size, 0, 0, size, size);
+  const regionData = regionContext.getImageData(0, 0, size, size).data;
+
+  // Nearest-neighbour so pixel values are not blended in sRGB. Set every time:
+  // the property is reset whenever a canvas is resized.
+  frameContext.imageSmoothingEnabled = false;
+  frameContext.drawImage(video, 0, 0, width, height, 0, 0, frameSize, frameSize);
+  const frameData = frameContext.getImageData(0, 0, frameSize, frameSize).data;
+
+  pipeline.addFrame(regionData, frameData);
+}
+
+// Each start gets a new token; a callback holding an older token ends its loop
+// without scheduling again, so at most one frame loop is ever active.
+let loopToken = 0;
+
+function startFrameLoop() {
+  loopToken += 1;
+  const token = loopToken;
+  const schedule = () => {
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      video.requestVideoFrameCallback(step);
+    } else {
+      setTimeout(step, CONFIG.sampleIntervalMs);
+    }
+  };
+  const step = () => {
+    if (token !== loopToken) return;
+    try {
+      collectFrame();
+    } finally {
+      schedule();
+    }
+  };
+  schedule();
+}
+
+/** Display timer: box shows the camera's colour, the name the corrected one. */
+function update() {
+  const result = pipeline.reading();
+  if (!result) return;
+  lastReading = result;
+  const { r, g, b } = result.observed;
+  box.style.backgroundColor = `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
   showName();
 }
 
@@ -76,7 +147,10 @@ function updateControls() {
 }
 
 async function show(result) {
+  // New camera or restart: earlier frames belong to another stream.
+  resetMeasurement();
   if (result.state !== 'live') {
+    loopToken += 1; // stop collecting
     video.srcObject = null;
     showMessage(result.message);
     return;
@@ -89,7 +163,10 @@ async function show(result) {
     // Autoplay of a muted inline video normally succeeds; if not, the
     // autoplay attribute starts it once the browser allows.
   }
-  if (timer === null) timer = setInterval(sample, CONFIG.sampleIntervalMs);
+  // A pending callback from the old stream may never fire; a fresh loop
+  // replaces it and the old one stops if it does fire.
+  startFrameLoop();
+  if (timer === null) timer = setInterval(update, CONFIG.sampleIntervalMs);
 }
 
 // Runs one camera operation at a time; buttons are disabled meanwhile.
@@ -107,12 +184,20 @@ async function run(operation) {
 
 const start = () => run(async () => show(await camera.start()));
 
-torch.addEventListener('click', () => run(() => camera.toggleTorch()));
+torch.addEventListener('click', () => run(async () => {
+  await camera.toggleTorch();
+  // The light changed: frames from before do not describe the scene now.
+  resetMeasurement();
+}));
 flip.addEventListener('click', () => run(async () => show(await camera.switchCamera())));
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && camera.stream && !isStreamLive(camera.stream)) {
-    start();
+  if (document.visibilityState !== 'visible') return;
+  if (camera.stream && !isStreamLive(camera.stream)) {
+    start(); // show() resets
+  } else {
+    // Back on the page: the scene and light may have changed meanwhile.
+    resetMeasurement();
   }
 });
 
