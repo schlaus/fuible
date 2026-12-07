@@ -78,7 +78,9 @@ Read the matching test before changing these areas.
 - **Honest colour** (`test/style.test.js`). Do not filter, tint, blend, mask, clip
   or cover the camera view or centre box. Do not add pseudo-elements to them,
   and do not add a border, padding or transform to the view. The box keeps its
-  own fill (set by `app.js`), square corners and a black and white outline.
+  own fill (set by `app.js`: the camera's colour), square corners and a black
+  and white outline. Its one child, `.corrected`, fills the lower half with the
+  corrected colour, under a solid black and white divider.
   Put decoration on the header, buttons, background or the `.frame` wrapper.
   Do not use nested CSS rules or external fonts and files.
 - **Shade levels** (`test/shades.test.js`, `test/naming.test.js`). Level 1 is
