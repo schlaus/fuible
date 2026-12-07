@@ -21,15 +21,34 @@ Report: I added a README saying what Fuible is: a phone web page that names the 
 New file README.md only. Sections: intro, What it does, Scope, First milestone (with status), Project layout, Running locally, Licence (MIT, from LICENSE). The board's T-002 note says this task was waiting for an owner brief (decision 1). I found no separate brief in the repo, so I used the Goal 1 text as the brief. The README doesn't state a purpose or audience beyond that text. The "Not in scope" list (no saving or sharing, the logo is a placeholder, names are everyday names and not exact measurements) is my own guess from what is built, and the README labels it as not yet confirmed by the owner. Wherever the README says the page is live, it also says that hasn't been confirmed yet. The "Running locally" section uses `npm test` and `python3 -m http.server -d site 8000`; I haven't run either here. Verification: I checked that no test reads README.md: page.test.js only scans site/js. The driver's usual `node --test` run should be unaffected.
 
 ### T-003 Add AGENTS.md conventions
-- status: running
+- status: awaiting-review
 - approved: yes
 - purpose: backlog
 - branch: task/T-003-add-agents-md-conventions
-- last-run: 2026-12-07 10:53 · running on contti · run 32
+- last-run: 2026-12-07 10:54 · awaiting-review · run 32
 
 Goal: one file telling unattended agents how to build, test and lay out work in this repo
 Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
+
+Report: Added AGENTS.md, a guide for unattended agents covering how to preview, test and publish the site, what each file does, the rules the tests enforce and how task work is handed in. A small test checks that the guide stays in line with the repository. Nothing has been run yet.
+
+Files: AGENTS.md (new) and test/agents.test.js (new).
+- AGENTS.md covers:
+  - the stack: plain HTML/CSS/ES modules, no build step, no dependencies, tests use only the `node:test` runner
+  - local preview with `python3 -m http.server -d site 8000` (the camera needs localhost or https)
+  - publishing: only `site/**` on main is published, through pages.yml
+  - testing: `npm test` = `node --test`, and every file in test/ runs as a test, so no helpers go there
+  - a layout table for every file in site/ and site/js
+  - the rules the existing tests enforce: page.test.js treats "from"/"import" followed by a quote as an import even inside comments (the trap from T-012), the single `--box-fraction` source, style.test.js's colour-honesty limits, the shade-level structure and the deploy workflow's shape
+  - task workflow: don't edit pm/BOARD.md, delete files via .pm-delete, commit no generated pictures (shots/ is output), and treat wording, logo and colour list as provisional
+- test/agents.test.js checks that:
+  - package.json's test script is `node --test` and AGENTS.md names `npm test` and `node --test`
+  - every site/, test/ or .github/ path in a code span in AGENTS.md exists (globs excluded)
+  - every site/js/*.js module is listed in the layout table
+- Side effect: a future task that adds a new site/js module will fail the third check until it adds a row to the table. The failure message says exactly what to add.
+- Verification: there was no shell, so I ran nothing. The driver's `node --test` run should show test/agents.test.js passing, with all existing tests unchanged.
+- Not covered: the pm/recipes phone-check from T-015 is not described, because it is not on this branch. One assumption is unconfirmed: that the driver's Node version finds test/*.mjs files by default when given no arguments. pages.test.mjs already relies on the same thing.
 
 ### T-009 Publish the site folder to GitHub Pages
 - status: done
