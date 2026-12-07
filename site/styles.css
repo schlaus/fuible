@@ -71,10 +71,11 @@ main {
 
 /* A plain television-set surround. It is 22px wider than the view (8px padding
    and 3px border each side). The height term leaves room for the header,
-   reading, hint and buttons, so short screens get a smaller view. */
+   reading, hint, offer row and buttons (and a wrapped name or hint), so short
+   screens get a smaller view. */
 .frame {
-  width: min(100%, 34rem, max(13rem, calc(100vh - 18rem)));
-  width: min(100%, 34rem, max(13rem, calc(100dvh - 18rem)));
+  width: min(100%, 34rem, max(13rem, calc(100vh - 23rem)));
+  width: min(100%, 34rem, max(13rem, calc(100dvh - 23rem)));
   padding: 8px;
   border: 3px solid #2b2a28;
   border-radius: 1.5rem;
@@ -162,15 +163,21 @@ main {
 .hint[hidden] { visibility: hidden; }
 
 .shades,
-.controls {
+.controls,
+.offers {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.75rem;
 }
 
+/* Offers when unsure (the flashlight now, room for more). The row keeps one
+   button's height while empty, so the buttons below do not jump. */
+.offers { min-height: 2.75rem; }
+
 .shades button,
-.controls button {
+.controls button,
+.offers button {
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: 0 0.875rem;
@@ -185,25 +192,30 @@ main {
 
 .controls button { background: #efb09c; }
 .shades button { background: #f0d485; }
+.offers button { background: #a9d5c8; }
 
 /* The quirk: each button sits a little askew. */
 .controls button:first-child,
+.offers button:first-child,
 .shades button:last-child { rotate: -1.5deg; }
 
 .controls button:last-child,
+.offers button:last-child:not(:first-child),
 .shades button:first-child {
   border-radius: 0.5rem 1.5rem;
   rotate: 1.5deg;
 }
 
 .shades button:focus-visible,
-.controls button:focus-visible {
+.controls button:focus-visible,
+.offers button:focus-visible {
   outline: 3px solid #1f4f4a;
   outline-offset: 4px;
 }
 
 .shades button:enabled:active,
-.controls button:enabled:active {
+.controls button:enabled:active,
+.offers button:enabled:active {
   translate: 3px 3px;
   box-shadow: none;
 }
