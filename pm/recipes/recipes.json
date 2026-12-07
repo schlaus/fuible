@@ -10,6 +10,16 @@
       "timeout": "10m",
       "effect": "none",
       "outputs": ["shots/*.png"]
+    },
+    {
+      "name": "accuracy-report",
+      "description": "Before-and-after colour names on made-up scenes (synthetic evidence only)",
+      "machine": "contti",
+      "shell": "bash",
+      "script": "pm/recipes/accuracy-report.sh",
+      "timeout": "5m",
+      "effect": "none",
+      "outputs": []
     }
   ]
 }
