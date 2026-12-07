@@ -147,7 +147,7 @@ Known limits:
 - Nothing is tested on a real phone.
 
 ### T-036 Use the off/on comparison in the flashlight offer
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -155,7 +155,7 @@ Known limits:
 - blocked-by: T-035
 - branch: task/T-036-use-the-off-on-comparison-in-the-flashli
 - model: default
-- last-run: 2026-12-07 12:45 · running on heze · run 89
+- last-run: 2026-12-07 12:50 · awaiting-review · run 89
 
 Goal: Tapping 'Try with flashlight' uses the off/on comparison where the phone can lock the camera, and otherwise behaves as it does today. No new buttons.
 Done when: test/app.test.js covers: unsupported phone behaves as before; success shows the comparison name and corrected colour; fallback on failure; release when the same-thing check from comparison.js says the box changed; and abort or release on Flashlight, camera switch, camera restart and leaving the page. test/controls.test.js and test/page.test.js pass. pm/recipes/phone-check.py also sets up and measures the fit of the measuring state (the Producer runs the recipe after merge).
@@ -163,4 +163,47 @@ Notes: Your files: site/js/app.js, site/js/config.js (provisional wording), test
 While measuring: the hint line says to hold still (provisional text), the offer and calibration buttons are hidden, and the name shows the waiting text. The camera-switch and Flashlight buttons may stay disabled while it runs, but leaving the page must abort it. The sequence must still receive frames from the frame loop, which never writes to the page.
 On success: hold the result. Upper half of the box stays the live camera colour; lower half and 'It's X' show the comparison colour; the shade buttons rename it. Judge the hint from the comparison colour and noise, treated like a calibrated reading. When the live reading no longer shows the same thing, release (unlock) and return to the plain live measurement with the flashlight on.
 Flashlight button, camera switch, restart or leaving the page: abort or release first. If unlocking is reported failed, reopen the camera. Camera locks only where lockSupported is true; otherwise the current useFlashlight path is unchanged. This goes live on merge.
+
+Report: On phones that can lock the camera, "Try with flashlight" now runs the light-off/light-on comparison. While it measures, the hint line says to hold still. When it works, Fuible keeps showing the comparison colour and name until something else is in the box. Phones that can't lock the camera, and any comparison that fails, get the plain flashlight as before; there are no new buttons. The tests and phone-check have not been run yet.
+
+Files changed: site/js/app.js, site/js/config.js, test/app.test.js, pm/recipes/phone-check.py. index.html and styles.css are unchanged.
+
+How it works (app.js):
+- `useFlashlight` checks `lockSupported(videoTrackOf(camera.stream))`. If true it calls `compareWithFlashlight`, otherwise the unchanged `switchTorch` path.
+- `compareWithFlashlight` drops any calibration, sets `comparing` (an AbortController) and calls `runComparison({camera, measure: measureWindow, signal})`. The controller is aborted afterwards so a reading still polling after a timeout stops.
+- `measureWindow` resets the pipeline, sets `settling = settleFrames`, then polls `pipeline.reading()` every `sampleIntervalMs` with setTimeout until there is a full window. It returns null on abort. The frame loop still only feeds frames.
+- While comparing:
+  - the hint shows `CONFIG.flashlight.measuringText` (provisional: "Hold still. Measuring…")
+  - offers are hidden and the Flashlight and camera-switch buttons are disabled (the run is busy)
+  - `update()` returns early, so the name stays "It's …"
+- On success the result is held:
+  - `update()` fills the upper half from the live reading and the lower half and name from `result.colour`.
+  - The hint is judged on `{...live, colour, noise: result.noise, stats.calibrated: true}`.
+  - Offer and Calibrate stay hidden while a result is held.
+  - When `held.sameThing(live)` is false, `run(endHold)` runs: release, then a fresh measurement with the flashlight still on and settle frames skipped.
+- If a release reports the camera still locked, the camera is reopened.
+- On fallback the plain flashlight is used. If the comparison already left it on (`camera.torchOn`), it is not toggled again; the measurement just restarts.
+- An `unlockFailed` fallback or abort reopens the camera. An abort never switches the flashlight on.
+- Flashlight, camera switch (`switchCameraNow`) and restart (`restartCamera`) call `endHold()` first.
+- Leaving the page (`visibilitychange` hidden, or `pagehide`) runs `leavePage`: abort a running comparison, or release a held one. `backOnPage` waits for that to finish before restarting or resetting.
+- `run()` now stores the running operation as `idle` and returns it.
+
+Tests (test/app.test.js):
+- The test harness now also loads the real `showName`/`changeLevel`, a fake `runComparison`, `lockSupported`/`videoTrackOf`, and a camera with start, switch and event logging.
+- New tests cover:
+  - a phone that can't lock (no comparison, plain flashlight)
+  - the measuring state, and leaving the page aborting it
+  - `measureWindow` settle frames, full window and abort
+  - success: live upper half, comparison lower half and name, judged as calibrated, shade buttons rename it
+  - release when the real `sameThingAs` says the box changed
+  - a failed unlock reopening the camera
+  - release-first ordering for Flashlight, switch, restart and leaving the page
+  - fallback with the flashlight off, already on, and with unlock failed
+- I updated the static return-to-page test to point at `backOnPage`.
+
+Phone-check: adds a measuring state (waiting name, measuring text, no offers, disabled buttons), checks it fits on screen and saves measuring-WxH.png, then puts the longest name back for the calibration states.
+
+Choice for the owner: Calibrate is not offered while a comparison result is held, and the only way out of an unsure held result is moving the box or pressing Flashlight.
+
+Nothing here has been tested on a real phone.
 
