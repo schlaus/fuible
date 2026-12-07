@@ -97,6 +97,15 @@ export const CONFIG = Object.freeze({
     /** Relative tolerance when reading locked camera settings back (exposure
      *  time, ISO, colour temperature, exposure compensation). */
     settingTolerance: 0.02,
+    /** Running the sequence (comparison.js). Longest wait, in milliseconds, for one
+     *  reading (settle frames plus a full window, about 1.2 s at 30 frames/s);
+     *  beyond it frames are taken as not arriving and the plain flashlight is used. */
+    readingTimeoutMs: 6000,
+    /** Same thing still in the box: OKLab distance between a live reading's
+     *  observed colour and the one taken right after the comparison. Includes
+     *  lightness, since the result holds only at the same distance. Starting
+     *  value, untested on a real phone. */
+    sameThingTolerance: 0.04,
   },
   /** Neutral or chromatic, then nearest name (naming.js). Live on the page. */
   classify: {

@@ -323,10 +323,25 @@ export function createCameraControl(mediaDevices = globalThis.navigator?.mediaDe
     return torchOn;
   }
 
+  /**
+   * Bring torchOn back in step after lockCamera, torchWhileLocked or unlockCamera
+   * changed `track` behind this control's back (comparison.js). Uses the torch the
+   * track reports; when it reports none, `expected` (a boolean) if given, else
+   * torchOn is kept. Ignored when `track` is no longer this control's track.
+   */
+  function syncTorch(track, expected) {
+    if (!track || track !== videoTrackOf(stream)) return torchOn;
+    const reported = settingsOf(track)?.torch;
+    if (typeof reported === 'boolean') torchOn = reported;
+    else if (typeof expected === 'boolean') torchOn = expected;
+    return torchOn;
+  }
+
   return {
     start,
     switchCamera,
     toggleTorch,
+    syncTorch,
     stop: release,
     get stream() { return stream; },
     get torchOn() { return torchOn; },
