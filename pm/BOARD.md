@@ -106,7 +106,7 @@ Files: package.json (private, type module, no dependencies, "test": "node --test
 - Unresolved naming choices: no reference points for cyan/teal, magenta, olive, beige/tan or salmon, which people name differently from each other. Whichever reference point is nearest decides these for now.
 
 ### T-011 Camera page with the centre colour box and "It's X"
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 1.1
