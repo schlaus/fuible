@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "recipes": [
+    {
+      "name": "phone-check",
+      "description": "Screenshots of site/ at phone sizes with a fake camera, and a live-page check",
+      "machine": "contti",
+      "shell": "bash",
+      "script": "pm/recipes/phone-check.sh",
+      "timeout": "10m",
+      "effect": "none",
+      "outputs": ["shots/*.png"]
+    }
+  ]
+}
