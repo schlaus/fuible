@@ -654,3 +654,16 @@ Goal: When Fuible is unsure and the phone has a controllable flashlight that is 
 Done when: test/app.test.js shows the offer appears only when unsure, with a torch available and off, is hidden while waiting and after a switch to no torch, turns the torch on when tapped, and that the configured number of frames after any torch toggle are not fed to the pipeline; test/page.test.js, test/style.test.js and test/controls.test.js pass. pm/recipes/phone-check.py also measures the longest hint text and the offer button in its fit check at 360x640, and test/recipe.test.js passes.
 Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (settle frame count, button label), pm/recipes/phone-check.py, test/app.test.js, test/page.test.js, test/style.test.js, test/recipe.test.js. Auto exposure takes several frames to settle after a toggle; skip them for the existing Flashlight button too. Provisional plain label such as 'Try with flashlight'. The torch stays on until the user turns it off with the Flashlight button. Do not offer it for 'glare', where more light makes things worse. Put the offer in a row that a later Calibrate button can share, without pushing buttons off screen at 360x640. Keep the display setInterval phone-check relies on, and keep the frame loop free of page writes. Goes live on merge.
 
+### T-032 Offer calibration on the page
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.4
+- blocked-by: T-030, T-031
+- model: default
+
+Goal: When Fuible is unsure, the user can calibrate: put something white or grey in the box, confirm, and later names use that correction until it is cleared.
+Done when: test/app.test.js shows: Calibrate is offered when unsure, with or without a torch; once started, the steps stay on screen even if the reference reads as sure; confirming applies the calibration and restarts the measurement; a rejected reference says why and changes nothing; Cancel changes nothing; while calibrated a Clear control is shown; calibration is dropped on camera switch, camera restart and torch toggle. test/page.test.js, test/style.test.js, test/controls.test.js and test/recipe.test.js pass, with the new controls in phone-check's 360x640 fit check.
+Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (provisional texts), pm/recipes/phone-check.py, test files above. Use calibrationFrom and pipeline.setCalibration from site/js/calibration.js and pipeline.js. Provisional plain wording: 'Calibrate', 'Put something white or grey in the box', 'Use this', 'Cancel', 'Calibrated', 'Clear'. Kept for the session only, nothing stored. Goes live on merge.
+
