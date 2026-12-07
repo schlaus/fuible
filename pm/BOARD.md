@@ -254,12 +254,12 @@ Report: The page now has a 1950s look, with a tilted sign for the Fuible placeho
   Style guide: I found none in the checkout (the board's Guidelines section is empty), so I followed the task notes and the owner's words from Q-1. The colours and shapes are a first take and easy to change in styles.css.
 
 ### T-015 Screenshot the page with a fake camera
-- status: running
+- status: awaiting-review
 - approved: yes
 - deliverable: code
 - purpose: goal 1.4
 - branch: task/T-015-screenshot-the-page-with-a-fake-camera
-- last-run: 2026-12-07 10:51 · running on contti · run 30
+- last-run: 2026-12-07 10:52 · awaiting-review · run 30
 
 Goal: A repository recipe, phone-check, that runs the page in Chromium with a fake camera, saves screenshots at phone sizes, checks that it runs and fits, and checks that the public page is live.
 Done when: pm/recipes/recipes.json, pm/recipes/phone-check.sh and pm/recipes/phone-check.py exist as described in the notes, and the driver's checks pass including a new test/recipe.test.js. That test covers: the manifest parses, its only top-level keys are version and recipes, the phone-check entry has the listed fields, and its script path and the Python file exist. The Producer runs the recipe itself on the branch afterwards; you cannot run it.
@@ -276,4 +276,18 @@ Live check, last: open https://schlaus.github.io/fuible/ in a 390x844 context wi
 Do not stop at the first problem: wrap each size and the live check so every picture that can be taken is taken (screenshot on failure too), print one short line per problem and per passed size, and exit non-zero at the end if there was any problem. Keep waits at 15 s.
 Do not change anything under site/: a layout problem the check finds is a separate fix. Every .js file in test/ is run as a test, so put no helpers there; create no scratch files.
 Why not now: needs a browser recipe or check that this task's files and tools do not include
+
+Report: Added a "phone-check" recipe that opens the page with a pretend camera at three phone sizes, saves pictures, checks that everything fits, and checks that the public page is live. It has not been run yet, so there are no pictures or findings about the page.
+
+|
+  Files: pm/recipes/recipes.json, pm/recipes/phone-check.sh, pm/recipes/phone-check.py and test/recipe.test.js.
+  One addition not in the notes: a root .gitattributes (`*.sh text eol=lf`), so a checkout with autocrlf cannot turn the script into CRLF.
+  Verification: I ran nothing. The driver's `node --test` should include test/recipe.test.js, which does not execute the Python or shell script. The Producer's run of phone-check on this branch is their first execution.
+  Script behaviour beyond the notes:
+  - The fit check allows 0.5 px for fractional layout and also reports a listed element that has no size.
+  - The page is scrolled to the top before the fit checks and before the shades picture.
+  - Page errors and HTTP responses of 400 or higher are also collected during the live check.
+  - Pictures show only the visible screen, not the full page.
+  - Old files in shots/ are not cleared, so in a reused checkout a missing picture could be hidden by an earlier one.
+  The live check tests whatever is currently published at the public address, not this branch.
 
