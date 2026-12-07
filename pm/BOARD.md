@@ -226,7 +226,7 @@ Report: Added the two small buttons under the camera view: one turns the flashli
 **Still unknown:** how flashlight and switching behave on real phones (camera order, flashlight on iPhones) can only be checked on the live page.
 
 ### T-014 Give the page its neo-retro 1950s look
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
