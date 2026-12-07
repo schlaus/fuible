@@ -584,7 +584,7 @@ Notes: Files: site/js/confidence.js (new), site/js/naming.js, site/js/config.js 
 - review: check
 - deliverable: code
 - purpose: goal 2.3
-- blocked-by: T-026
+- blocked-by: T-026, T-028
 - model: default
 
 Goal: When Fuible is unsure it still says "It's X" and adds one short hint on how to measure better; when sure, no hint.
