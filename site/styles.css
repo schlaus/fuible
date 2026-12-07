@@ -1,5 +1,5 @@
-/* Neo-retro 1950s look: the owner's logo on top, chunky candy buttons, confetti
-   background. Everything next to the camera view stays calm and neutral, and
+/* Logo look: navy, bright blue, light blue and cream from the owner's logo, on
+   a pale muted page; chunky buttons. Everything next to the camera view stays calm and neutral, and
    nothing tints or covers the view or the centre box (apart from the box's own
    lower half and divider), so the colour stays true.
    System fonts and CSS only: no downloaded files. */
@@ -21,14 +21,14 @@ body {
     max(0.375rem, env(safe-area-inset-bottom))
     max(0.75rem, env(safe-area-inset-left));
   font-family: Futura, "Century Gothic", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
-  background-color: #efebe0;
-  /* Sparse, muted confetti. */
+  background-color: #eef1f6;
+  /* Sparse, muted dots in pale logo blues and cream. */
   background-image:
-    radial-gradient(circle at 20% 30%, #b9cec6 0 3px, transparent 3.5px),
-    radial-gradient(circle at 70% 75%, #d9c0b4 0 2px, transparent 2.5px),
-    radial-gradient(circle at 85% 15%, #cfc6a8 0 1.5px, transparent 2px);
+    radial-gradient(circle at 20% 30%, #cddbec 0 3px, transparent 3.5px),
+    radial-gradient(circle at 70% 75%, #eadccb 0 2px, transparent 2.5px),
+    radial-gradient(circle at 85% 15%, #d5e2f0 0 1.5px, transparent 2px);
   background-size: 4.5rem 4.5rem;
-  color: #2b2a28;
+  color: #00194c;
 }
 
 /* The owner's logo (svg/fuible-logo.svg, 1344 x 855). A fixed height with
@@ -64,9 +64,9 @@ main {
   width: min(100%, 34rem, max(13.375rem, calc(100vh - 26.625rem)));
   width: min(100%, 34rem, max(13.375rem, calc(100dvh - 26.625rem)));
   padding: 8px;
-  border: 3px solid #2b2a28;
+  border: 3px solid #00194c;
   border-radius: 1.5rem;
-  background: #dedbd2;
+  background: #d8dfea;
 }
 
 .view {
@@ -181,18 +181,18 @@ main {
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: 0 0.875rem;
-  border: 2px solid #2b2a28;
+  border: 2px solid #00194c;
   border-radius: 1.5rem 0.5rem;
-  box-shadow: 3px 3px 0 #2b2a28;
+  box-shadow: 3px 3px 0 #00194c;
   font: inherit;
   font-weight: bold;
-  color: #2b2a28;
+  color: #00194c;
   cursor: pointer;
 }
 
-.controls button { background: #efb09c; }
-.shades button { background: #f0d485; }
-.offers button { background: #a9d5c8; }
+.controls button { background: #0062e4; color: #fdfdfd; }
+.shades button { background: #f9dcb8; }
+.offers button { background: #a8dafc; }
 
 /* "Calibrated": plain text beside its Clear button, not a button. */
 .offers .status {
@@ -215,7 +215,7 @@ main {
 .shades button:focus-visible,
 .controls button:focus-visible,
 .offers button:focus-visible {
-  outline: 3px solid #1f4f4a;
+  outline: 3px solid #0062e4;
   outline-offset: 4px;
 }
 
@@ -228,18 +228,18 @@ main {
 
 /* Switched on: held down, dark, with an inner ring. */
 .controls button[aria-pressed="true"] {
-  background: #1f4f4a;
-  color: #fff6df;
+  background: #00194c;
+  color: #fdfdfd;
   translate: 3px 3px;
-  box-shadow: inset 0 0 0 3px #f0d485;
+  box-shadow: inset 0 0 0 3px #6cc4fc;
 }
 
 /* Unavailable: flat, grey and dashed. */
 .shades button:disabled,
 .controls button:disabled {
-  border: 2px dashed #8a867d;
-  background: #e2dfd6;
-  color: #66635c;
+  border: 2px dashed #8590a3;
+  background: #e3e7ee;
+  color: #566074;
   box-shadow: none;
   cursor: default;
 }
@@ -263,7 +263,7 @@ main {
   font: inherit;
   font-size: 0.875rem;
   font-weight: bold;
-  color: #2b2a28;
+  color: #00194c;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
@@ -272,7 +272,7 @@ main {
 .site-footer button:focus-visible,
 .site-footer a:focus-visible,
 .about button:focus-visible {
-  outline: 3px solid #1f4f4a;
+  outline: 3px solid #0062e4;
   outline-offset: 2px;
 }
 
@@ -284,11 +284,11 @@ main {
   max-height: calc(100vh - 2rem);
   max-height: calc(100dvh - 2rem);
   padding: 1rem 1.25rem;
-  border: 3px solid #2b2a28;
+  border: 3px solid #00194c;
   border-radius: 1.5rem 0.5rem;
-  background: #efebe0;
-  color: #2b2a28;
-  box-shadow: 4px 4px 0 #2b2a28;
+  background: #f4f6fa;
+  color: #00194c;
+  box-shadow: 4px 4px 0 #0062e4;
   line-height: 1.4;
 }
 
@@ -297,12 +297,12 @@ main {
 .about button {
   min-height: 2.75rem;
   padding: 0 0.875rem;
-  border: 2px solid #2b2a28;
+  border: 2px solid #00194c;
   border-radius: 1.5rem 0.5rem;
-  box-shadow: 3px 3px 0 #2b2a28;
-  background: #a9d5c8;
+  box-shadow: 3px 3px 0 #00194c;
+  background: #a8dafc;
   font: inherit;
   font-weight: bold;
-  color: #2b2a28;
+  color: #00194c;
   cursor: pointer;
 }

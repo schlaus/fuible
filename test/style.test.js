@@ -156,6 +156,53 @@ test('the only outside address is the GitHub link', () => {
   assert.doesNotMatch(css, /[a-z][a-z0-9+.-]*:\/\/|\/\/[a-z0-9]/i);
 });
 
+// WCAG contrast ratio of two #rrggbb colours.
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+test('main text and button labels have a contrast of at least 4.5:1', () => {
+  // Merge the declarations of every rule whose selector list contains `selector` exactly.
+  const colours = (...selectors) => {
+    const out = {};
+    for (const selector of selectors) {
+      for (const r of rules.filter((x) => x.selectors.includes(selector))) {
+        for (const d of r.body.split(';')) {
+          const i = d.indexOf(':');
+          if (i < 0) continue;
+          const property = d.slice(0, i).trim();
+          const value = d.slice(i + 1).trim();
+          if (property === 'color') out.color = value;
+          if (/^background(-color)?$/.test(property) && /^#[0-9a-f]{6}$/i.test(value)) out.background = value;
+        }
+      }
+    }
+    return out;
+  };
+  const pairs = {
+    'page text': colours('body'),
+    'frame': { color: colours('body').color, background: colours('.frame').background },
+    'controls button': colours('.controls button'),
+    'shades button': colours('.shades button'),
+    'offers button': colours('.offers button'),
+    'switched-on button': colours('.controls button[aria-pressed="true"]'),
+    'disabled button': colours('.controls button:disabled'),
+    'about popover': colours('.about'),
+    'about button': colours('.about button'),
+  };
+  for (const [name, { color, background }] of Object.entries(pairs)) {
+    assert.match(color ?? '', /^#[0-9a-f]{6}$/i, `${name} text colour`);
+    assert.match(background ?? '', /^#[0-9a-f]{6}$/i, `${name} background`);
+    assert.ok(contrast(color, background) >= 4.5, `${name}: ${color} on ${background} is ${contrast(color, background).toFixed(2)}`);
+  }
+});
+
 test('the closed About popover stays hidden: no display value outside its open state', () => {
   const ABOUT = /[.#]about(?![\w-])|\[popover\]/;
   for (const rule of rules) {
