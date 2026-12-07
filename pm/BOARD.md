@@ -391,18 +391,27 @@ Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.tes
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
 
 ### T-020 Combine the frame measurements and light correction into one reading
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-017, T-018
 - branch: task/T-020-combine-the-frame-measurements-and-light
 - model: default
-- last-run: 2026-12-07 11:24 · running on contti · run 48
+- last-run: 2026-12-07 11:26 · awaiting-review · run 48
 
 Goal: One pure piece takes frame after frame and returns the colour the camera sees, the light-corrected colour, the noise and the figures a confidence judgement will need.
 Done when: New test/pipeline.test.js shows: no reading before the minimum frames; the observed colour is uncorrected and the other colour corrected; noise is scaled by the same gains; light estimates are combined across the window so one odd frame does not change the result; reset clears both colour and light estimates.
 Notes: Files: site/js/pipeline.js, test/pipeline.test.js. Follow the shape documented in the stub; uses site/js/illuminant.js and site/js/measure.js. Not wired into app.js here.
+
+Report: The app now has one piece that takes camera frames one after another and returns the colour the camera sees, the colour corrected for the room's light, how much it flickers, and the figures a confidence judgement will need. It is not on the live page yet, and I could not run the tests here.
+
+|
+  - `site/js/pipeline.js` implements `createPipeline` in the shape the stub documented. The light is combined as the per-channel median of the illuminant and the median reliability, over the same rolling window as the colour.
+  - A frame with an empty region is skipped for both colour and light.
+  - `observed` and `colour` are fractional sRGB 0-255, like `averageColour`. `noise` is in linear light, scaled by the gains, and is not clamped.
+  - New `test/pipeline.test.js` uses synthetic frames only. It covers the minimum frame count, observed against corrected colour, noise scaling, one odd light frame, old estimates leaving the window, and reset. It has not been run; the driver's test check needs to confirm it. Nothing has been tried on a real phone.
+  - I updated the `pipeline.js` row in `AGENTS.md`. The `illuminant.js` row there still says "stub until T-017", which is out of date; I left it unchanged.
 
 ### T-021 Use the new measurement on the live page
 - status: queued
