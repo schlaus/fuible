@@ -68,7 +68,23 @@ export const CONFIG = Object.freeze({
      *  (0 = every dark colour matched at that lightness, 1 = no lift). */
     darkKeep: 0.25,
   },
-  /** Sure or unsure (confidence.js; not wired in yet). Each figure is divided by
+  /** The short hint under "It's X" when Fuible is unsure (app.js). Provisional
+   *  wording: replace once the owner settles the texts. */
+  hint: {
+    /** A new sure/unsure state must last this many display updates (each
+     *  sampleIntervalMs) before the hint changes, so it does not flicker. */
+    hold: 5,
+    /** One text per judgeConfidence reason. */
+    texts: {
+      dark: 'Not sure. Try more light.',
+      glare: 'Not sure. Avoid the glare.',
+      mixed: 'Not sure. Fill the box with one colour.',
+      unsteady: 'Not sure. Hold steady.',
+      light: 'Not sure. Try different light.',
+      close: 'Not sure. Close to another name.',
+    },
+  },
+  /** Sure or unsure (confidence.js, shown on the page). Each figure is divided by
    *  its limit; at or above 1 the name is unsure. Untested on a real phone. */
   confidence: {
     /** Share of box pixels whose brightest channel is below measure.darkLevel. */

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { judgeConfidence, shiftedNames } from '../site/js/confidence.js';
+import { judgeConfidence, shiftedNames, createHintHold } from '../site/js/confidence.js';
 import { createPipeline } from '../site/js/pipeline.js';
 import { classifyColour } from '../site/js/naming.js';
 import { PALETTE } from '../site/js/palette.js';
@@ -204,6 +204,52 @@ test('a borderline colour whose name flips under the light shift is unsure only 
 
   const trusted = { ...clean, colour, stats: { ...clean.stats, illuminantReliability: 1 } };
   assert.equal(judgeConfidence(trusted, classification, { level: LEVEL }).reason, null);
+});
+
+test('every reason judgeConfidence can return has a short hint text', () => {
+  const reasons = Object.keys(judge(clean).ratios);
+  assert.deepEqual(reasons.sort(), ['close', 'dark', 'glare', 'light', 'mixed', 'unsteady']);
+  for (const reason of reasons) {
+    const text = CONFIG.hint.texts[reason];
+    assert.equal(typeof text, 'string', reason);
+    assert.match(text, /^Not sure\. /, reason);
+    // One short line at 360 px wide (about 40 characters at 16 px).
+    assert.ok(text.length <= 40, `${reason}: "${text}" is too long`);
+  }
+  assert.ok(Number.isInteger(CONFIG.hint.hold) && CONFIG.hint.hold >= 2, 'hold needs at least two updates');
+});
+
+test('the hint holds against a single differing update and changes once the new state persists', () => {
+  const hold = createHintHold(3);
+  assert.equal(hold.update(null), null);
+  // Unsure: shown only on the third update in a row.
+  assert.equal(hold.update('dark'), null);
+  assert.equal(hold.update('dark'), null);
+  assert.equal(hold.update('dark'), 'dark');
+  // One sure update, or a single different reason, changes nothing.
+  assert.equal(hold.update(null), 'dark');
+  assert.equal(hold.update('dark'), 'dark');
+  assert.equal(hold.update('glare'), 'dark');
+  // An interrupted run starts counting again.
+  assert.equal(hold.update('glare'), 'dark');
+  assert.equal(hold.update(null), 'dark');
+  assert.equal(hold.update('glare'), 'dark');
+  assert.equal(hold.update('glare'), 'dark');
+  assert.equal(hold.update('glare'), 'glare');
+  // Sure again once that lasts.
+  assert.equal(hold.update(undefined), 'glare');
+  assert.equal(hold.update(null), 'glare');
+  assert.equal(hold.update(null), null);
+  // Reset goes straight back to no hint.
+  for (let i = 0; i < 3; i++) hold.update('close');
+  hold.reset();
+  assert.equal(hold.update('close'), null);
+});
+
+test('the default hold comes from CONFIG.hint.hold', () => {
+  const hold = createHintHold();
+  for (let i = 1; i < CONFIG.hint.hold; i++) assert.equal(hold.update('mixed'), null);
+  assert.equal(hold.update('mixed'), 'mixed');
 });
 
 test('every threshold lives in CONFIG.confidence', () => {

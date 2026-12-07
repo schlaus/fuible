@@ -1,6 +1,7 @@
 // Wiring: camera -> video -> every new frame into the measuring pipeline ->
 // box fill (upper half the camera's colour, lower half the light-corrected one)
-// and "It's X" (judged from the corrected colour), plus flashlight, camera-switch and shade buttons.
+// and "It's X" (judged from the corrected colour) with a short hint below it when
+// Fuible is unsure, plus flashlight, camera-switch and shade buttons.
 //
 // Two loops with separate jobs:
 // - the frame loop (requestVideoFrameCallback, or a timer where that is missing)
@@ -13,13 +14,15 @@ import { CONFIG } from './config.js';
 import { createCameraControl, isStreamLive } from './camera.js';
 import { sampleRegion } from './sample.js';
 import { createPipeline } from './pipeline.js';
-import { nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
+import { nameColour, classifyColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
+import { judgeConfidence, createHintHold } from './confidence.js';
 
 const view = document.getElementById('view');
 const video = document.getElementById('video');
 const box = document.getElementById('box');
 const corrected = document.getElementById('corrected');
 const reading = document.getElementById('reading');
+const hint = document.getElementById('hint');
 const message = document.getElementById('message');
 
 // The on-screen box and the sampled square both come from CONFIG.boxFraction.
@@ -39,6 +42,7 @@ frameCanvas.height = frameSize;
 const frameContext = frameCanvas.getContext('2d', { willReadFrequently: true });
 
 const pipeline = createPipeline(CONFIG);
+const hintHold = createHintHold(CONFIG.hint.hold);
 
 const camera = createCameraControl();
 const torch = document.getElementById('torch');
@@ -57,6 +61,18 @@ function showName() {
   reading.textContent = lastReading
     ? `It's ${nameColour(lastReading.colour, level, { noise: lastReading.noise })}`
     : WAITING;
+}
+
+/** One short hint below the name when unsure; hidden (no text) when sure or waiting. */
+function showHint(reason) {
+  const text = reason ? CONFIG.hint.texts[reason] ?? '' : '';
+  hint.textContent = text;
+  hint.hidden = !text;
+}
+
+/** Why the current name is unsure, or null when sure. */
+function judgeReading(result) {
+  return judgeConfidence(result, classifyColour(result.colour, level, { noise: result.noise }), { level }).reason;
 }
 
 function changeLevel(step) {
@@ -81,6 +97,8 @@ function resetMeasurement() {
   lastReading = null;
   box.style.backgroundColor = '';
   corrected.style.backgroundColor = '';
+  hintHold.reset();
+  showHint(null);
   showName();
 }
 
@@ -145,6 +163,8 @@ function update() {
   box.style.backgroundColor = fill(result.observed);
   corrected.style.backgroundColor = fill(result.colour);
   showName();
+  // The hint changes only once a new sure/unsure state has lasted a while.
+  showHint(hintHold.update(judgeReading(result)));
 }
 
 function updateControls() {

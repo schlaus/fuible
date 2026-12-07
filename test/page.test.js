@@ -51,6 +51,17 @@ test('the box holds the lower half, filled and cleared apart from the box itself
   assert.match(app, /box\.style\.backgroundColor = '';\s*corrected\.style\.backgroundColor = '';/);
 });
 
+test('the hint starts hidden, below the reading and outside the camera view', () => {
+  assert.match(html, /<p id="hint" class="hint" aria-live="polite" hidden><\/p>/);
+  // Directly after the reading, after the view's frame has closed.
+  assert.match(html, /id="reading"[^>]*>It's …<\/p>\s*<p id="hint"/);
+  const frameStart = html.indexOf('<div class="frame">');
+  assert.ok(frameStart >= 0 && html.indexOf('id="hint"') > html.indexOf('id="message"'));
+  assert.ok(html.indexOf('id="hint"') > html.indexOf('</div>', html.indexOf('id="message"')), 'hint is not inside the view');
+  // Hidden with no text whenever nothing is unsure.
+  assert.match(app, /hint\.textContent = text;\s*hint\.hidden = !text;/);
+});
+
 function assertRelative(url, where) {
   assert.ok(!/^([a-z][a-z0-9+.-]*:|\/)/i.test(url), `${where} loads non-relative URL ${url}`);
 }
