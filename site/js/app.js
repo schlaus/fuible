@@ -1,7 +1,10 @@
 // Wiring: camera -> video -> every new frame into the measuring pipeline ->
 // box fill (upper half the camera's colour, lower half the light-corrected one)
 // and "It's X" (judged from the corrected colour) with a short hint below it when
-// Fuible is unsure, plus flashlight, camera-switch and shade buttons.
+// Fuible is unsure, plus flashlight, camera-switch and shade buttons. While unsure
+// (not from glare) with a flashlight that is off, a button offers to switch it on.
+// After any flashlight switch the next CONFIG.flashlight.settleFrames frames are
+// dropped while the camera adjusts.
 //
 // Two loops with separate jobs:
 // - the frame loop (requestVideoFrameCallback, or a timer where that is missing)
@@ -47,10 +50,19 @@ const hintHold = createHintHold(CONFIG.hint.hold);
 const camera = createCameraControl();
 const torch = document.getElementById('torch');
 const flip = document.getElementById('flip');
+const offer = document.getElementById('offer');
+offer.textContent = CONFIG.flashlight.offerLabel;
 let busy = false;
 let timer = null;
 let level = CONFIG.shadeLevel;
 let lastReading = null;
+/** Why the shown hint says unsure, or null. */
+let hintReason = null;
+/** Frames still to drop while the camera adjusts to a flashlight switch. */
+let settling = 0;
+
+// More light does not help these.
+const NO_FLASHLIGHT_OFFER = new Set(['glare']);
 
 const fewer = document.getElementById('fewer');
 const more = document.getElementById('more');
@@ -68,6 +80,14 @@ function showHint(reason) {
   const text = reason ? CONFIG.hint.texts[reason] ?? '' : '';
   hint.textContent = text;
   hint.hidden = !text;
+  hintReason = text ? reason : null;
+  showOffer();
+}
+
+/** Offer the flashlight while the hint says unsure, the camera has one and it is off. */
+function showOffer() {
+  offer.hidden = busy || !hintReason || NO_FLASHLIGHT_OFFER.has(hintReason)
+    || !camera.torchAvailable || camera.torchOn;
 }
 
 /** Why the current name is unsure, or null when sure. */
@@ -105,6 +125,11 @@ function resetMeasurement() {
 /** Feed the current video frame to the pipeline. Writes nothing to the page. */
 function collectFrame() {
   if (video.readyState < 2) return;
+  // Just after a flashlight switch the exposure is still moving.
+  if (settling > 0) {
+    settling -= 1;
+    return;
+  }
   // Read every time: rotation swaps the frame dimensions.
   const width = video.videoWidth;
   const height = video.videoHeight;
@@ -171,6 +196,7 @@ function updateControls() {
   torch.disabled = busy || !camera.torchAvailable;
   torch.setAttribute('aria-pressed', String(camera.torchOn));
   flip.disabled = busy || !camera.canSwitch;
+  showOffer();
 }
 
 async function show(result) {
@@ -211,11 +237,23 @@ async function run(operation) {
 
 const start = () => run(async () => show(await camera.start()));
 
-torch.addEventListener('click', () => run(async () => {
+/** Flip the flashlight and measure again once the camera has adjusted. */
+async function switchTorch() {
   await camera.toggleTorch();
   // The light changed: frames from before do not describe the scene now.
   resetMeasurement();
-}));
+  settling = CONFIG.flashlight.settleFrames;
+}
+
+/** The offer: switch the flashlight on (it stays on until the Flashlight button). */
+function useFlashlight() {
+  return run(async () => {
+    if (!camera.torchOn) await switchTorch();
+  });
+}
+
+torch.addEventListener('click', () => run(switchTorch));
+offer.addEventListener('click', useFlashlight);
 flip.addEventListener('click', () => run(async () => show(await camera.switchCamera())));
 
 document.addEventListener('visibilitychange', () => {

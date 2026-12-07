@@ -110,7 +110,21 @@ test('the hint sits in the page flow and cannot tint or cover the camera view', 
 test('the frame leaves room for the hint on short screens', () => {
   const frame = rulesFor(/\.frame(?![\w-])/).flatMap((r) => [...r.body.matchAll(/calc\(100d?vh - (\d+(?:\.\d+)?)rem\)/g)]);
   assert.ok(frame.length >= 1);
-  for (const m of frame) assert.ok(Number(m[1]) >= 18, `frame height term ${m[0]}`);
+  for (const m of frame) assert.ok(Number(m[1]) >= 21.5, `frame height term ${m[0]}`);
+});
+
+test('the offer row keeps a button height while empty and sits in the page flow', () => {
+  const OFFERS = /\.offers(?![\w-])/;
+  const row = Object.fromEntries(declarations(OFFERS));
+  assert.equal(row['min-height'], '2.75rem');
+  assert.equal(row.display, 'flex');
+  assert.equal(row['flex-wrap'], 'wrap', 'a later second button wraps instead of overflowing');
+  assertNone(OFFERS, /^(position|inset|top|left|right|bottom|z-index|transform|translate)$/, 'offers');
+  // The offer button looks like the other buttons and is not given a display
+  // value, so its hidden attribute keeps working.
+  const button = rules.filter((r) => r.selectors.some((s) => /^\.offers button/.test(s)));
+  assert.ok(button.some((r) => /min-height:\s*2\.75rem/.test(r.body)));
+  for (const r of button) assert.doesNotMatch(r.body, /display\s*:/);
 });
 
 test('no external fonts or files are loaded', () => {

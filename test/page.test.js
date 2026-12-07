@@ -62,6 +62,16 @@ test('the hint starts hidden, below the reading and outside the camera view', ()
   assert.match(app, /hint\.textContent = text;\s*hint\.hidden = !text;/);
 });
 
+test('the flashlight offer starts hidden in its own row between the hint and the buttons', () => {
+  assert.match(html, /<p id="hint"[^>]*><\/p>\s*<div class="offers">\s*<button id="offer" type="button" hidden>[^<]+<\/button>\s*<\/div>\s*<div class="controls">/);
+  // Its label comes from the config, and the page's text matches it.
+  assert.match(app, /offer\.textContent = CONFIG\.flashlight\.offerLabel/);
+  const config = read('js/config.js');
+  const label = config.match(/offerLabel:\s*'([^']+)'/)?.[1];
+  assert.ok(label);
+  assert.match(html, new RegExp(`id="offer"[^>]*>${label}<`));
+});
+
 function assertRelative(url, where) {
   assert.ok(!/^([a-z][a-z0-9+.-]*:|\/)/i.test(url), `${where} loads non-relative URL ${url}`);
 }
