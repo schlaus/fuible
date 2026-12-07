@@ -401,13 +401,13 @@ Report: Unsteady frames can no longer turn a strongly coloured reading into Whit
   - Checks to run: `test/classify.test.js`, `test/confidence.test.js`, `test/pipeline.test.js`, `test/accuracy.test.js` and `test/app.test.js`.
 
 ### T-046 Make the logo slightly larger and let it overlap the camera view a little
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: bug
 - branch: task/T-046-make-the-logo-slightly-larger-and-let-it
 - model: default
-- last-run: 2026-12-07 23:06 · awaiting-review · run 130
+- last-run: 2026-12-07 23:10 · running on isokone · run 135
 
 Goal: The header logo is about a quarter larger than now and its lower edge sits slightly over the top of the camera view, well clear of the centre colour box.
 Done when: The driver's node --test run passes with tests in test/page.test.js and test/style.test.js showing: the logo is 5rem tall with its proportions kept; the header is stacked above the camera frame and pulled down over it; the header takes no pointer events; the view, video and box rules are otherwise unchanged. pm/recipes/phone-check.py requires a logo at least 5rem tall and fails if the logo's bottom does not reach below the view's top, reaches more than 1.5rem below it, or touches the centre box; test/recipe.test.js covers those lines.
