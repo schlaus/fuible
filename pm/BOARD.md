@@ -72,18 +72,38 @@ Report: I added the "Publish site" workflow, which publishes site/ to GitHub Pag
 Files are .github/workflows/pages.yml and test/pages.test.mjs. I did not run the test, so the driver's `node --test` run is the first check. The workflow uses actions/checkout@v5, configure-pages@v5, upload-pages-artifact@v4 (path: site) and deploy-pages@v4. It uses the github-pages environment, the pages concurrency group and the three permissions (contents read, pages write, id-token write). The path filter holds only site/**. Nothing was created in site/. The owner still has to turn Pages on in Settings, Pages, with source GitHub Actions.
 
 ### T-010 Name a colour from the eleven basic colours
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 1.1
 - branch: task/T-010-name-a-colour-from-the-eleven-basic-colo
 - model: default
-- last-run: 2026-12-07 10:23 · running on telekkari-pc · run 8
+- last-run: 2026-12-07 10:26 · awaiting-review · run 8
 
 Goal: A pure module that, given an average RGB colour, returns the closest of the eleven names the way a person would call it.
 Done when: The driver's checks pass test/naming.test.js: (255,255,255) White, (240,240,235) White, (0,0,0) Black, (20,20,22) Black, (128,128,128) Grey, (90,90,95) Grey, (255,220,0) Yellow, (220,20,30) Red, (200,40,50) Red, (139,0,0) Red, (30,70,200) Blue, (70,130,180) Blue, (0,0,128) Blue, (150,200,240) Blue, (40,160,60) Green, (100,180,90) Green, (0,90,30) Green, (120,75,40) Brown, (255,150,190) Pink, (255,140,0) Orange, (130,50,160) Purple; and only the eleven names are ever returned at level 1 across a coarse grid of RGB values.
 Notes: Files: package.json, site/js/palette.js, site/js/naming.js, test/naming.test.js
 package.json: private, type module, no dependencies. Interface: nameColour({r,g,b}, level = 1) returns the name string; r, g, b are 0 to 255. Match by distance in OKLab to reference colours kept as data in palette.js; give a name several reference points where one is not enough. Choose reference points from widely used colour values so that colours between the listed test cases are named sensibly too; do not just copy the test inputs into the data. Structure the data so higher shade levels can be added later without changing the interface (do not add shades now).
+
+Report: Added the module that names a colour with one of the eleven basic names (White, Black, Grey, Yellow, Red, Blue, Green, Brown, Pink, Orange, Purple). It works by finding the closest of several well-known reference colours per name. Tests cover all 21 listed examples and a check that only the eleven names ever come back, but nobody has run them yet.
+
+Files: package.json (private, type module, no dependencies, "test": "node --test"), site/js/palette.js, site/js/naming.js, test/naming.test.js.
+- palette.js: `PALETTE` is an object keyed by shade level. `PALETTE[1]` holds the eleven names. Each name has 2–12 reference points `{r,g,b,source}` taken from CSS named colours, Material Design, the Matplotlib tab colours and the Office 2007 accent blue. None of the test inputs are copied into the data: I left out CSS navy, darkred, darkorange and steelblue on purpose and used neighbouring values instead. Later shade levels can be added as `PALETTE[2]` and so on without changing the interface.
+- naming.js: `nameColour({r,g,b}, level = 1)` converts sRGB to OKLab using Ottosson's matrices and returns the name of the nearest reference point by squared Euclidean distance. Reference OKLab values are cached per level. Fractional channels are accepted and values are clamped to 0–255. A missing or non-number channel throws TypeError and an unknown level throws RangeError. It also exports `rgbToOklab`.
+- test/naming.test.js covers:
+  - the 21 done-when cases, with and without an explicit level
+  - level 1 holds exactly the eleven names
+  - only the eleven names come back on a 6×6×6 RGB grid (step 51), and at least 8 different names show up there
+  - every reference point names itself
+  - fractional and out-of-range input
+  - the TypeError and RangeError cases
+  - OKLab white is L=1, a=b=0
+- Not verified: there was no shell, so no tests were run. I checked the close calls by working out OKLab values by hand:
+  - (70,130,180) against Grey 128: that is why grey-blue references were added to Blue and CSS slategrey was left out of Grey.
+  - (20,20,22) against dark blues: that is why #212121 was added as a second Black reference.
+  - (240,240,235) against lightgrey.
+  If any case fails, the fix is to adjust the reference data in palette.js; the matching code shouldn't need to change.
+- Unresolved naming choices: no reference points for cyan/teal, magenta, olive, beige/tan or salmon, which people name differently from each other. Whichever reference point is nearest decides these for now.
 
 ### T-011 Camera page with the centre colour box and "It's X"
 - status: queued
