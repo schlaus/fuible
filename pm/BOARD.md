@@ -385,12 +385,48 @@ Limits:
 - branch: task/T-019-name-colours-with-neutral-dark-colour-an
 - model: default
 - consult-question: Which ordinary pale, dark or muted colours would the neutral threshold now call Grey or Black, or pull from Grey into a hue?
-- last-run: 2026-12-07 11:27 · running on heze · run 52
+- last-run: 2026-12-07 11:42 · running on heze · run 59
 
 Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark colours by relative channel differences, and never read sensor noise as colour.
 Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
 Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.test.js. palette.js only if a test requires it.
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
+Review fixes 2026-12-07 11:41:
+1. The branch no longer merges cleanly: main has moved on (the measuring modules, the pipeline and the page wiring have merged). Resolve the conflicts, most likely in AGENTS.md or site/js/config.js. Keep main's side of every block and add this task's own changes beside it: the CONFIG.classify block, the naming.js layout-table row and the naming rule in AGENTS.md. Search the repository for leftover conflict markers. While in the AGENTS.md layout table, drop the outdated 'stub until T-017' wording from the illuminant.js row. If test/accuracy.test.js is present, check by reading that its expected names still hold with the new naming; where one does not, correct the scene or the expectation only if the new name is truly right, and say so in the report. The driver's node --test run covers classify, naming, shades, illuminant and agents tests.
+
+Report: Colour naming now first decides whether a colour is a grey (white, grey or black) or a real colour, then picks the nearest name only among names of the same kind. Slightly tinted greys stay grey, very dark navy and dark green get colour names instead of "Black", small channel differences that are only noise stay neutral, and pale pink and light blue keep their colour names. I could not run the tests here, so the driver's run is the first real check.
+
+Files changed: site/js/naming.js, site/js/config.js (new CONFIG.classify block), AGENTS.md, plus new test/classify.test.js. palette.js is unchanged.
+
+How it decides (naming.js):
+1. Neutral if every pair of linear channel differences is within noiseFloor (0.006) + 3·hypot(σi, σj). options.noise can be an [r,g,b] array, which is what pipeline.js gives, or an {r,g,b} object. If noise is zero or missing, only the floor applies.
+2. Otherwise a colour (chromatic) if OKLCH chroma is above neutralChroma(L). This is a straight-line threshold through the points [[0.3, 0.04], [0.6, 0.025], [1, 0.038]].
+3. Otherwise, if L < 0.4 and (max−min)/max of the linear channels ≥ 0.6, chromatic. This is the dark-colour rule.
+4. Otherwise neutral.
+
+How it picks a name:
+- Each palette reference goes through the same test without noise and joins either the neutral or the chromatic group, so every reference keeps its own name.
+- Neutral colours are matched by plain OKLab distance.
+- Chromatic colours darker than L 0.4 (input and references alike) are brightened towards L 0.4, keeping a quarter of the gap (darkKeep). This keeps the channel ratios. Without it, (10,45,20) was nearer to dark brown than to dark green, because the palette has no very dark references. The mapping is one-to-one, so no two references can land on the same point.
+- New exports: classifyColour(rgb, level, options) returns {name, runnerUp, margin, neutral}. runnerUp is the nearest other name in the same group; margin is the OKLab distance gap. neutralChroma(L) is also exported. nameColour(rgb, level, options) still works as before and returns the name.
+
+Before → after (worked out by hand, not run):
+- (10,15,50) Black → Blue
+- (10,45,20) Black → Green
+- (16,16,32) Black → Blue
+- (12,4,16) stays Black
+- Beige (245,245,220) stays neutral, so White at level 1 and Beige at level 2.
+- Charcoal is treated as neutral.
+
+Verification: hand-checked only.
+- test/classify.test.js covers every "Done when" item, plus runner-up and margin.
+- All 21 naming.test.js cases, reference self-naming and shades.test.js are unchanged and checked by hand.
+- Also look at test/illuminant.test.js: its SWEEP compares names after the correction gains. It relies on those gains being exactly 1 when one colour fills 60% or more of the view, which is what its comments say.
+- Cases closest to a threshold: pale pink (250,215,220) is about 0.004 chroma above it, and beige about 0.004 below it.
+
+Open choices for the owner:
+- All the threshold values are first guesses, not tested on a real phone.
+- runnerUp only looks within the same group. How close a colour is to the grey/colour cut-off is not returned.
 
 ### T-020 Combine the frame measurements and light correction into one reading
 - status: done
@@ -416,30 +452,111 @@ Report: The app now has one piece that takes camera frames one after another and
   - I updated the `pipeline.js` row in `AGENTS.md`. The `illuminant.js` row there still says "stub until T-017", which is out of date; I left it unchanged.
 
 ### T-021 Use the new measurement on the live page
-- status: running
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-020
 - branch: task/T-021-use-the-new-measurement-on-the-live-page
 - model: default
-- last-run: 2026-12-07 11:27 · running on contti · run 51
+- last-run: 2026-12-07 11:28 · awaiting-review · run 51
 
 Goal: The page collects consecutive camera frames and names the light-corrected colour; the centre box keeps showing the colour the camera sees.
 Done when: test/page.test.js, test/sample.test.js, test/pipeline.test.js and test/controls.test.js pass; the page code starts at most one frame loop and resets the pipeline on camera switch, flashlight toggle, restart and return to the page.
 Notes: Files: site/js/app.js. Do not edit site/js/config.js or site/js/naming.js.
 Collect each new video frame with requestVideoFrameCallback, with a timer fallback, and feed site/js/pipeline.js. For the light estimate draw the whole frame into a small canvas (CONFIG.illuminant.sampleSize) with image smoothing off. Keep a setInterval at CONFIG.sampleIntervalMs for updating the box and reading: pm/recipes/phone-check.py relies on it. Show "It's …" until ready; a stale frame callback must not start a second loop. Pass noise to nameColour(colour, level, {noise}). Changing shade level updates at once. Goes live on merge.
 
+Report: The live page now collects camera frames one after another and feeds them to the new measuring pipeline. It names the light-corrected colour and keeps the box showing the colour the camera sees, with "It's …" shown until enough frames are in. The measurement starts over when the camera is started, switched or restarted, when the flashlight is toggled, and when the user comes back to the page. I couldn't run the tests here, and the page hasn't been tried on a real phone.
+
+site/js/app.js, rewritten:
+- **Frame loop:** `collectFrame()` uses `video.requestVideoFrameCallback`, or `setTimeout(CONFIG.sampleIntervalMs)` where that isn't available. It crops the centre box at full resolution and draws the whole frame into a `CONFIG.illuminant.sampleSize` square canvas with `imageSmoothingEnabled = false`, set before every draw because resizing a canvas resets it. Then it calls `pipeline.addFrame(regionData, frameData)`. It never writes to the page.
+- **One loop at a time:** each `startFrameLoop()` takes a new number (`loopToken`). A callback holding an older number returns without scheduling another, so at most one loop is ever active. A new loop starts after each new stream because a callback still waiting on the old stream might never fire. A failed camera start bumps the number, which stops collecting.
+- **Display timer:** a single `setInterval(update, CONFIG.sampleIntervalMs)`, as before, which `phone-check.py` relies on. It fills the box from `reading.observed` and names `reading.colour` via `nameColour(colour, level, { noise })`. `naming.js` currently ignores the third argument, so passing noise changes nothing yet. Shade buttons rename at once from the last reading.
+- **Resets:** `resetMeasurement()` resets the pipeline, sets "It's …" and clears the box fill, so the camera shows through until the next reading. It runs in `show()` (start, restart, switch), after `toggleTorch()`, and whenever the page becomes visible again.
+- **Unused import:** `averageColour` is no longer imported in app.js; `sample.js` itself is unchanged.
+- **Other files:** added test/app.test.js, source-text checks covering the frame loop, the single display timer, the stale-callback guard and the reset points. Updated the app.js and pipeline.js rows in AGENTS.md.
+- **Not run:** I had no shell, so `node --test` and the phone-check recipe were not run. The driver should run test/page.test.js, test/sample.test.js, test/pipeline.test.js, test/controls.test.js and test/app.test.js. After merge, run the phone-check recipe.
+- **Open points:**
+  - (a) Frames are processed at the full camera rate (often 30 per second); the cost on a phone is unmeasured.
+  - (b) After a flashlight toggle the camera's exposure settles over several frames that land in the window. A short delay after the reset may be needed.
+  - (c) The comments in config.js and pipeline.js still say "not wired in". I left them because I wasn't allowed to edit those files.
+
 ### T-022 Compare old and new naming on made-up scenes
-- status: queued
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-020, T-019
+- branch: task/T-022-compare-old-and-new-naming-on-made-up-sc
 - model: default
+- last-run: 2026-12-07 11:41 · awaiting-review · run 56
 
 Goal: A repeatable before-and-after table showing what each method calls the same synthetic scenes: warm and cool light, glare, noisy dark, dark colours, a view mostly filled by one colour, and the cases the new method is known not to solve.
 Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
 Notes: Files: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js.
 Recipe on contti, bash, following the phone-check entry. Old method = one frame averaged by sample.js averageColour, then plain nearest reference in OKLab over PALETTE (reimplement in the script). New method = site/js/pipeline.js plus nameColour with noise. Use seeded noise so runs repeat. Known limits to include: a plain white wall filling the view under warm light, and a pale one-colour view that cannot be told from tinted light. Do not tune them away. Do not change site/.
+
+Report: The before-and-after colour-name table on made-up scenes is in place, including the two cases the new method is known not to solve. It has not been run here, and it does not yet include the new grey, dark-colour and noise rules, because that work is missing from this branch.
+
+|
+  - Files from run 55, unchanged this run: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js and test/recipe.test.js.
+  - Checks to run: `node --test test/accuracy.test.js test/recipe.test.js`, then the `accuracy-report` recipe. I had no shell and was given no check results.
+  - Contradiction: the task says this branch contains T-019, but it does not. `site/js/naming.js` ignores the third argument to `nameColour`, there is no `CONFIG.classify`, and there is no `test/classify.test.js`. I did not recreate any of it.
+  - By reading the code and rough hand calculation, I expect the 8 asserted scenes to get their expected names with the current naming. Judging from T-019's report, I expect the same after it merges. Neither has been run.
+  - Rerun the recipe after T-019 merges. The old column should not change, since the script has its own copy of plain nearest-colour naming; the new column may.
+  - The pale pink limit scene is lit neutrally, so the new method may well print the expected name there. Its limit is that the method cannot tell this view from tinted light, not that this particular run gets it wrong.
+  - All evidence is synthetic and says nothing about accuracy on a real phone.
+
+### T-023 Measure frame-processing cost on a phone
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: shows whether handling every camera frame keeps the page smooth or whether frames need thinning
+Notes: Proposed by the agent working on T-021 (run 51).
+Why not now: needs a real device and timing
+
+### T-024 Gate-closeness in the classification result
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: tell the confidence step how close a colour was to the grey/colour cut-off, not only to the next name
+Notes: Proposed by the agent working on T-019 (run 52).
+Why not now: the task fixed the return shape to {name, runnerUp, margin, neutral}
+
+### T-025 Real-phone check of the neutral thresholds
+- status: proposed
+- approved: no
+- purpose: backlog
+
+Goal: photograph greys, blacks under dim light, navy and dark green clothes and pale colours, then adjust CONFIG.classify
+Notes: Proposed by the agent working on T-019 (run 52).
+Why not now: needs a real device and photos; no real-light data exists yet
+
+### T-026 Judge how sure Fuible is about a colour name
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.3
+- blocked-by: T-019
+- model: default
+
+Goal: A pure piece takes a pipeline reading and the classification and says whether the name is solid or unsure, with the main reason.
+Done when: New test/confidence.test.js shows: a steady, well-exposed, clear-cut colour is sure; high frame-to-frame noise, heavy clipping, a very dark box, many rejected pixels, a near-tie between two names and a colour right at the grey/colour cut-off are each unsure and give the matching reason; a strong one-colour view with an untrusted light estimate stays sure; a borderline colour whose name flips under the configured warm or cool shift is unsure when the light estimate is untrusted. At least the clean, noisy, clipped and dark cases are built by feeding synthetic frames through site/js/pipeline.js, not by hand-written readings. test/classify.test.js, test/naming.test.js and test/shades.test.js pass.
+Notes: Files: site/js/confidence.js (new), site/js/naming.js, site/js/config.js (new CONFIG.confidence block), AGENTS.md, test/confidence.test.js. Not wired into app.js here. Suggested shape: judgeConfidence(reading, classification, options) -> {sure, score 0-1, reason: null | 'dark' | 'glare' | 'unsteady' | 'light' | 'close'}. Inputs are reading.noise and reading.stats from site/js/pipeline.js. Add to classifyColour's result, without changing existing fields, a figure for how close the colour is to the grey/colour cut-off, since margin only compares names within the same group. A low light-estimate reliability alone must not mean unsure: it is 0 whenever one colour fills the view, which is normal use. Count it only when a small warm or cool gain shift (its size in CONFIG.confidence) would change the name. reading.noise is the frame-to-frame variation of a many-pixel average and is often tiny, so choose the noise threshold from what the pipeline actually produces on noisy and flickering synthetic frames, and say in the report what range that was. All thresholds go in CONFIG.confidence.
+
+### T-027 Show a not-sure hint on the page
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.3
+- blocked-by: T-026
+- model: default
+
+Goal: When Fuible is unsure it still says "It's X" and adds one short hint on how to measure better; when sure, no hint.
+Done when: test/app.test.js, test/page.test.js, test/style.test.js, test/controls.test.js and test/confidence.test.js pass, with checks that the page wires the judgement in, hides the hint while waiting and after a reset, and does not tint or cover the camera view; a test of the hint-holding logic shows that the hint does not change on a single differing update and does change once the new state persists.
+Notes: Files: site/js/app.js, site/js/confidence.js (the small hint-holding helper), site/index.html, site/styles.css, site/js/config.js (hint texts and hold count), test/app.test.js, test/confidence.test.js. Provisional plain wording per reason, for example 'Not sure. Try more light.', 'Not sure. Avoid the glare.', 'Not sure. Hold steady.'. No torch-assisted or calibration controls yet. The hint must fit at 360x640 without pushing the buttons off screen. Keep the display setInterval that pm/recipes/phone-check.py relies on. Goes live on merge.
 
