@@ -49,7 +49,7 @@ Done when: test/app.test.js shows: Calibrate is offered when unsure, with or wit
 Notes: Files: site/js/app.js, site/index.html, site/styles.css, site/js/config.js (provisional texts), pm/recipes/phone-check.py, test files above. Use calibrationFrom and pipeline.setCalibration from site/js/calibration.js and pipeline.js. Provisional plain wording: 'Calibrate', 'Put something white or grey in the box', 'Use this', 'Cancel', 'Calibrated', 'Clear'. Kept for the session only, nothing stored. Goes live on merge.
 
 ### T-033 Compare flashlight off and on (logic and camera locking)
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
