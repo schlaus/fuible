@@ -480,29 +480,30 @@ site/js/app.js, rewritten:
   - (c) The comments in config.js and pipeline.js still say "not wired in". I left them because I wasn't allowed to edit those files.
 
 ### T-022 Compare old and new naming on made-up scenes
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-020, T-019
 - branch: task/T-022-compare-old-and-new-naming-on-made-up-sc
 - model: default
-- last-run: 2026-12-07 11:40 · running on contti · run 56
+- last-run: 2026-12-07 11:41 · awaiting-review · run 56
 
 Goal: A repeatable before-and-after table showing what each method calls the same synthetic scenes: warm and cool light, glare, noisy dark, dark colours, a view mostly filled by one colour, and the cases the new method is known not to solve.
 Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
 Notes: Files: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js.
 Recipe on contti, bash, following the phone-check entry. Old method = one frame averaged by sample.js averageColour, then plain nearest reference in OKLab over PALETTE (reimplement in the script). New method = site/js/pipeline.js plus nameColour with noise. Use seeded noise so runs repeat. Known limits to include: a plain white wall filling the view under warm light, and a pale one-colour view that cannot be told from tinted light. Do not tune them away. Do not change site/.
 
-Report: I added the `accuracy-report` recipe and a new accuracy test. They compare the old and new colour naming on 10 made-up scenes: warm and cool light, glare, noisy dark, a dark colour, a mostly-red view, and two known-limit cases. I couldn't run anything here, so none of it has been run and the expected names are untested.
+Report: The before-and-after colour-name table on made-up scenes is in place, including the two cases the new method is known not to solve. It has not been run here, and it does not yet include the new grey, dark-colour and noise rules, because that work is missing from this branch.
 
-- **New files:** `pm/recipes/accuracy-report.mjs`, `pm/recipes/accuracy-report.sh`, `test/accuracy.test.js`. I also edited `pm/recipes/recipes.json` and `test/recipe.test.js`.
-- **Unverified:** `test/accuracy.test.js` asserts that the new method gives the expected name for the 8 solvable scenes, and I chose those names without running them. The first run of that test, or of `accuracy-report`, may show a mismatch. A mismatch should be fixed by correcting the scene or its expected name. The pipeline and `site/` should not be changed.
-- **How it works:** The new method is `pipeline.js` over 20 frames with seeded noise, then `nameColour`. The old method is one frame through `averageColour`, then nearest reference in OKLab, reimplemented in the script.
-- **Output:** The recipe prints a heading saying the scenes are synthetic, then one `scene | expected | old | new` line per scene. Known-limit scenes carry a `KNOWN LIMIT` note.
-- **Known limits:** The two limit scenes are a white wall filling the view under warm light, and a pale pink view that looks like tinted light. Their results are reported but not asserted or tuned.
-- **Mismatch with the notes:** `site/js/naming.js` on this branch ignores a third argument to `nameColour`. The `{noise}` I pass is therefore currently unused. This contradicts the T-021 note that the naming takes noise into account.
-- **Checks to run:** `node --test test/accuracy.test.js test/recipe.test.js`, then the `accuracy-report` recipe.
+|
+  - Files from run 55, unchanged this run: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js and test/recipe.test.js.
+  - Checks to run: `node --test test/accuracy.test.js test/recipe.test.js`, then the `accuracy-report` recipe. I had no shell and was given no check results.
+  - Contradiction: the task says this branch contains T-019, but it does not. `site/js/naming.js` ignores the third argument to `nameColour`, there is no `CONFIG.classify`, and there is no `test/classify.test.js`. I did not recreate any of it.
+  - By reading the code and rough hand calculation, I expect the 8 asserted scenes to get their expected names with the current naming. Judging from T-019's report, I expect the same after it merges. Neither has been run.
+  - Rerun the recipe after T-019 merges. The old column should not change, since the script has its own copy of plain nearest-colour naming; the new column may.
+  - The pale pink limit scene is lit neutrally, so the new method may well print the expected name there. Its limit is that the method cannot tell this view from tinted light, not that this particular run gets it wrong.
+  - All evidence is synthetic and says nothing about accuracy on a real phone.
 
 ### T-023 Measure frame-processing cost on a phone
 - status: proposed
