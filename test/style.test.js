@@ -20,7 +20,7 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selectors, body
 // The last compound selector: the element a rule styles.
 const subject = (selector) => selector.split(/\s*[>+~]\s*|\s+/).pop();
 
-const VIEW = /^video(?![\w-])|[.#](view|video|box)(?![\w-])/;
+const VIEW = /^video(?![\w-])|[.#](view|video|box|corrected)(?![\w-])/;
 const SURROUNDINGS = /^(\*|html|:root|body|main)(?![\w-])|\.frame(?![\w-])/;
 const ONLY_VIEW = /[.#]view(?![\w-])/;
 const BOX = /[.#]box(?![\w-])/;
@@ -64,6 +64,34 @@ test('the centre box keeps its own fill, square corners and black and white outl
   assertNone(BOX, /^(background|border)(-.*)?$/, 'box');
   const shadows = rulesFor(BOX).flatMap((r) => [...r.body.matchAll(/box-shadow\s*:\s*([^;]+)/g)]);
   assert.deepEqual(shadows.map((m) => m[1].trim()), ['0 0 0 2px #fff, 0 0 0 4px #000']);
+});
+
+// property -> value for every declaration on the elements matching pattern.
+const declarations = (pattern) => rulesFor(pattern).flatMap((r) => r.body.split(';')
+  .filter((d) => d.includes(':'))
+  .map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]));
+
+test('the centre box keeps its size', () => {
+  const box = Object.fromEntries(declarations(BOX));
+  assert.equal(box.width, 'calc(var(--box-fraction) * 100%)');
+  assert.equal(box['aspect-ratio'], '1 / 1');
+  for (const property of ['height', 'padding', 'min-width', 'min-height', 'scale']) {
+    assert.equal(box[property], undefined, property);
+  }
+});
+
+test('the divider is horizontal at mid-height, solid black and white', () => {
+  // Exactly these declarations: the lower half, a black line below the middle
+  // and a white one above it. No fill (app.js sets it), radius or transparency.
+  assert.deepEqual(declarations(/[.#]corrected(?![\w-])/), [
+    ['position', 'absolute'],
+    ['left', '0'],
+    ['right', '0'],
+    ['top', '50%'],
+    ['bottom', '0'],
+    ['border-top', '1px solid #000'],
+    ['box-shadow', '0 -1px 0 #fff'],
+  ]);
 });
 
 test('no external fonts or files are loaded', () => {

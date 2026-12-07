@@ -1,6 +1,6 @@
 // Wiring: camera -> video -> every new frame into the measuring pipeline ->
-// box fill (the camera's colour) and "It's X" (the light-corrected colour),
-// plus flashlight, camera-switch and shade buttons.
+// box fill (upper half the camera's colour, lower half the light-corrected one)
+// and "It's X" (judged from the corrected colour), plus flashlight, camera-switch and shade buttons.
 //
 // Two loops with separate jobs:
 // - the frame loop (requestVideoFrameCallback, or a timer where that is missing)
@@ -18,6 +18,7 @@ import { nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
 const view = document.getElementById('view');
 const video = document.getElementById('video');
 const box = document.getElementById('box');
+const corrected = document.getElementById('corrected');
 const reading = document.getElementById('reading');
 const message = document.getElementById('message');
 
@@ -79,6 +80,7 @@ function resetMeasurement() {
   pipeline.reset();
   lastReading = null;
   box.style.backgroundColor = '';
+  corrected.style.backgroundColor = '';
   showName();
 }
 
@@ -130,13 +132,18 @@ function startFrameLoop() {
   schedule();
 }
 
-/** Display timer: box shows the camera's colour, the name the corrected one. */
+/** CSS fill for a colour; both halves use it, so equal colours match exactly. */
+function fill({ r, g, b }) {
+  return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
+}
+
+/** Display timer: camera colour above, corrected colour (and its name) below. */
 function update() {
   const result = pipeline.reading();
   if (!result) return;
   lastReading = result;
-  const { r, g, b } = result.observed;
-  box.style.backgroundColor = `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
+  box.style.backgroundColor = fill(result.observed);
+  corrected.style.backgroundColor = fill(result.colour);
   showName();
 }
 
