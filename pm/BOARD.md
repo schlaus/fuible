@@ -59,13 +59,15 @@ Verification needed: the node tests (app, page, style, recipe, controls) and pho
 - A hint that wraps to two lines still pushes the buttons down, because only one line is reserved.
 
 ### T-032 Offer calibration on the page
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.4
 - blocked-by: T-030, T-031
+- branch: task/T-032-offer-calibration-on-the-page
 - model: default
+- last-run: 2026-12-07 12:33 · running on contti · run 84
 
 Goal: When Fuible is unsure, the user can calibrate: put something white or grey in the box, confirm, and later names use that correction until it is cleared.
 Done when: test/app.test.js shows: Calibrate is offered when unsure, with or without a torch; once started, the steps stay on screen even if the reference reads as sure; confirming applies the calibration and restarts the measurement; a rejected reference says why and changes nothing; Cancel changes nothing; while calibrated a Clear control is shown; calibration is dropped on camera switch, camera restart and torch toggle. test/page.test.js, test/style.test.js, test/controls.test.js and test/recipe.test.js pass, with the new controls in phone-check's 360x640 fit check.
