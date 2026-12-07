@@ -72,7 +72,7 @@ Report: I added the "Publish site" workflow, which publishes site/ to GitHub Pag
 Files are .github/workflows/pages.yml and test/pages.test.mjs. I did not run the test, so the driver's `node --test` run is the first check. The workflow uses actions/checkout@v5, configure-pages@v5, upload-pages-artifact@v4 (path: site) and deploy-pages@v4. It uses the github-pages environment, the pages concurrency group and the three permissions (contents read, pages write, id-token write). The path filter holds only site/**. Nothing was created in site/. The owner still has to turn Pages on in Settings, Pages, with source GitHub Actions.
 
 ### T-010 Name a colour from the eleven basic colours
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 1.1
