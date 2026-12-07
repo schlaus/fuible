@@ -293,12 +293,14 @@ Report: The page now shows a line such as "RGB 12, 34, 56" directly under the co
   Existing limit, left unchanged: on screens shorter than about 39rem, the 13rem frame minimum gives a view of about 11.6rem. None of the three target sizes is that short.
 
 ### T-041 Add a footer with About and a GitHub link
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 3.1
 - blocked-by: T-040
+- branch: task/T-041-add-a-footer-with-about-and-a-github-lin
 - model: default
+- last-run: 2026-12-07 14:01 · running on contti · run 105
 
 Goal: A footer offers an About link that opens a popover describing the project, and a link to the project's GitHub repository.
 Done when: The page has a footer with an About control that opens a popover (native HTML popover, closable by a close button, tapping outside or Escape) and a link to https://github.com/schlaus/fuible. Tests allow exactly that one outside address and still refuse every other. pm/recipes/phone-check.py checks that both footer controls fit without scrolling at all three sizes, that the popover is not visible while closed, and that once opened it is within the screen, and saves a picture of it open; tests cover the footer markup.
