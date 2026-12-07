@@ -385,7 +385,7 @@ Limits:
 - branch: task/T-019-name-colours-with-neutral-dark-colour-an
 - model: default
 - consult-question: Which ordinary pale, dark or muted colours would the neutral threshold now call Grey or Black, or pull from Grey into a hue?
-- last-run: 2026-12-07 11:42 · running on heze · run 59
+- last-run: 2026-12-07 11:45 · running on contti · run 63
 
 Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark colours by relative channel differences, and never read sensor noise as colour.
 Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
@@ -393,40 +393,32 @@ Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.tes
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
 Review fixes 2026-12-07 11:41:
 1. The branch no longer merges cleanly: main has moved on (the measuring modules, the pipeline and the page wiring have merged). Resolve the conflicts, most likely in AGENTS.md or site/js/config.js. Keep main's side of every block and add this task's own changes beside it: the CONFIG.classify block, the naming.js layout-table row and the naming rule in AGENTS.md. Search the repository for leftover conflict markers. While in the AGENTS.md layout table, drop the outdated 'stub until T-017' wording from the illuminant.js row. If test/accuracy.test.js is present, check by reading that its expected names still hold with the new naming; where one does not, correct the scene or the expectation only if the new name is truly right, and say so in the report. The driver's node --test run covers classify, naming, shades, illuminant and agents tests.
+Review fixes 2026-12-07 11:44:
+1. Pale greens and pale purples that pass the neutral gate are pulled to the wrong hue, because the chromatic references have no pale green or pale purple. By hand calculation from main's palette (not run), sRGB (210,240,210) and (225,215,245) both come out as Blue at level 1. Fix it in site/js/palette.js, which this fix allows you to edit: add a few sourced pale references to the basic names (for example Material green 100 (200,230,201) for Green and Material deep purple 100 (209,196,233) for Purple). Check by calculation that each new reference passes the chromatic gate without noise and is the nearest one for the example colours. In test/classify.test.js, assert that (210,240,210) is Green at level 1 and (225,215,245) is Purple at level 1. At levels 2 and 3, assert a name from the same hue family (not Blue, Beige, White or Grey). Also assert that pale pink, light blue and a pale yellow such as (255,249,196) keep their own hue. Leave the neutral thresholds as they are: very faint tints such as (220,240,220) may stay White. test/naming.test.js and test/shades.test.js must pass unchanged. The driver's node --test run covers these.
 
-Report: Colour naming now first decides whether a colour is a grey (white, grey or black) or a real colour, then picks the nearest name only among names of the same kind. Slightly tinted greys stay grey, very dark navy and dark green get colour names instead of "Black", small channel differences that are only noise stay neutral, and pale pink and light blue keep their colour names. I could not run the tests here, so the driver's run is the first real check.
+Report: The app now names colours in two steps. It first decides whether a colour is a grey (or black or white) or a real colour, using rules for greys, very dark colours and camera noise. It then picks the closest name among colours of that same kind. This round I fixed the clash with the latest main in the project guide, so the branch merges cleanly again, and checked that the new naming fits the measuring code that is now on the page.
 
-Files changed: site/js/naming.js, site/js/config.js (new CONFIG.classify block), AGENTS.md, plus new test/classify.test.js. palette.js is unchanged.
+Whole task as it stands:
+- `site/js/naming.js`: exports `classifyColour(rgb, level, {noise})`, which returns `{name, runnerUp, margin, neutral}`. It works in OKLCH (using `site/js/color.js`) and decides neutral or chromatic first:
+  - Channel differences within a noise allowance count as neutral. The allowance is the absolute `noiseFloor` or `noiseSigmas` times the reported per-channel noise, whichever is larger, so the floor still applies when noise reads zero or is missing.
+  - The neutral chroma threshold depends on lightness.
+  - Below `darkLightness`, a colour is also chromatic when its relative linear channel spread reaches `darkRelative`. Dark colours are matched as if lit up toward that lightness.
+  - The nearest reference is then picked in OKLab only among references that pass the same gate without noise, so every reference keeps its own name.
+  - `nameColour(rgb, level, options)` is unchanged as the entry point. Noise can be given as an `[r,g,b]` array or as `{r,g,b}`.
+- `site/js/config.js`: the `CONFIG.classify` block (noiseFloor 0.006, noiseSigmas 3, neutralChroma points, darkLightness 0.4, darkRelative 0.6, darkKeep 0.25).
+- `test/classify.test.js`: covers slightly tinted greys, dark navy and dark green, near-black and mid grey within noise, pale pink and light blue at every level, every reference named as itself, and the runner-up and margin.
 
-How it decides (naming.js):
-1. Neutral if every pair of linear channel differences is within noiseFloor (0.006) + 3·hypot(σi, σj). options.noise can be an [r,g,b] array, which is what pipeline.js gives, or an {r,g,b} object. If noise is zero or missing, only the floor applies.
-2. Otherwise a colour (chromatic) if OKLCH chroma is above neutralChroma(L). This is a straight-line threshold through the points [[0.3, 0.04], [0.6, 0.025], [1, 0.038]].
-3. Otherwise, if L < 0.4 and (max−min)/max of the linear channels ≥ 0.6, chromatic. This is the dark-colour rule.
-4. Otherwise neutral.
+This round:
+- Resolved the AGENTS.md conflict. I kept main's `app.js` row and main's `config.js` row, and added "measuring and `classify` thresholds" to the config row. The `naming.js` row and the naming rule are kept.
+- Replaced the illuminant.js row's "stub until T-017" with a description of what the module now does.
+- A repository-wide search found no leftover conflict markers.
+- `test/accuracy.test.js` does not exist, so there were no expected names to check.
+- Compatibility checked by reading:
+  - main's `app.js` calls `nameColour(lastReading.colour, level, { noise: lastReading.noise })`. The pipeline passes `colour` as `{r,g,b}` sRGB and `noise` as a linear `[r,g,b]` array, and both formats are supported.
+  - `test/illuminant.test.js` compares names before and after correction when one colour covers 60–100% of the view. In that case reliability is about 0, so the gains are about 1 and the names should not change.
+  - `test/agents.test.js` path and module checks should still pass: every `site/js` module is listed and every named path exists.
 
-How it picks a name:
-- Each palette reference goes through the same test without noise and joins either the neutral or the chromatic group, so every reference keeps its own name.
-- Neutral colours are matched by plain OKLab distance.
-- Chromatic colours darker than L 0.4 (input and references alike) are brightened towards L 0.4, keeping a quarter of the gap (darkKeep). This keeps the channel ratios. Without it, (10,45,20) was nearer to dark brown than to dark green, because the palette has no very dark references. The mapping is one-to-one, so no two references can land on the same point.
-- New exports: classifyColour(rgb, level, options) returns {name, runnerUp, margin, neutral}. runnerUp is the nearest other name in the same group; margin is the OKLab distance gap. neutralChroma(L) is also exported. nameColour(rgb, level, options) still works as before and returns the name.
-
-Before → after (worked out by hand, not run):
-- (10,15,50) Black → Blue
-- (10,45,20) Black → Green
-- (16,16,32) Black → Blue
-- (12,4,16) stays Black
-- Beige (245,245,220) stays neutral, so White at level 1 and Beige at level 2.
-- Charcoal is treated as neutral.
-
-Verification: hand-checked only.
-- test/classify.test.js covers every "Done when" item, plus runner-up and margin.
-- All 21 naming.test.js cases, reference self-naming and shades.test.js are unchanged and checked by hand.
-- Also look at test/illuminant.test.js: its SWEEP compares names after the correction gains. It relies on those gains being exactly 1 when one colour fills 60% or more of the view, which is what its comments say.
-- Cases closest to a threshold: pale pink (250,215,220) is about 0.004 chroma above it, and beige about 0.004 below it.
-
-Open choices for the owner:
-- All the threshold values are first guesses, not tested on a real phone.
-- runnerUp only looks within the same group. How close a colour is to the grey/colour cut-off is not returned.
+I had no shell this round, so I have not run any tests myself. The driver should look at `test/classify.test.js`, `test/naming.test.js`, `test/shades.test.js`, `test/illuminant.test.js`, `test/agents.test.js` and `test/app.test.js`.
 
 ### T-020 Combine the frame measurements and light correction into one reading
 - status: done
@@ -515,15 +507,6 @@ Report: The before-and-after colour-name table on made-up scenes is in place, in
 Goal: shows whether handling every camera frame keeps the page smooth or whether frames need thinning
 Notes: Proposed by the agent working on T-021 (run 51).
 Why not now: needs a real device and timing
-
-### T-024 Gate-closeness in the classification result
-- status: proposed
-- approved: no
-- purpose: backlog
-
-Goal: tell the confidence step how close a colour was to the grey/colour cut-off, not only to the next name
-Notes: Proposed by the agent working on T-019 (run 52).
-Why not now: the task fixed the return shape to {name, runnerUp, margin, neutral}
 
 ### T-025 Real-phone check of the neutral thresholds
 - status: proposed
