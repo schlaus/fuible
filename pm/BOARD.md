@@ -290,13 +290,13 @@ Report: Added a "phone-check" recipe that opens the page with a pretend camera a
   The live check tests whatever is currently published at the public address, not this branch.
 
 ### T-016 Lay out the modules for the new measuring pipeline
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - branch: task/T-016-lay-out-the-modules-for-the-new-measurin
 - model: default
-- last-run: 2026-12-07 11:20 · running on heze · run 45
+- last-run: 2026-12-07 11:20 · awaiting-review · run 45
 
 Goal: Create the shared colour maths and the empty modules for light estimation, robust measuring and their combination, so that later tasks can be built side by side. The live page behaves exactly as before.
 Done when: New test/color.test.js passes (round trips, linearisation, OKLab and OKLCH of known colours); the existing test/sample.test.js, test/naming.test.js, test/page.test.js and test/agents.test.js pass unchanged.
@@ -310,17 +310,9 @@ Add starting values to config.js in separate blocks: frames {window 20, min 15};
 Review fixes 2026-12-07 11:19:
 1. The merge test failed on one assertion: 'linearToSrgb clamps' in test/color.test.js (around line 24) compares with strictEqual, but linearToSrgb of a value clamped to 1 gives 254.99999999999997, not 255. This is floating-point rounding. In that test, compare with a small tolerance (for example Math.abs(actual - expected) < 1e-9). Check the file's other exact comparisons of computed floating-point values and treat them the same way. Do not loosen other assertions or change the colour maths. The driver's node --test run covers it.
 
-Report: Added the shared colour maths module, empty stubs for light estimation, robust measuring and the combined pipeline, starting values in the config, and a new colour test file. Nothing is wired into the live page. I couldn't run any tests, so none of this has been checked.
+Report: The shared colour maths module and the empty modules for light estimation, frame measuring and combining them are in place, with starting settings and their place in the project layout documented; the live page behaves as before. This round fixed the one test that failed on a tiny rounding difference by letting it accept that difference; no other checks were loosened and the colour maths is unchanged.
 
-The changes are:
-- `site/js/color.js` is new. It has sRGB to linear (including a byte lookup), linear to sRGB, linear to OKLab, OKLab back to linear, and OKLab to OKLCH.
-- `sample.js` and `naming.js` now use `color.js`, and `naming.js` still exports `rgbToOklab`. The maths is unchanged.
-- `illuminant.js`, `measure.js` and `pipeline.js` are stubs with the agreed signatures and harmless return values. The pipeline's `reading()` always returns null.
-- `config.js` has new `frames`, `illuminant` and `measure` blocks, and the existing values are untouched.
-- `AGENTS.md` lists the four new modules in its layout table.
-- `test/color.test.js` covers linearisation, round trips and OKLab/OKLCH of white, black, red, blue and grey. Its expected values (for example red L≈0.628, C≈0.2577, h≈29.2) come from published OKLab references, not from a run, so a tolerance may need adjusting.
-- To verify, run the test files `color`, `sample`, `naming`, `page` and `agents`.
-- The `dominanceLow`/`dominanceHigh` thresholds, `clipLimit` and `darkLimit` are placeholders for T-017 to tune.
+Whole task: site/js/color.js holds the shared conversions (sRGB↔linear with 0-255 in and 0-1 out, linear RGB↔OKLab, OKLab→OKLCH). sample.js and naming.js use it, and naming.js still exports rgbToOklab. site/js/illuminant.js, measure.js and pipeline.js are documented stubs with harmless bodies that match the interfaces in the task notes. None are wired into app.js. config.js has separate new blocks for frames, illuminant and measure, and the existing CONFIG values are kept. AGENTS.md lists the new modules in its layout table. Review fix: in test/color.test.js, 'linearToSrgb clamps' now uses the file's existing close() helper with eps 1e-9 instead of assert.equal, for both the 255 and the 0 case. All other comparisons of calculated numbers in the file already used close(). I did not run anything in this session, so verification relies on the driver's node --test run (test/color.test.js, plus the unchanged sample, naming, page and agents tests).
 
 ### T-017 Estimate the room's light from the whole frame and correct for it
 - status: awaiting-review
