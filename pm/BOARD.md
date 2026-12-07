@@ -52,15 +52,6 @@ Goal: one file telling unattended agents how to build, test and lay out work in 
 Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
 
-### T-006 Add a .gitignore for the stack
-- status: proposed
-- approved: no
-- purpose: backlog
-
-Goal: build output and dependency folders stay out of commits
-Notes: Proposed by the agent working on T-001 (run 1).
-Why not now: depends on decision (2)
-
 ### T-007 Configure driver verification checks
 - status: proposed
 - approved: no
