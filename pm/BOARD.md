@@ -106,13 +106,15 @@ Files: package.json (private, type module, no dependencies, "test": "node --test
 - Unresolved naming choices: no reference points for cyan/teal, magenta, olive, beige/tan or salmon, which people name differently from each other. Whichever reference point is nearest decides these for now.
 
 ### T-011 Camera page with the centre colour box and "It's X"
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 1.1
 - blocked-by: T-010
+- branch: task/T-011-camera-page-with-the-centre-colour-box-a
 - model: default
 - consult-question: Does the sampled video region match the on-screen centre box for both landscape and portrait video inside the square view?
+- last-run: 2026-12-07 10:26 · running on telekkari-pc · run 13
 
 Goal: Opening the page on a phone shows a logo placeholder, a square view from the back camera, a bordered centre box filled with the average colour of that part of the image, and "It's X" below, updating live.
 Done when: The driver's checks pass: test/sample.test.js (with box fraction 0.2: a 1280x720 video samples a 144 square at x 568, y 288; 720x1280 samples 144 at x 288, y 568; 720x720 samples 144 at x 288, y 288; an odd-sized video gives a whole-pixel square inside the frame, centred within one pixel; a video with zero width or height is not sampled; the average of known pixels is right); test/camera.test.js (with fake media devices: the back camera is requested, no audio; refusal and a missing camera give a readable message state); test/page.test.js (every element id app.js uses exists in site/index.html; the on-screen box size comes from the same config value as the sampled fraction; the page loads only relative URLs).
