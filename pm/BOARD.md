@@ -272,11 +272,13 @@ Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.te
 Owner request: D-3
 
 ### T-042 Recipe that renders the logo to a picture on a branch
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 3.2
+- branch: task/T-042-recipe-that-renders-the-logo-to-a-pictur
 - model: default
+- last-run: 2026-12-07 13:54 · running on isokone · run 98
 
 Goal: A recipe turns the logo into a PNG on a separate branch, so the restyle can be directed from what the logo actually looks like.
 Done when: pm/recipes/recipes.json has a recipe logo-render (machine contti, shell bash, effect repo-branch, branch shots/logo, timeout 5m, output shots/logo.png). Its script renders site/svg/fuible-logo.svg on a white background, about 1000 pixels wide, to shots/logo.png, commits it and pushes it to the branch named in PM_RECIPE_BRANCH. The shell script exits non-zero before doing anything else when that variable is empty or does not start with shots/. test/recipe.test.js covers the manifest entry, that the script files exist, and runs the shell script to show both refusals.
