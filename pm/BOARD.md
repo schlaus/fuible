@@ -264,12 +264,14 @@ Verification: I could not run node --test or phone-check in this session; both a
 Unresolved: whether the logo could be bigger than 4rem on taller screens. I kept it fixed to keep the fit at 360x640 safe; the phone-check shots will show the spare room.
 
 ### T-040 Show RGB values under the colour name
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 3.1
 - blocked-by: T-039
+- branch: task/T-040-show-rgb-values-under-the-colour-name
 - model: default
+- last-run: 2026-12-07 13:58 · running on contti · run 103
 
 Goal: Below "It's X" the page shows the RGB values of the colour that was named.
 Done when: A line such as "RGB 12, 34, 56" directly under the name shows the rounded values of the corrected colour (the lower half of the box, including a held flashlight comparison result). It is blank while the name is waiting and keeps its height, so nothing jumps. Tests in test/app.test.js cover the shown values, the waiting state and the held comparison; test/page.test.js covers its place in the page. pm/recipes/phone-check.py includes the line in its fit checks with the widest value (255, 255, 255).
