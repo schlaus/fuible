@@ -488,14 +488,14 @@ site/js/app.js, rewritten:
   - (c) The comments in config.js and pipeline.js still say "not wired in". I left them because I wasn't allowed to edit those files.
 
 ### T-022 Compare old and new naming on made-up scenes
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-020, T-019
 - branch: task/T-022-compare-old-and-new-naming-on-made-up-sc
 - model: default
-- last-run: 2026-12-07 11:52 · running on contti · run 66
+- last-run: 2026-12-07 11:55 · awaiting-review · run 66
 
 Goal: A repeatable before-and-after table showing what each method calls the same synthetic scenes: warm and cool light, glare, noisy dark, dark colours, a view mostly filled by one colour, and the cases the new method is known not to solve.
 Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
@@ -506,16 +506,32 @@ Review fixes 2026-12-07 11:51:
 2. Keep the pale pink row and add its twin: a white surface filling the view under a pink tint, producing the same pixels as the pale pink row, with expected White. Mark the pair as a known limit, since identical pixels cannot satisfy both. Do not tune it away.
 3. Add very dark navy and very dark green scenes (about sRGB (10,15,50) and (10,45,20), converted to linear for the target), expected Blue and Green, so the table shows how dark colours are handled. Update the scene list in test/accuracy.test.js to match. The driver's node --test run covers test/accuracy.test.js and test/recipe.test.js.
 
-Report: The before-and-after colour-name table on made-up scenes is in place, including the two cases the new method is known not to solve. It has not been run here, and it does not yet include the new grey, dark-colour and noise rules, because that work is missing from this branch.
+Report: The before-and-after table on made-up scenes now also has very dark navy and very dark green, and a "white wall under pink light" row whose pixels are exactly the same as the "pale pink wall" row. The pair is marked as a known limit because one of the two names has to be wrong. By hand calculation the new naming rules (now on this branch) still give the expected name for every solvable scene, but nothing could be run here.
 
-|
-  - Files from run 55, unchanged this run: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js and test/recipe.test.js.
-  - Checks to run: `node --test test/accuracy.test.js test/recipe.test.js`, then the `accuracy-report` recipe. I had no shell and was given no check results.
-  - Contradiction: the task says this branch contains T-019, but it does not. `site/js/naming.js` ignores the third argument to `nameColour`, there is no `CONFIG.classify`, and there is no `test/classify.test.js`. I did not recreate any of it.
-  - By reading the code and rough hand calculation, I expect the 8 asserted scenes to get their expected names with the current naming. Judging from T-019's report, I expect the same after it merges. Neither has been run.
-  - Rerun the recipe after T-019 merges. The old column should not change, since the script has its own copy of plain nearest-colour naming; the new column may.
-  - The pale pink limit scene is lit neutrally, so the new method may well print the expected name there. Its limit is that the method cannot tell this view from tinted light, not that this particular run gets it wrong.
-  - All evidence is synthetic and says nothing about accuracy on a real phone.
+- T-019 check: it is on this branch. site/js/naming.js exports classifyColour, CONFIG.classify is in site/js/config.js and test/classify.test.js exists. Nothing was recreated and site/ is unchanged.
+- Expected names re-checked by hand against CONFIG.classify and the level-1 palette:
+  - The grey cards after correction come out near linear 0.205 with channel differences inside the 0.006 floor, so they read as neutral and Grey.
+  - noisy-dark is neutral at L about 0.16, so Black.
+  - dark-green under warm light is at L about 0.41, so it is not lifted, with C about 0.115, giving Green.
+  - The red and green scenes are clear.
+  - No expectation changed and no new limit was found.
+- Changes to pm/recipes/accuracy-report.mjs:
+  - New scenes `very-dark-navy` and `very-dark-green`, with targets set by `srgbToLinear` from (10,15,50) and (10,45,20), under neutral light with 10% fill.
+  - New scene `white-under-pink-light`: target [1,1,1] under light [0.7,0.45,0.5], with `sameNoiseAs: 'pale-pink-view'`. The products are identical in floating point and the seed is shared, so the frames are byte-identical.
+  - The pair shares a known-limit note.
+  - The seed is now 1000 + the index of the scene (or of its `sameNoiseAs` scene). Inserting the dark scenes moved mostly-red and the two old limit scenes to new seeds. That is harmless: mostly-red is uncorrected and red, and the limit scenes are not asserted.
+  - Each result now also carries `observed`. The printed table is unchanged in format.
+- Expected results, all by hand:
+  - very-dark-navy: old Black (distance about 0.09 to (33,33,33)). New Blue: the colour is lifted towards L 0.4 and lands nearest midnightblue (about 0.064).
+  - very-dark-green: old Black (about 0.063). New Green: nearest darkgreen at about 0.096, against dark brown at about 0.115.
+  - The pale pink pair: both rows say Pink from the new method, but only narrowly (lightpink about 0.060, Material deep purple 100 about 0.065).
+  - white-wall-warm: probably Yellow from the new method (C about 0.042, above the 0.036 neutral limit). It is a known limit and not asserted.
+- test/accuracy.test.js now:
+  - asserts the exact scene list (10 solvable, then 3 known limits);
+  - asserts expected equals new for each solvable scene, and expects Blue and Green for the two dark scenes;
+  - checks that the twin pair has the same observed colour and the same old and new names, with expected Pink and White.
+- I had no shell, so none of this was run. Checks needed: `node --test test/accuracy.test.js test/recipe.test.js`, then the accuracy-report recipe. If very-dark-navy or very-dark-green fails, the classifier really gets it wrong. In that case keep the expected name and mark the scene as a known limit; do not change site/.
+- All of this is synthetic and says nothing about real phones.
 
 ### T-023 Measure frame-processing cost on a phone
 - status: proposed
