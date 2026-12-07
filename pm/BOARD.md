@@ -315,7 +315,7 @@ Report: The shared colour maths module and the empty modules for light estimatio
 Whole task: site/js/color.js holds the shared conversions (sRGB↔linear with 0-255 in and 0-1 out, linear RGB↔OKLab, OKLab→OKLCH). sample.js and naming.js use it, and naming.js still exports rgbToOklab. site/js/illuminant.js, measure.js and pipeline.js are documented stubs with harmless bodies that match the interfaces in the task notes. None are wired into app.js. config.js has separate new blocks for frames, illuminant and measure, and the existing CONFIG values are kept. AGENTS.md lists the new modules in its layout table. Review fix: in test/color.test.js, 'linearToSrgb clamps' now uses the file's existing close() helper with eps 1e-9 instead of assert.equal, for both the 255 and the 0 case. All other comparisons of calculated numbers in the file already used close(). I did not run anything in this session, so verification relies on the driver's node --test run (test/color.test.js, plus the unchanged sample, naming, page and agents tests).
 
 ### T-017 Estimate the room's light from the whole frame and correct for it
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.1
