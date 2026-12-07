@@ -52,15 +52,6 @@ Goal: one file telling unattended agents how to build, test and lay out work in 
 Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
 
-### T-005 Add a test runner with one passing test
-- status: proposed
-- approved: no
-- purpose: backlog
-
-Goal: running the test command passes with one sample test, so the driver has something real to check
-Notes: Proposed by the agent working on T-001 (run 1).
-Why not now: needs the scaffold first
-
 ### T-006 Add a .gitignore for the stack
 - status: proposed
 - approved: no
