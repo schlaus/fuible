@@ -146,14 +146,14 @@ Files: site/index.html, site/styles.css, site/js/config.js, site/js/sample.js, s
 - No screenshot is included, because I couldn't open the page.
 
 ### T-012 Buttons for more and fewer shades
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 1.2
 - blocked-by: T-011
 - branch: task/T-012-buttons-for-more-and-fewer-shades
 - model: default
-- last-run: 2026-12-07 10:30 · awaiting-review · run 14
+- last-run: 2026-12-07 10:34 · running on contti · run 18
 
 Goal: Pressing "more shades" makes the app answer with finer colour names, and "fewer shades" goes back.
 Done when: The driver's checks pass test/shades.test.js (each level contains all names of the level below; every added shade's own reference colour is named as that shade at its level; level 1 still gives only the eleven; the level cannot go below 1 or above 3), and the existing test/naming.test.js and test/page.test.js still pass.
