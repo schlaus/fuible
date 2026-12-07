@@ -53,19 +53,23 @@ Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
 
 ### T-009 Publish the site folder to GitHub Pages
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 1.1
 - branch: task/T-009-publish-the-site-folder-to-github-pages
 - model: default
-- last-run: 2026-12-07 10:23 · running on heze · run 7
+- last-run: 2026-12-07 10:23 · awaiting-review · run 7
 
 Goal: Changes under site/ on main are published to GitHub Pages by a GitHub Actions workflow.
 Done when: The driver's checks pass test/pages.test.mjs, which reads the workflow file and confirms: it is triggered by pushes to main limited to site/** and by manual dispatch; it uploads site/ as the Pages artifact and deploys it; its permissions are only contents read, pages write and id-token write.
 Notes: Files: .github/workflows/pages.yml, test/pages.test.mjs
 Name the workflow "Publish site". Use actions/checkout@v5, actions/configure-pages@v5, actions/upload-pages-artifact@v4 and actions/deploy-pages@v4, the github-pages environment and a pages concurrency group. Do not add the workflow file itself to the path filter: site/ may not exist yet when this merges.
 The test uses only Node built-ins, with the .mjs extension (there may be no package.json yet), and normalises CRLF to LF before matching. Do not create anything in site/.
+
+Report: I added the "Publish site" workflow, which publishes site/ to GitHub Pages when site/** changes on main or when someone runs it by hand. I also added a test that checks the workflow file.
+
+Files are .github/workflows/pages.yml and test/pages.test.mjs. I did not run the test, so the driver's `node --test` run is the first check. The workflow uses actions/checkout@v5, configure-pages@v5, upload-pages-artifact@v4 (path: site) and deploy-pages@v4. It uses the github-pages environment, the pages concurrency group and the three permissions (contents read, pages write, id-token write). The path filter holds only site/**. Nothing was created in site/. The owner still has to turn Pages on in Settings, Pages, with source GitHub Actions.
 
 ### T-010 Name a colour from the eleven basic colours
 - status: running
