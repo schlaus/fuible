@@ -276,16 +276,20 @@ Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.te
 Owner request: D-3
 
 ### T-042 Recipe that renders the logo to a picture on a branch
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 3.2
 - branch: task/T-042-recipe-that-renders-the-logo-to-a-pictur
 - model: default
-- last-run: 2026-12-07 13:54 · running on isokone · run 98
+- last-run: 2026-12-07 13:56 · awaiting-review · run 98
 
 Goal: A recipe turns the logo into a PNG on a separate branch, so the restyle can be directed from what the logo actually looks like.
 Done when: pm/recipes/recipes.json has a recipe logo-render (machine contti, shell bash, effect repo-branch, branch shots/logo, timeout 5m, output shots/logo.png). Its script renders site/svg/fuible-logo.svg on a white background, about 1000 pixels wide, to shots/logo.png, commits it and pushes it to the branch named in PM_RECIPE_BRANCH. The shell script exits non-zero before doing anything else when that variable is empty or does not start with shots/. test/recipe.test.js covers the manifest entry, that the script files exist, and runs the shell script to show both refusals.
 Notes: Files: pm/recipes/recipes.json, pm/recipes/logo-render.sh, pm/recipes/logo-render.py, test/recipe.test.js. Use system python3 with playwright.sync_api as pm/recipes/phone-check.py does; install nothing. The script runs from the root of a fresh checkout. Commit with a neutral identity passed on the command line (name 'fuible recipe', email recipe@example.invalid). Force-push is acceptable only to the PM_RECIPE_BRANCH picture branch. Never push to main. The refusal test must not need Playwright or reach git.
 Owner request: D-3
+
+Report: Added a recipe that draws the logo as a 1000-pixel-wide picture on white and puts it alone on the shots/logo branch, and refuses to run unless it is given a shots/ branch. Tests cover the recipe entry and both refusals, but they have not been run yet.
+
+Files: pm/recipes/recipes.json (logo-render entry: machine contti, shell bash, script pm/recipes/logo-render.sh, timeout 5m, effect repo-branch, branch shots/logo, outputs ["shots/logo.png"]), pm/recipes/logo-render.sh, pm/recipes/logo-render.py, test/recipe.test.js. The sh script checks PM_RECIPE_BRANCH first and exits 2 if it is empty or does not match shots/?* (so a bare shots/ is also refused). It then runs python3 pm/recipes/logo-render.py, which uses Playwright Chromium to draw the SVG from a data URL in an img sized 1000x(1000*855/1344≈636) from the viewBox on #fff and screenshots that element. It exits non-zero if the image does not load. The push builds a single-file orphan commit with hash-object/mktree/commit-tree (identity set with -c user.name/user.email), so the checkout's HEAD, index and working tree are untouched, then runs git push --force origin "$commit:refs/heads/$branch". Tests: manifest fields; both files exist; static checks of identity, push line, no "main" in the script, WIDTH = 1000, white background; spawnSync('bash', ...) with PM_RECIPE_BRANCH '', 'main' and 'shots/', expecting a non-zero exit, a refusal message on stderr and empty stdout (which shows python3 and git were never reached). Not run: I had no shell, so I have no evidence the tests pass. Needs: npm test / node --test test/recipe.test.js with bash on PATH. The new "branch" field in the manifest is assumed to be what the runner expects for effect repo-branch; nothing in the repo checks it. The first real run on contti will confirm the picture and that pushing to origin works.
 
