@@ -564,7 +564,7 @@ Notes: Proposed by the agent working on T-019 (run 52).
 Why not now: needs a real device and photos; no real-light data exists yet
 
 ### T-026 Judge how sure Fuible is about a colour name
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -572,11 +572,15 @@ Why not now: needs a real device and photos; no real-light data exists yet
 - blocked-by: T-019
 - branch: task/T-026-judge-how-sure-fuible-is-about-a-colour
 - model: default
-- last-run: 2026-12-07 11:57 · running on contti · run 69
+- last-run: 2026-12-07 12:03 · awaiting-review · run 69
 
 Goal: A pure piece takes a pipeline reading and the classification and says whether the name is solid or unsure, with the main reason.
 Done when: New test/confidence.test.js shows: a steady, well-exposed, clear-cut colour is sure; high frame-to-frame noise, heavy clipping, a very dark box, many rejected pixels, a near-tie between two names and a colour right at the grey/colour cut-off are each unsure and give the matching reason; a strong one-colour view with an untrusted light estimate stays sure; a borderline colour whose name flips under the configured warm or cool shift is unsure when the light estimate is untrusted. At least the clean, noisy, clipped and dark cases are built by feeding synthetic frames through site/js/pipeline.js, not by hand-written readings. test/classify.test.js, test/naming.test.js and test/shades.test.js pass.
 Notes: Files: site/js/confidence.js (new), site/js/naming.js, site/js/config.js (new CONFIG.confidence block), AGENTS.md, test/confidence.test.js. Not wired into app.js here. Suggested shape: judgeConfidence(reading, classification, options) -> {sure, score 0-1, reason: null | 'dark' | 'glare' | 'unsteady' | 'light' | 'close'}. Inputs are reading.noise and reading.stats from site/js/pipeline.js. Add to classifyColour's result, without changing existing fields, a figure for how close the colour is to the grey/colour cut-off, since margin only compares names within the same group. A low light-estimate reliability alone must not mean unsure: it is 0 whenever one colour fills the view, which is normal use. Count it only when a small warm or cool gain shift (its size in CONFIG.confidence) would change the name. reading.noise is the frame-to-frame variation of a many-pixel average and is often tiny, so choose the noise threshold from what the pipeline actually produces on noisy and flickering synthetic frames, and say in the report what range that was. All thresholds go in CONFIG.confidence.
+
+Report: Added a pure piece that judges whether a colour name is solid or unsure and gives the main reason: too dark, glare, a mixed box, unsteady frames, untrusted light that would change the name, or a close call. Colour classification now also reports how close a colour is to the grey/colour cut-off. Tests are written but could not be run in this session, which had no shell.
+
+Files: site/js/confidence.js (new), site/js/naming.js (classifyColour now also returns cutoffMargin, found by bisection along the line through the grey of the same luminance; existing fields unchanged), site/js/config.js (new CONFIG.confidence block), test/confidence.test.js (new), test/classify.test.js (expected key list now includes cutoffMargin), AGENTS.md. Not wired into app.js. Reasons: 'dark' | 'glare' | 'mixed' | 'unsteady' | 'light' | 'close'. 'mixed' (rejected pixels) is added to the suggested set so a box over two colours is not reported as glare. Order is dark, glare, mixed, unsteady, light, close; the first failing check is the reason. Each check gives figure/limit and fails at or above 1; score = min(1 - ratio/2), so sure exactly when score > 0.5. The light check runs only when illuminantReliability < 0.5 and is unsure only when a ±10% warm or cool linear gain shift changes the name. Noise figure = largest per-channel frame-to-frame sd / max(brightest linear channel, 0.05), limit 0.03. Expected ranges, worked out by hand and not observed: clean sigma-1 frames about 5e-4, sigma-5 pixel noise about 3e-3 to 5e-3, alternating ±10% flicker about 0.1. The tests print the real values with t.diagnostic; read them from the run output. Not verified: I had no shell, so no test was run. The driver should run npm test and look at test/confidence.test.js, test/classify.test.js, test/naming.test.js, test/shades.test.js, test/accuracy.test.js and test/agents.test.js. Most likely failure points: the clean red's margin may be under closeMargin 0.02 (estimated about 0.05), and the light-shift search between reference pairs may find no colour. If it finds none, closeMargin and lightShift need adjusting against each other. All thresholds are provisional and untested on a real phone.
 
 ### T-027 Show a not-sure hint on the page
 - status: queued
