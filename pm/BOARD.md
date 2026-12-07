@@ -52,12 +52,3 @@ Goal: one file telling unattended agents how to build, test and lay out work in 
 Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
 
-### T-008 Break the first milestone into feature tasks
-- status: proposed
-- approved: no
-- purpose: backlog
-
-Goal: a new survey turns the README's milestone into 5–15 concrete feature tasks
-Notes: Proposed by the agent working on T-001 (run 1).
-Why not now: can't be done until the README states what the project should do
-
