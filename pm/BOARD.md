@@ -375,3 +375,15 @@ Report: Added a "page-shots" recipe that runs the phone check and puts its page 
 
   Verification needed: `test/recipe.test.js`. It covers the manifest entry and the three refusals. It also runs the script in a temporary repository with a local origin and a stand-in phone check, covering success, failure with pictures and no pictures. The real phone check and a real push to shots/page happen only when the recipe runs on contti.
 
+### T-045 Keep noise from turning a strongly coloured reading into Grey
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: bug
+- model: default
+
+Goal: A clearly saturated colour is never named White, Grey or Black just because the frames are unsteady. This breaks naming that should work: the page showed "It's Grey" for RGB 35, 176, 7 with a moving test camera.
+Done when: A test in test/classify.test.js shows that RGB 35, 176, 7 is named Green (and is not neutral) even with large reported noise, such as 0.2 per channel, and that a strongly red and a strongly blue colour behave the same way. The existing tests in test/classify.test.js, test/confidence.test.js, test/pipeline.test.js, test/accuracy.test.js and test/app.test.js still pass in the driver's checks.
+Notes: Cause, from reading the code: in site/js/naming.js, rule 1 of isNeutral adds noiseSigmas * hypot(noise) to noiseFloor with no upper bound, so large frame-to-frame noise makes any colour neutral. Fix: cap the noise-derived part (not noiseFloor) at a share of the brightest linear channel of the colour being tested. Put the share in CONFIG.classify in site/js/config.js as noiseCapShare, starting at 0.5. By hand calculation, 0.5 keeps the two existing 'reported noise widens the floor' cases neutral. Update the header comment in naming.js. Leave confidence.js and the hint texts alone: an unsteady reading should still show its not-sure hint.
+
