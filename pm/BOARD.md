@@ -469,3 +469,20 @@ Done when: The driver's node --test run passes, with a new test/lettering.test.j
 Notes: Owner (Q-7): the logo is the style reference; the project visual style asks for puffy lettering on the result line. No font files can be added, so draw the letters as inline SVG from a small stroke alphabet of our own: a new site/js/lettering.js with glyphs as simple centre-line paths, drawn with thick round caps and joins in layers (navy outline, thin cream rim, blue fill, thin white highlight offset up and left), each letter tilted or shifted a little by a fixed, repeatable amount. Keep letter shapes plain and very readable; the colour name matters more than the bounce. Tunables (weights, colours, bounce) in one place.
 site/js/app.js writes #reading with textContent; route it through the new function. Keep the real sentence in a visually hidden span and mark the SVG aria-hidden with no text nodes. #reading is aria-live, so do not rewrite it when unchanged. The line must not grow taller than now, and the longest name must fit 360px width (scale down or wrap between words). pm/recipes/phone-check.py also sets #reading textContent in several places: use the new function there. Tests run under node without a DOM library: keep glyph and path building pure and testable. test/style.test.js limits which files the page loads and bans inline style attributes in the HTML; no change to either should be needed. No scratch files. Merges go live.
 
+### T-049 Say "Not sure" and how to measure better when one pale surface fills the view
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 4.1
+- model: default
+
+Goal: When one light, weakly tinted surface fills the view and the tint could be the light's, the page still says "It's X", says it is not sure, and tells how to get a better answer.
+Done when: The driver's node --test run passes, with test/confidence.test.js showing, on pipeline readings of views filled by one surface: reason 'plain' for white under warm light, white under pink light and a pale pink surface under neutral light; white under cool or greenish light is either named White or judged 'plain'; no 'plain' for white or grey under neutral light, a strong red or blue, a dark navy, a pale object in a varied view, or a calibrated reading. The 'plain' reason has a hint text within the existing length limit.
+Notes: Owner (Q-6): when unsure, still say "It's X" and add a short not-sure hint with ways to measure better.
+Edit site/js/confidence.js, site/js/config.js and tests. site/js/app.js should need no change (it shows CONFIG.hint.texts[reason]).
+Add reason 'plain', checked before 'light'. It fails only when all hold: not calibrated; illuminantReliability below confidence.lightTrusted; OKLab lightness of reading.colour at least a new tunable (start 0.6); largest over smallest linear channel at most a new tunable (start 2.2); and the name differs from the name of a grey with the same luminance at the same shade level. Put the tunables in CONFIG.confidence and update the check-order comment.
+Hint text: 'Not sure. Show more colours around it.' Also change CONFIG.calibrationPage.step to 'Box a different white or grey thing', so people do not calibrate on the thing they are asking about. Wording is provisional.
+Test scenes: linear surface 0.8 for white; warm cast [1.2,1,0.75], cool [0.75,1,1.2], greenish [0.75,0.95,0.7]; white under pink light and pale pink are linear [0.7,0.45,0.5] (as in pm/recipes/accuracy-report.mjs).
+Existing tests to keep meaningful: test/confidence.test.js lists the ratio keys; it and test/calibration.test.js search for a colour whose reason must be 'light', which the new earlier check could take over, so narrow those searches rather than weaken the assertions. Do not edit pm/recipes/accuracy-report.mjs (a following task does). No scratch files. Merges go live.
+
