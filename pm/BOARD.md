@@ -123,3 +123,19 @@ On success: leave the flashlight on and the camera still locked, and return the 
 On any failure: unlock and report fall back. On abort: unlock and do not switch the flashlight on.
 torchWhileLocked bypasses createCameraControl, so add a small method there that keeps its torchOn truthful; camera.torchOn stays the only place the flashlight state is read.
 
+### T-036 Use the off/on comparison in the flashlight offer
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.4
+- blocked-by: T-035
+- model: default
+
+Goal: Tapping 'Try with flashlight' uses the off/on comparison where the phone can lock the camera, and otherwise behaves as it does today. No new buttons.
+Done when: test/app.test.js covers: unsupported phone behaves as before; success shows the comparison name and corrected colour; fallback on failure; release when the same-thing check from comparison.js says the box changed; and abort or release on Flashlight, camera switch, camera restart and leaving the page. test/controls.test.js and test/page.test.js pass. pm/recipes/phone-check.py also sets up and measures the fit of the measuring state (the Producer runs the recipe after merge).
+Notes: Your files: site/js/app.js, site/js/config.js (provisional wording), test/app.test.js, pm/recipes/phone-check.py, and site/styles.css or index.html only if needed. Use the exports and result fields documented at the top of site/js/comparison.js.
+While measuring: the hint line says to hold still (provisional text), the offer and calibration buttons are hidden, and the name shows the waiting text. The camera-switch and Flashlight buttons may stay disabled while it runs, but leaving the page must abort it. The sequence must still receive frames from the frame loop, which never writes to the page.
+On success: hold the result. Upper half of the box stays the live camera colour; lower half and 'It's X' show the comparison colour; the shade buttons rename it. Judge the hint from the comparison colour and noise, treated like a calibrated reading. When the live reading no longer shows the same thing, release (unlock) and return to the plain live measurement with the flashlight on.
+Flashlight button, camera switch, restart or leaving the page: abort or release first. If unlocking is reported failed, reopen the camera. Camera locks only where lockSupported is true; otherwise the current useFlashlight path is unchanged. This goes live on merge.
+
