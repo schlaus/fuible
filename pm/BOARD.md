@@ -375,3 +375,16 @@ Done when: test/page.test.js, test/sample.test.js, test/pipeline.test.js and tes
 Notes: Files: site/js/app.js. Do not edit site/js/config.js or site/js/naming.js.
 Collect each new video frame with requestVideoFrameCallback, with a timer fallback, and feed site/js/pipeline.js. For the light estimate draw the whole frame into a small canvas (CONFIG.illuminant.sampleSize) with image smoothing off. Keep a setInterval at CONFIG.sampleIntervalMs for updating the box and reading: pm/recipes/phone-check.py relies on it. Show "It's …" until ready; a stale frame callback must not start a second loop. Pass noise to nameColour(colour, level, {noise}). Changing shade level updates at once. Goes live on merge.
 
+### T-022 Compare old and new naming on made-up scenes
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-020, T-019
+- model: default
+
+Goal: A repeatable before-and-after table showing what each method calls the same synthetic scenes: warm and cool light, glare, noisy dark, dark colours, a view mostly filled by one colour, and the cases the new method is known not to solve.
+Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
+Notes: Files: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js.
+Recipe on contti, bash, following the phone-check entry. Old method = one frame averaged by sample.js averageColour, then plain nearest reference in OKLab over PALETTE (reimplement in the script). New method = site/js/pipeline.js plus nameColour with noise. Use seeded noise so runs repeat. Known limits to include: a plain white wall filling the view under warm light, and a pale one-colour view that cannot be told from tinted light. Do not tune them away. Do not change site/.
+
