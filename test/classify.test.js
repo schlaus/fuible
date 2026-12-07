@@ -94,6 +94,35 @@ test('pale but clear colours keep a colour name at every shade level', () => {
   }
 });
 
+// Names per hue family, for checks at shade levels 2 and 3.
+const FAMILY = {
+  Pink: ['Pink', 'Salmon', 'Coral', 'Magenta'],
+  Blue: ['Blue', 'Sky blue', 'Royal blue', 'Navy', 'Turquoise', 'Teal', 'Cyan'],
+  Yellow: ['Yellow', 'Gold', 'Mustard', 'Amber'],
+  Green: ['Green', 'Mint', 'Lime', 'Emerald', 'Dark green', 'Forest green'],
+  Purple: ['Purple', 'Lavender', 'Lilac', 'Violet', 'Plum', 'Indigo'],
+};
+
+test('pale tints keep their own hue: basic name at level 1, same family above', () => {
+  // Before the Material "100" references, (210,240,210) and (225,215,245) were Blue.
+  const pale = [
+    [[210, 240, 210], 'Green'], // pale green
+    [[225, 215, 245], 'Purple'], // pale lilac
+    [[255, 249, 196], 'Yellow'], // pale yellow (Material yellow 100)
+    [[255, 250, 205], 'Yellow'], // CSS lemonchiffon
+    [[250, 215, 220], 'Pink'],
+    [[173, 216, 230], 'Blue'], // CSS lightblue
+    [[180, 215, 235], 'Blue'],
+  ];
+  for (const [colour, basic] of pale) {
+    assert.equal(nameColour(rgb(colour), 1), basic, `${colour} at level 1`);
+    for (const level of [2, 3]) {
+      const name = nameColour(rgb(colour), level);
+      assert.ok(FAMILY[basic].includes(name), `${colour} at level ${level} gave ${name}`);
+    }
+  }
+});
+
 test('every reference keeps its own name, with a runner-up and a positive margin', () => {
   for (const level of LEVELS) {
     for (const { name, refs } of PALETTE[level]) {
