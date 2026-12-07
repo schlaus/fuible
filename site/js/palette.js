@@ -5,8 +5,8 @@
 // finer shades. The shade list and its values are a provisional draft: edit
 // BASIC, LEVEL_2 and LEVEL_3 below to change them.
 //
-// "Silver" is deliberately left out: as a flat camera colour it cannot be told
-// apart from "Light grey".
+// "Silver" is deliberately left out: as a flat camera colour it cannot be
+// distinguished from Light grey.
 //
 // Each name has one or more reference points (sRGB, 0 to 255). A colour is
 // given the name of its nearest reference point, measured in OKLab. The values
