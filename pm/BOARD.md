@@ -401,7 +401,7 @@ Report: Unsteady frames can no longer turn a strongly coloured reading into Whit
   - Checks to run: `test/classify.test.js`, `test/confidence.test.js`, `test/pipeline.test.js`, `test/accuracy.test.js` and `test/app.test.js`.
 
 ### T-046 Make the logo slightly larger and let it overlap the camera view a little
-- status: awaiting-review
+- status: queued
 - approved: yes
 - review: check
 - purpose: bug
@@ -415,6 +415,9 @@ Notes: Owner (Q-7): "the logo should be slightly larger and is allowed to overla
 Edit site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py and test/recipe.test.js.
 In site/styles.css: .logo height 4rem to 5rem. Give .site-header position: relative, z-index: 1, pointer-events: none and a negative margin-bottom so the logo ends about 0.75rem inside the view. Between header and view there are the body gap (0.25rem), the frame border (3px) and the frame padding (8px), so about -1.7rem. Keep the values easy to change (custom properties are fine). The header then takes less height than before, so the .frame height term can stay; update its comment and the stylesheet's top comment, which says nothing covers the view.
 Do not edit or open in full site/svg/fuible-logo.svg: it is very large. Do not create scratch files. Merges go live.
+Review fixes 2026-12-07 23:09:
+1. In test/recipe.test.js, make the new overlap assertion match the code that check_logo in pm/recipes/phone-check.py actually has: the script compares state["bottom"] - state["viewTop"] against the local variable max_overlap, not against LOGO_MAX_OVERLAP_REM directly. Also assert the line that derives max_overlap from LOGO_MAX_OVERLAP_REM and the root font size, so the 1.5rem limit stays covered. Keep phone-check.py's behaviour unchanged.
+2. Compare every other assertion this task added to test/recipe.test.js, test/page.test.js and test/style.test.js character by character with the code it reads, and correct any other mismatch. No checks have run on this branch yet; the driver runs node --test after your edit.
 
 Report: The header logo is now 5rem tall (about a quarter larger) and its lower edge sits about 0.75rem over the top of the camera view, clear of the centre box. The logo, header and phone-check recipe changes and their tests are in place, but none of it has been run.
 
