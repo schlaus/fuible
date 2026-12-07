@@ -293,7 +293,7 @@ Report: The page now shows a line such as "RGB 12, 34, 56" directly under the co
   Existing limit, left unchanged: on screens shorter than about 39rem, the 13rem frame minimum gives a view of about 11.6rem. None of the three target sizes is that short.
 
 ### T-041 Add a footer with About and a GitHub link
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 3.1
