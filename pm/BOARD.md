@@ -296,7 +296,7 @@ Report: Added a "phone-check" recipe that opens the page with a pretend camera a
 - purpose: goal 2.1
 - branch: task/T-016-lay-out-the-modules-for-the-new-measurin
 - model: default
-- last-run: 2026-12-07 11:12 · running on heze · run 40
+- last-run: 2026-12-07 11:20 · running on heze · run 45
 
 Goal: Create the shared colour maths and the empty modules for light estimation, robust measuring and their combination, so that later tasks can be built side by side. The live page behaves exactly as before.
 Done when: New test/color.test.js passes (round trips, linearisation, OKLab and OKLCH of known colours); the existing test/sample.test.js, test/naming.test.js, test/page.test.js and test/agents.test.js pass unchanged.
@@ -307,21 +307,41 @@ illuminant.js: estimateIlluminant(rgbaData, options) -> {illuminant, reliability
 measure.js: sampleFrame(rgbaData, options) -> {linear or null, spread, rejectedFraction, clippedFraction, darkFraction}; createFrameWindow(options) -> {push, reset, ready, result()}, result = {linear, noise (per-channel standard deviation of the per-frame means), spread, rejectedFraction, clippedFraction, darkFraction, frames}.
 pipeline.js: createPipeline(config) -> {addFrame(regionData, fullFrameData), reset(), reading()}; reading() is null until ready, else {observed {r,g,b 0-255}, colour {r,g,b 0-255, light-corrected}, noise, stats {frames, rejectedFraction, clippedFraction, darkFraction, illuminantReliability, gains}}.
 Add starting values to config.js in separate blocks: frames {window 20, min 15}; illuminant {p 6, sampleSize 64, minGain 0.6, maxGain 1.7, dominance thresholds, clip and dark limits}; measure {clip level, dark level, outlier distance, minimum fraction kept}. Later tasks may tune their own block. Keep existing CONFIG values. List the new modules in the AGENTS.md layout table.
+Review fixes 2026-12-07 11:19:
+1. The merge test failed on one assertion: 'linearToSrgb clamps' in test/color.test.js (around line 24) compares with strictEqual, but linearToSrgb of a value clamped to 1 gives 254.99999999999997, not 255. This is floating-point rounding. In that test, compare with a small tolerance (for example Math.abs(actual - expected) < 1e-9). Check the file's other exact comparisons of computed floating-point values and treat them the same way. Do not loosen other assertions or change the colour maths. The driver's node --test run covers it.
+
+Report: Added the shared colour maths module, empty stubs for light estimation, robust measuring and the combined pipeline, starting values in the config, and a new colour test file. Nothing is wired into the live page. I couldn't run any tests, so none of this has been checked.
+
+The changes are:
+- `site/js/color.js` is new. It has sRGB to linear (including a byte lookup), linear to sRGB, linear to OKLab, OKLab back to linear, and OKLab to OKLCH.
+- `sample.js` and `naming.js` now use `color.js`, and `naming.js` still exports `rgbToOklab`. The maths is unchanged.
+- `illuminant.js`, `measure.js` and `pipeline.js` are stubs with the agreed signatures and harmless return values. The pipeline's `reading()` always returns null.
+- `config.js` has new `frames`, `illuminant` and `measure` blocks, and the existing values are untouched.
+- `AGENTS.md` lists the four new modules in its layout table.
+- `test/color.test.js` covers linearisation, round trips and OKLab/OKLCH of white, black, red, blue and grey. Its expected values (for example red L≈0.628, C≈0.2577, h≈29.2) come from published OKLab references, not from a run, so a tolerance may need adjusting.
+- To verify, run the test files `color`, `sample`, `naming`, `page` and `agents`.
+- The `dominanceLow`/`dominanceHigh` thresholds, `clipLimit` and `darkLimit` are placeholders for T-017 to tune.
 
 ### T-017 Estimate the room's light from the whole frame and correct for it
-- status: queued
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-016
+- branch: task/T-017-estimate-the-room-s-light-from-the-whole
 - model: default
 - consult-question: Can a view mostly filled by one saturated or pale colour, with a few other colours in it, have that colour corrected away so it is named differently?
+- last-run: 2026-12-07 11:17 · awaiting-review · run 41
 
 Goal: Implement Shades of Gray on the whole camera frame and per-channel correction factors, switched off when the view cannot support a trustworthy estimate.
 Done when: New test/illuminant.test.js shows: a neutral mixed scene gets gains near 1; a varied scene under a warm cast brings a grey patch clearly closer to neutral; a sweep of the eleven basic colours plus pale and muted ones (such as cream, pale yellow, pale pink, light blue), each filling 60% to 100% of a frame under neutral light, gets gains near 1 and keeps the name it has uncorrected; reliability alone is tested to be about 0 when one chromaticity dominates and high for a varied scene; clipped and near-black pixels are ignored; gains stay within the configured limits.
 Notes: Files: site/js/illuminant.js, test/illuminant.test.js. Starting values are in CONFIG.illuminant (site/js/config.js); tune or add keys in that block only if needed.
 Work in linear RGB via site/js/color.js. Minkowski norm p from config. Normalise gains so a neutral patch keeps its brightness. Reliability comes from the share of usable pixels and from how much of the frame shares one chromaticity: it must reach about 0 when one chromaticity covers 60% or more. Overall spread of chromaticity is not enough, since a mostly blue view with a few other colours has a large spread. Shrink gains toward 1 by reliability, then clamp. Empty or fully rejected input gives gains of 1 and reliability 0.
 Phone cameras already apply their own white balance, so expect modest residual casts. A plain white surface filling the view under warm light is deliberately left uncorrected; say so in a comment.
+
+Report: The app can now estimate the colour of the room's light from the whole camera view and work out per-channel corrections. The correction turns itself off when most of the view is one colour, mostly glare or mostly dark. Tests on made-up scenes cover the cases in the task; the code has not been run on a real phone.
+
+Files: site/js/illuminant.js (implemented), site/js/config.js (illuminant block only: dominanceLow 0.5→0.35, dominanceHigh 0.8→0.55 so 60% coverage gives reliability 0; added chromaBin 0.02, usedLow 0.2, usedHigh 0.5), test/illuminant.test.js (new). The estimate point-samples about sampleSize² pixels of the RGBA frame by index stride, linearises through color.js byteToLinear, rejects pixels with any channel >= clipLimit or max channel < darkLimit, and runs a Minkowski p-norm. The illuminant is scaled to luminance 1, and gains are Y(e)/e_c so neutral luminance is kept. Dominance is the largest share of all sampled pixels in a 3x3 window of rg-chromaticity bins, or the clipped share, or the near-black share, whichever is largest. Reliability is a linear ramp on dominance (low to high) times a ramp on the usable share (usedLow to usedHigh). correctionGains computes full^reliability and then clamps to [minGain, maxGain]. estimateIlluminant also returns a `dominance` field, which is additive and doesn't change the stub signature. illuminant.js imports CONFIG for defaults; options override them. Verification: none run by me because I had no shell. Thresholds were checked by hand (for example, the gentle-cast grey patch has an OKLab chroma of about 0.012). The relevant check is `node --test` (test/illuminant.test.js); existing tests don't read the illuminant config.
 
 ### T-018 Average the centre box robustly over many frames
 - status: queued
@@ -349,4 +369,42 @@ Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark
 Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
 Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.test.js. palette.js only if a test requires it.
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
+
+### T-020 Combine the frame measurements and light correction into one reading
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-017, T-018
+- model: default
+
+Goal: One pure piece takes frame after frame and returns the colour the camera sees, the light-corrected colour, the noise and the figures a confidence judgement will need.
+Done when: New test/pipeline.test.js shows: no reading before the minimum frames; the observed colour is uncorrected and the other colour corrected; noise is scaled by the same gains; light estimates are combined across the window so one odd frame does not change the result; reset clears both colour and light estimates.
+Notes: Files: site/js/pipeline.js, test/pipeline.test.js. Follow the shape documented in the stub; uses site/js/illuminant.js and site/js/measure.js. Not wired into app.js here.
+
+### T-021 Use the new measurement on the live page
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-020
+- model: default
+
+Goal: The page collects consecutive camera frames and names the light-corrected colour; the centre box keeps showing the colour the camera sees.
+Done when: test/page.test.js, test/sample.test.js, test/pipeline.test.js and test/controls.test.js pass; the page code starts at most one frame loop and resets the pipeline on camera switch, flashlight toggle, restart and return to the page.
+Notes: Files: site/js/app.js. Do not edit site/js/config.js or site/js/naming.js.
+Collect each new video frame with requestVideoFrameCallback, with a timer fallback, and feed site/js/pipeline.js. For the light estimate draw the whole frame into a small canvas (CONFIG.illuminant.sampleSize) with image smoothing off. Keep a setInterval at CONFIG.sampleIntervalMs for updating the box and reading: pm/recipes/phone-check.py relies on it. Show "It's …" until ready; a stale frame callback must not start a second loop. Pass noise to nameColour(colour, level, {noise}). Changing shade level updates at once. Goes live on merge.
+
+### T-022 Compare old and new naming on made-up scenes
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 2.1
+- blocked-by: T-020, T-019
+- model: default
+
+Goal: A repeatable before-and-after table showing what each method calls the same synthetic scenes: warm and cool light, glare, noisy dark, dark colours, a view mostly filled by one colour, and the cases the new method is known not to solve.
+Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
+Notes: Files: pm/recipes/accuracy-report.mjs, pm/recipes/accuracy-report.sh, pm/recipes/recipes.json, test/accuracy.test.js.
+Recipe on contti, bash, following the phone-check entry. Old method = one frame averaged by sample.js averageColour, then plain nearest reference in OKLab over PALETTE (reimplement in the script). New method = site/js/pipeline.js plus nameColour with noise. Use seeded noise so runs repeat. Known limits to include: a plain white wall filling the view under warm light, and a pale one-colour view that cannot be told from tinted light. Do not tune them away. Do not change site/.
 
