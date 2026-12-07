@@ -254,11 +254,24 @@ Report: The page now has a 1950s look, with a tilted sign for the Fuible placeho
   Style guide: I found none in the checkout (the board's Guidelines section is empty), so I followed the task notes and the owner's words from Q-1. The colours and shapes are a first take and easy to change in styles.css.
 
 ### T-015 Screenshot the page with a fake camera
-- status: proposed
-- approved: no
-- purpose: backlog
+- status: queued
+- approved: yes
+- deliverable: code
+- purpose: goal 1.4
 
-Goal: pictures at 360x640 and 360x740 showing the look, and proof that the assembled page runs
-Notes: Proposed by the agent working on T-014 (run 24).
+Goal: A repository recipe, phone-check, that runs the page in Chromium with a fake camera, saves screenshots at phone sizes, checks that it runs and fits, and checks that the public page is live.
+Done when: pm/recipes/recipes.json, pm/recipes/phone-check.sh and pm/recipes/phone-check.py exist as described in the notes, and the driver's checks pass including a new test/recipe.test.js. That test covers: the manifest parses, its only top-level keys are version and recipes, the phone-check entry has the listed fields, and its script path and the Python file exist. The Producer runs the recipe itself on the branch afterwards; you cannot run it.
+Notes: Manifest: {"version":1,"recipes":[{"name":"phone-check","description":"Screenshots of site/ at phone sizes with a fake camera, and a live-page check","machine":"contti","shell":"bash","script":"pm/recipes/phone-check.sh","timeout":"10m","effect":"none","outputs":["shots/*.png"]}]}. No other top-level keys.
+phone-check.sh (LF endings): #!/usr/bin/env bash; set -euo pipefail; print the Playwright version with python3 -c 'import importlib.metadata as m; print("playwright", m.version("playwright"))'; then PYTHONDONTWRITEBYTECODE=1 python3 pm/recipes/phone-check.py.
+Tooling on contti: plain python3 and 'from playwright.sync_api import sync_playwright' (already installed). Do not change HOME, set PLAYWRIGHT_BROWSERS_PATH, use a venv, or use npx or the npm playwright package. Install nothing.
+phone-check.py: serve site/ (path built from the file's own location) with ThreadingHTTPServer on 127.0.0.1 port 0 in a thread; the camera needs localhost or https, not file://. Launch pw.chromium with --use-fake-device-for-media-stream, --use-fake-ui-for-media-stream, --disable-gpu. Write pictures to shots/ in the checkout root; commit no pictures.
+Sizes: 360x640, 360x740, 390x844, each a new context with device_scale_factor=2, is_mobile=True, has_touch=True, permissions=['camera']. The camera starts by itself, no tap needed.
+Per size: wait for video.videoWidth > 0, for #reading to be something other than the starting "It's …", and for #box to have an inline background colour; check #message is hidden; save home-WxH.png. Then click #more twice, check #more is disabled and #fewer enabled, and save shades-WxH.png.
+Longest name: the page rewrites #reading every 100 ms, so add an init script that records setInterval ids, clear them, then set #reading to "It's " plus the longest name in site/js/palette.js level 3 (read it in the page with import('./js/palette.js'), do not hard-code it). Save longest-WxH.png.
+Fit check, in both the home and longest states: document scrollWidth and scrollHeight are no larger than the requested width and height, and #reading, #torch, #flip, #fewer, #more each lie fully inside that viewport. On failure report the measured numbers.
+Errors: collect page errors and any response of status 400 or higher except favicon.ico. Do not fail on console messages.
+Live check, last: open https://schlaus.github.io/fuible/ in a 390x844 context with the same camera settings, require status 200 and title Fuible, wait for the video as above, and save live-390x844.png.
+Do not stop at the first problem: wrap each size and the live check so every picture that can be taken is taken (screenshot on failure too), print one short line per problem and per passed size, and exit non-zero at the end if there was any problem. Keep waits at 15 s.
+Do not change anything under site/: a layout problem the check finds is a separate fix. Every .js file in test/ is run as a test, so put no helpers there; create no scratch files.
 Why not now: needs a browser recipe or check that this task's files and tools do not include
 
