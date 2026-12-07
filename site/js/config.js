@@ -32,9 +32,16 @@ export const CONFIG = Object.freeze({
     darkLimit: 0.02,
   },
   measure: {
+    /** Linear light: any channel >= clipLevel is clipped; brightest < darkLevel is dark. */
     clipLevel: 0.98,
     darkLevel: 0.02,
+    /** A pixel is an outlier beyond this many robust deviations from the median. */
     outlierDistance: 3,
+    /** Added to the robust deviation (linear) so a flat patch is not over-strict. */
+    spreadFloor: 0.01,
+    /** Never average fewer than this share of the region's pixels. */
     minKeptFraction: 0.3,
+    /** Share of frames trimmed from each end, per channel, when combining frames. */
+    frameTrim: 0.2,
   },
 });
