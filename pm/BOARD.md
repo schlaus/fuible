@@ -290,7 +290,7 @@ Report: Added a "phone-check" recipe that opens the page with a pretend camera a
   The live check tests whatever is currently published at the public address, not this branch.
 
 ### T-016 Lay out the modules for the new measuring pipeline
-- status: awaiting-review
+- status: queued
 - approved: yes
 - review: check
 - purpose: goal 2.1
@@ -307,6 +307,8 @@ illuminant.js: estimateIlluminant(rgbaData, options) -> {illuminant, reliability
 measure.js: sampleFrame(rgbaData, options) -> {linear or null, spread, rejectedFraction, clippedFraction, darkFraction}; createFrameWindow(options) -> {push, reset, ready, result()}, result = {linear, noise (per-channel standard deviation of the per-frame means), spread, rejectedFraction, clippedFraction, darkFraction, frames}.
 pipeline.js: createPipeline(config) -> {addFrame(regionData, fullFrameData), reset(), reading()}; reading() is null until ready, else {observed {r,g,b 0-255}, colour {r,g,b 0-255, light-corrected}, noise, stats {frames, rejectedFraction, clippedFraction, darkFraction, illuminantReliability, gains}}.
 Add starting values to config.js in separate blocks: frames {window 20, min 15}; illuminant {p 6, sampleSize 64, minGain 0.6, maxGain 1.7, dominance thresholds, clip and dark limits}; measure {clip level, dark level, outlier distance, minimum fraction kept}. Later tasks may tune their own block. Keep existing CONFIG values. List the new modules in the AGENTS.md layout table.
+Review fixes 2026-12-07 11:19:
+1. The merge test failed on one assertion: 'linearToSrgb clamps' in test/color.test.js (around line 24) compares with strictEqual, but linearToSrgb of a value clamped to 1 gives 254.99999999999997, not 255. This is floating-point rounding. In that test, compare with a small tolerance (for example Math.abs(actual - expected) < 1e-9). Check the file's other exact comparisons of computed floating-point values and treat them the same way. Do not loosen other assertions or change the colour maths. The driver's node --test run covers it.
 
 Report: Added the shared colour maths module, empty stubs for light estimation, robust measuring and the combined pipeline, starting values in the config, and a new colour test file. Nothing is wired into the live page. I couldn't run any tests, so none of this has been checked.
 
