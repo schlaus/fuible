@@ -238,11 +238,13 @@ Report: The centre sampling box now has half its old area. The side is 0.2 divid
 I changed `CONFIG.boxFraction` in site/js/config.js to `0.2 / Math.SQRT2`. In test/sample.test.js I changed only the test that pins the configured value. The other 0.2 literals passed to `sampleRegion` are arbitrary inputs, so I left them. A search found no other code that assumes 0.2. `app.js` sets the CSS `--box-fraction` variable and calls `sampleRegion` from `CONFIG.boxFraction`. `styles.css` reads that variable with no fallback value. I did not run the tests. The driver should run test/sample.test.js and test/page.test.js. The page test only checks that `app.js` uses `CONFIG.boxFraction`, so I expect it to pass unchanged. I made no visual change beyond the smaller box, so I have no pictures.
 
 ### T-039 Show the owner's logo at the top of the page
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 3.1
+- branch: task/T-039-show-the-owner-s-logo-at-the-top-of-the
 - model: default
+- last-run: 2026-12-07 13:57 · running on contti · run 101
 
 Goal: The owner's logo replaces the placeholder sign at the top of the page and is readable on a phone, with the page still fitting without scrolling.
 Done when: site/index.html shows svg/fuible-logo.svg by a relative URL with alt text, and the placeholder sign, its sparkles and their styles are gone. The logo is at least 4rem tall at 360x640 and keeps its proportions. Tests in test/page.test.js and test/style.test.js allow exactly the image svg/fuible-logo.svg besides the script and stylesheet, and no other. pm/recipes/phone-check.py fails when the logo does not load (natural width 0) on the local page and checks that it fits at all three sizes; test/recipe.test.js covers that check.
