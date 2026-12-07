@@ -25,6 +25,14 @@ export function rgbToOklab({ r, g, b }) {
   };
 }
 
+export const MIN_LEVEL = 1;
+export const MAX_LEVEL = Math.max(...Object.keys(PALETTE).map(Number));
+
+/** The shade level `step` away from `level`, kept within the available levels. */
+export function stepLevel(level, step) {
+  return Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, level + step));
+}
+
 const referenceCache = new Map();
 
 function referencesFor(level) {

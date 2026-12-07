@@ -78,3 +78,14 @@ main {
   margin: 0;
   font-size: 2rem;
 }
+
+.shades {
+  display: flex;
+  gap: 1rem;
+}
+
+.shades button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+}
