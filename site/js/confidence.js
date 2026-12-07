@@ -9,7 +9,7 @@
 //   unsteady  the colour changes from frame to frame (flicker, movement)
 //   light     the light estimate is not trusted AND a small warm or cool shift
 //             would change the name. Low trust alone is normal: it is 0 whenever
-//             one colour fills the view.
+//             one colour fills the view. Never fails when calibrated.
 //   close     the runner-up name is nearly as close, or the colour is near the
 //             grey/colour cut-off
 // Exposure comes first because it also causes noise and rejected pixels.
@@ -59,7 +59,8 @@ export function judgeConfidence(reading, classification, options = {}) {
   const noise = Math.max(0, ...(reading.noise ?? []).map(number));
 
   let light = 0;
-  if (number(stats.illuminantReliability) < o.lightTrusted) {
+  // A calibration against a white or grey reference replaces the estimate.
+  if (stats.calibrated !== true && number(stats.illuminantReliability) < o.lightTrusted) {
     const names = shiftedNames(reading.colour, level, reading.noise, o.lightShift);
     light = names.some((name) => name !== classification.name) ? 1 : 0;
   }
