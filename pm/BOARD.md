@@ -290,13 +290,13 @@ Report: Added a "phone-check" recipe that opens the page with a pretend camera a
   The live check tests whatever is currently published at the public address, not this branch.
 
 ### T-016 Lay out the modules for the new measuring pipeline
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - branch: task/T-016-lay-out-the-modules-for-the-new-measurin
 - model: default
-- last-run: 2026-12-07 11:12 · running on heze · run 40
+- last-run: 2026-12-07 11:13 · awaiting-review · run 40
 
 Goal: Create the shared colour maths and the empty modules for light estimation, robust measuring and their combination, so that later tasks can be built side by side. The live page behaves exactly as before.
 Done when: New test/color.test.js passes (round trips, linearisation, OKLab and OKLCH of known colours); the existing test/sample.test.js, test/naming.test.js, test/page.test.js and test/agents.test.js pass unchanged.
@@ -307,6 +307,18 @@ illuminant.js: estimateIlluminant(rgbaData, options) -> {illuminant, reliability
 measure.js: sampleFrame(rgbaData, options) -> {linear or null, spread, rejectedFraction, clippedFraction, darkFraction}; createFrameWindow(options) -> {push, reset, ready, result()}, result = {linear, noise (per-channel standard deviation of the per-frame means), spread, rejectedFraction, clippedFraction, darkFraction, frames}.
 pipeline.js: createPipeline(config) -> {addFrame(regionData, fullFrameData), reset(), reading()}; reading() is null until ready, else {observed {r,g,b 0-255}, colour {r,g,b 0-255, light-corrected}, noise, stats {frames, rejectedFraction, clippedFraction, darkFraction, illuminantReliability, gains}}.
 Add starting values to config.js in separate blocks: frames {window 20, min 15}; illuminant {p 6, sampleSize 64, minGain 0.6, maxGain 1.7, dominance thresholds, clip and dark limits}; measure {clip level, dark level, outlier distance, minimum fraction kept}. Later tasks may tune their own block. Keep existing CONFIG values. List the new modules in the AGENTS.md layout table.
+
+Report: Added the shared colour maths module, empty stubs for light estimation, robust measuring and the combined pipeline, starting values in the config, and a new colour test file. Nothing is wired into the live page. I couldn't run any tests, so none of this has been checked.
+
+The changes are:
+- `site/js/color.js` is new. It has sRGB to linear (including a byte lookup), linear to sRGB, linear to OKLab, OKLab back to linear, and OKLab to OKLCH.
+- `sample.js` and `naming.js` now use `color.js`, and `naming.js` still exports `rgbToOklab`. The maths is unchanged.
+- `illuminant.js`, `measure.js` and `pipeline.js` are stubs with the agreed signatures and harmless return values. The pipeline's `reading()` always returns null.
+- `config.js` has new `frames`, `illuminant` and `measure` blocks, and the existing values are untouched.
+- `AGENTS.md` lists the four new modules in its layout table.
+- `test/color.test.js` covers linearisation, round trips and OKLab/OKLCH of white, black, red, blue and grey. Its expected values (for example red L≈0.628, C≈0.2577, h≈29.2) come from published OKLab references, not from a run, so a tolerance may need adjusting.
+- To verify, run the test files `color`, `sample`, `naming`, `page` and `agents`.
+- The `dominanceLow`/`dominanceHigh` thresholds, `clipLimit` and `darkLimit` are placeholders for T-017 to tune.
 
 ### T-017 Estimate the room's light from the whole frame and correct for it
 - status: queued
