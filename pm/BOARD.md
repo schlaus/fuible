@@ -65,3 +65,15 @@ Notes: Files: .github/workflows/pages.yml, test/pages.test.mjs
 Name the workflow "Publish site". Use actions/checkout@v5, actions/configure-pages@v5, actions/upload-pages-artifact@v4 and actions/deploy-pages@v4, the github-pages environment and a pages concurrency group. Do not add the workflow file itself to the path filter: site/ may not exist yet when this merges.
 The test uses only Node built-ins, with the .mjs extension (there may be no package.json yet), and normalises CRLF to LF before matching. Do not create anything in site/.
 
+### T-010 Name a colour from the eleven basic colours
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 1.1
+- model: default
+
+Goal: A pure module that, given an average RGB colour, returns the closest of the eleven names the way a person would call it.
+Done when: The driver's checks pass test/naming.test.js: (255,255,255) White, (240,240,235) White, (0,0,0) Black, (20,20,22) Black, (128,128,128) Grey, (90,90,95) Grey, (255,220,0) Yellow, (220,20,30) Red, (200,40,50) Red, (139,0,0) Red, (30,70,200) Blue, (70,130,180) Blue, (0,0,128) Blue, (150,200,240) Blue, (40,160,60) Green, (100,180,90) Green, (0,90,30) Green, (120,75,40) Brown, (255,150,190) Pink, (255,140,0) Orange, (130,50,160) Purple; and only the eleven names are ever returned at level 1 across a coarse grid of RGB values.
+Notes: Files: package.json, site/js/palette.js, site/js/naming.js, test/naming.test.js
+package.json: private, type module, no dependencies. Interface: nameColour({r,g,b}, level = 1) returns the name string; r, g, b are 0 to 255. Match by distance in OKLab to reference colours kept as data in palette.js; give a name several reference points where one is not enough. Choose reference points from widely used colour values so that colours between the listed test cases are named sensibly too; do not just copy the test inputs into the data. Structure the data so higher shade levels can be added later without changing the interface (do not add shades now).
+
