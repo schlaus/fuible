@@ -416,7 +416,7 @@ Report: The app now has one piece that takes camera frames one after another and
   - I updated the `pipeline.js` row in `AGENTS.md`. The `illuminant.js` row there still says "stub until T-017", which is out of date; I left it unchanged.
 
 ### T-021 Use the new measurement on the live page
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 2.1
