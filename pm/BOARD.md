@@ -264,19 +264,33 @@ Verification: I could not run node --test or phone-check in this session; both a
 Unresolved: whether the logo could be bigger than 4rem on taller screens. I kept it fixed to keep the fit at 360x640 safe; the phone-check shots will show the spare room.
 
 ### T-040 Show RGB values under the colour name
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 3.1
 - blocked-by: T-039
 - branch: task/T-040-show-rgb-values-under-the-colour-name
 - model: default
-- last-run: 2026-12-07 13:58 · running on contti · run 103
+- last-run: 2026-12-07 13:59 · awaiting-review · run 103
 
 Goal: Below "It's X" the page shows the RGB values of the colour that was named.
 Done when: A line such as "RGB 12, 34, 56" directly under the name shows the rounded values of the corrected colour (the lower half of the box, including a held flashlight comparison result). It is blank while the name is waiting and keeps its height, so nothing jumps. Tests in test/app.test.js cover the shown values, the waiting state and the held comparison; test/page.test.js covers its place in the page. pm/recipes/phone-check.py includes the line in its fit checks with the widest value (255, 255, 255).
 Notes: Files: site/index.html, site/js/app.js, site/styles.css, test/app.test.js, test/page.test.js, pm/recipes/phone-check.py, test/recipe.test.js. The values come from the same reading as the name; the frame loop must still never write to the page. An existing test expects the hint directly after the name and needs updating. The hint stays outside the camera view. Make room by adjusting the .frame height term or gaps; the camera view may shrink to no less than 12rem. Waits for the logo task because both change the same layout, stylesheet and fit checks.
 Owner request: D-3
+
+Report: The page now shows a line such as "RGB 12, 34, 56" directly under the colour name, giving the values of the colour that was named. It stays blank while the name is waiting and keeps its space, and the camera view is a little smaller on short screens to make room.
+
+|
+  Changes:
+  - `showName()` in site/js/app.js writes the line from the same `lastReading.colour` as the name, rounded the same way as the box's lower half. That covers a held comparison result and every reset. The frame loop still writes nothing to the page.
+  - The new `<p id="rgb">` sits between the name and the hint, pulled close to the name, with a fixed minimum height. It is not announced by screen readers (no aria-live), to avoid reading out numbers on every update.
+  - The .frame height term went from 24.5rem to 26rem. By calculation, not measurement, the camera view at 360x640 is about 12.6rem (was about 14.1rem), above the 12rem minimum.
+  - Tests were added or updated in test/app.test.js, test/page.test.js (including the old "hint directly after the name" check) and test/recipe.test.js.
+  - pm/recipes/phone-check.py now measures #rgb in every fit state, with "RGB 255, 255, 255" in the filled states and blank while measuring.
+
+  Verification needed: the driver's test run, then phone-check on this branch before merging, to confirm the fit at 360x640, 360x740 and 390x844. I have no pictures of the result; phone-check's screenshots will provide them.
+
+  Existing limit, left unchanged: on screens shorter than about 39rem, the 13rem frame minimum gives a view of about 11.6rem. None of the three target sizes is that short.
 
 ### T-041 Add a footer with About and a GitHub link
 - status: queued
