@@ -622,18 +622,32 @@ Report: When Fuible is unsure, the page still says "It's X" and now shows one sh
 Changed files: site/js/confidence.js gets createHintHold(hold), which changes the shown reason only after `hold` updates in a row and has a reset(). site/js/config.js gets CONFIG.hint {hold: 5, texts per reason: dark, glare, mixed, unsteady, light, close}; the texts are provisional. site/js/app.js: judgeReading(result) calls judgeConfidence(result, classifyColour(result.colour, level, {noise: result.noise}), {level}).reason. update() calls showHint(hintHold.update(...)), resetMeasurement() resets the hold and hides the hint, and the frame loop is untouched. The single display setInterval is kept. site/index.html: <p id="hint" class="hint" aria-live="polite" hidden> after #reading, outside .frame. site/styles.css: .hint is in normal page flow with no positioning or background. Its line is kept while hidden (.hint[hidden] {visibility: hidden}, min-height 1.3em). The .frame height term went from 16rem to 18rem. Fit at 360x640 was estimated by hand at about 590px and has not been seen in a browser. Tests: app.test.js now also passes hint, hintHold, judgeReading and CONFIG into its source-run harness, and adds wiring, persistence and waiting/reset tests. confidence.test.js adds hold-logic tests and checks every reason has a text of 40 characters or fewer. The sigma-5 sure case and the flicker 'unsteady' case already existed from T-026. page.test.js checks the hint is hidden, placed after the reading and outside the view. style.test.js checks the hint has no position, background, filter or opacity, keeps its line while hidden, and the frame term is at least 18rem. None of these tests could be run here because the session has no shell, so the driver's run of test/app, page, style, controls and confidence is the first. If the noise cases fail, tune CONFIG.confidence.noiseLimit. pm/recipes/phone-check.py does not measure #hint, so the 360x640 fit check there covers only the name and buttons.
 
 ### T-030 Calibrate colours against a white or grey reference (logic)
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.4
 - branch: task/T-030-calibrate-colours-against-a-white-or-gre
 - model: default
-- last-run: 2026-12-07 12:14 · running on contti · run 77
+- last-run: 2026-12-07 12:18 · awaiting-review · run 77
 
 Goal: A pure piece turns a reading of a white or neutral grey object into per-channel corrections, and the pipeline can use them in place of its own light estimate.
 Done when: New test/calibration.test.js, with frames fed through site/js/pipeline.js, shows that a grey reference under a warm and under a cool tint gives corrections that make that reference neutral and bring a tinted coloured patch close to its untinted colour; clipped, very dark, unsteady, mixed and strongly coloured references are each rejected with a reason; clearing the calibration restores the earlier behaviour; a calibrated reading is not judged unsure for 'light'. test/pipeline.test.js, test/confidence.test.js and test/agents.test.js pass.
 Notes: Files: site/js/calibration.js (new), site/js/pipeline.js, site/js/confidence.js, site/js/config.js (CONFIG.calibration limits), AGENTS.md, test/calibration.test.js. Not wired into app.js here. Work from the uncorrected colour (reading.observed) in linear light. The user does not say whether the reference is white or grey, so correct the colour cast only and keep luminance unchanged. Suggested shape: calibrationFrom(reading) -> {ok, gains, reason}; pipeline.setCalibration(gains or null); reading.stats.calibrated. pipeline.reset() clears frames but keeps the calibration; the page decides when to drop it. Reject gains outside configured bounds as 'not neutral'.
+
+Report: Fuible can now take a reading of a white or grey object and turn it into a colour-cast correction, which the measuring step uses instead of its own guess about the light. References that are blown out, too dark, shaky, on more than one surface or clearly coloured are refused with a reason. Clearing the calibration brings back the earlier behaviour, and a calibrated reading is never marked unsure because of the light. Nothing is on the page yet, and I could not run the tests myself.
+
+New `site/js/calibration.js`: `calibrationFrom(reading, options)` returns `{ok, gains, reason}`.
+- **How the gains are worked out:** from `reading.observed` in linear light, each channel's gain is the luminance Y divided by that channel, so the reference becomes grey at the same brightness.
+- **Refusal checks, in this order:** `no reading`, `clipped` (clippedFraction > 0.05 or brightest channel ≥ 0.95), `dark` (darkFraction > 0.1 or brightest channel < 0.05), `mixed` (rejectedFraction > 0.15), `unsteady` (frame-to-frame noise divided by the brightest channel > 0.02; the noise is first divided by stats.gains, because it is stored at corrected scale), `not neutral` (any gain outside 0.6–1.7, the same bounds as the automatic light correction).
+- **Settings:** all limits are in the new `CONFIG.calibration` block. They are provisional guesses and have not been checked on a real phone.
+- **`site/js/pipeline.js`:** adds `setCalibration(gains | null)`, which throws a TypeError unless given three positive finite numbers. While calibrated, the stored gains replace `correctionGains`, `stats.calibrated` is true and `stats.gains` holds the calibration gains. `illuminantReliability` still reports the automatic estimate. `reset()` keeps the calibration.
+- **`site/js/confidence.js`:** the `light` check is skipped when `stats.calibrated === true`.
+- **`AGENTS.md`:** layout table updated (the agents test needs the new module listed).
+
+Tests: I had no shell, so nothing has been run. The driver should run `npm test`, mainly `test/calibration.test.js`, `test/pipeline.test.js`, `test/confidence.test.js`, `test/agents.test.js` and `test/page.test.js`. In the new tests, synthetic frames go through the pipeline with one surface filling the view, so the automatic correction does nothing. Each refusal reason has its own case. The warm and cool tests print the patch's OKLab distance from its untinted colour with and without calibration. By my hand calculation, uncalibrated is about 0.027 and calibrated should be under 0.01; the test asserts > 0.02 and < 0.012. If the calibrated limit fails, the printed numbers will show whether 8-bit rounding is the cause.
+
+Known limit: a pale tinted object (cream, pale pink) cannot be told apart from grey under tinted light, so it is accepted.
 
 ### T-031 Offer the flashlight when Fuible is unsure
 - status: queued
