@@ -343,3 +343,15 @@ Goal: The whole page, including buttons, lettering, background, camera surround,
 Done when: site/styles.css uses the project style guide's look in place of the old teal, peach and yellow, across the page background, camera surround, name, RGB and hint text, all buttons in their normal, pressed, disabled and focused states, the footer and the About popover. test/style.test.js passes with its existing rules and a new test that the main text and button label colours have a contrast of at least 4.5:1 against their backgrounds, including the switched-on button. test/page.test.js passes.
 Notes: Follow the project style guide in your context. If none is there, work from the logo's SVG fills: navy about #00194c to #002c75, bright blues about #0062e4 to #0f97fc, light blues about #6cc4fc to #a8dafc, creams about #f9dcb8 and #d3af94, near-white #fdfdfd. Change colours, backgrounds, border colours and styles, shadows, corner shapes and font choices only. Do not change any height, spacing, font size, border width or frame calculation: the page fits 360x640 with very little spare room. If a different system font stack would set wider text than the current one, keep the current stack. The page background and the camera surround stay pale and muted (not saturated blue), so they do not sway how the colour looks. Do not touch the view, video, box or divider rules, the logo file, the page text, or pm/recipes. No new images, fonts or outside files. Keep the slightly askew buttons unless the style guide says otherwise. Disabled buttons must still look unavailable and the switched-on flashlight clearly on.
 
+### T-044 Recipe that puts page pictures on a branch
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 3.2
+- model: default
+
+Goal: The phone-size pictures of the page can be published to a picture branch, so the restyle can be reviewed and shown to the owner.
+Done when: pm/recipes/recipes.json has a page-shots recipe on contti with effect repo-branch and branch shots/page. Its script runs the existing phone check, commits only the resulting shots/*.png to the branch named in PM_RECIPE_BRANCH, and refuses to run for a branch not starting with shots/. If the phone check fails, any pictures it made are still pushed and the script exits with the failure. test/recipe.test.js covers the manifest entry and the refusals, and passes.
+Notes: Model it on pm/recipes/logo-render.sh, which builds a commit without touching the checkout's branch or index, and reuse pm/recipes/phone-check.sh rather than copying it. Leave the phone-check and logo-render recipes unchanged. Files: pm/recipes/page-shots.sh, pm/recipes/recipes.json, test/recipe.test.js.
+
