@@ -124,8 +124,9 @@ test('the footer, after main, has the About control and the GitHub link', () => 
   assert.ok(footer, 'footer directly after main');
   assert.match(footer, /<button id="about-open" type="button" popovertarget="about">About<\/button>/);
   assert.match(footer, /<a id="github" href="https:\/\/github\.com\/schlaus\/fuible">GitHub<\/a>/);
-  // An ordinary link: no new window, script or download.
-  assert.doesNotMatch(footer, /target=|onclick|download|javascript:/i);
+  // An ordinary link: no new window, script or download. A standalone
+  // target attribute is refused; popovertarget on the About button is not.
+  assert.doesNotMatch(footer, /\starget=|onclick|download|javascript:/i);
 });
 
 test('the About popover is native, light-dismissable and has exactly the owner\'s text', () => {
