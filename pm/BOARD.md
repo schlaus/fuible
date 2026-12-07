@@ -290,11 +290,13 @@ Report: Added a "phone-check" recipe that opens the page with a pretend camera a
   The live check tests whatever is currently published at the public address, not this branch.
 
 ### T-016 Lay out the modules for the new measuring pipeline
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 2.1
+- branch: task/T-016-lay-out-the-modules-for-the-new-measurin
 - model: default
+- last-run: 2026-12-07 11:12 · running on heze · run 40
 
 Goal: Create the shared colour maths and the empty modules for light estimation, robust measuring and their combination, so that later tasks can be built side by side. The live page behaves exactly as before.
 Done when: New test/color.test.js passes (round trips, linearisation, OKLab and OKLCH of known colours); the existing test/sample.test.js, test/naming.test.js, test/page.test.js and test/agents.test.js pass unchanged.
