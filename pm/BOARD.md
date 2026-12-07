@@ -293,14 +293,14 @@ Report: The page now shows a line such as "RGB 12, 34, 56" directly under the co
   Existing limit, left unchanged: on screens shorter than about 39rem, the 13rem frame minimum gives a view of about 11.6rem. None of the three target sizes is that short.
 
 ### T-041 Add a footer with About and a GitHub link
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: goal 3.1
 - blocked-by: T-040
 - branch: task/T-041-add-a-footer-with-about-and-a-github-lin
 - model: default
-- last-run: 2026-12-07 14:06 · running on heze · run 108
+- last-run: 2026-12-07 14:07 · awaiting-review · run 108
 
 Goal: A footer offers an About link that opens a popover describing the project, and a link to the project's GitHub repository.
 Done when: The page has a footer with an About control that opens a popover (native HTML popover, closable by a close button, tapping outside or Escape) and a link to https://github.com/schlaus/fuible. Tests allow exactly that one outside address and still refuse every other. pm/recipes/phone-check.py checks that both footer controls fit without scrolling at all three sizes, that the popover is not visible while closed, and that once opened it is within the screen, and saves a picture of it open; tests cover the footer markup.
@@ -309,22 +309,9 @@ Owner request: D-3
 Review fixes 2026-12-07 14:06:
 1. One test fails: test/page.test.js, 'the footer, after main, has the About control and the GitHub link' (about line 128). Its pattern /target=|onclick|download|javascript:/i also matches the required popovertarget="about" on the About button. Change only the test so that it refuses a standalone target attribute (for example /\starget=|onclick|download|javascript:/i) and still allows popovertarget. Keep the page markup and all other assertions as they are, then end normally.
 
-Report: The page now ends with a small footer holding an "About" link and a "GitHub" link. About opens a small box with the owner's description and the line about nothing leaving the device. A Close button, a tap outside or Escape shuts it. To make room on short phones I tightened the spacing a little and let the camera view shrink to its 12rem minimum. The tests and the phone check now cover the footer and the About box. I have not run anything yet.
+Report: The page has a footer with an About button and a link to the project's GitHub page. The About button opens a small panel with the owner's description of Fuible and a line saying nothing leaves the device. In this round I changed only the one test that failed: it wrongly rejected the About button's normal setup, and now it accepts that while still rejecting links that open a new window, run a script or start a download.
 
-Not run yet: I could not run the tests or the phone check here, so nothing is verified. The driver should run `node --test` and pm/recipes/phone-check.py before merging. The fit budget at 360x640 is tight (see the last point).
-
-- **Page (site/index.html):** `<footer class="site-footer">` comes straight after `</main>`. It holds `button#about-open[popovertarget=about]` and an ordinary link, `a#github href="https://github.com/schlaus/fuible"` (no target or script). After it is `div#about.about[popover]`, an auto popover, which is what lets a tap outside or Escape close it. Inside are the two given paragraphs, word for word, and `button#about-close[popovertargetaction=hide]`. It needs no JavaScript.
-- **Styles (site/styles.css):**
-  - Room for the footer: body gap went from 0.625 to 0.25rem, body padding top and bottom from 0.5 to 0.375rem, main gap from 0.625 to 0.5rem. The `.frame` height term went from 26 to 26.625rem, so the view is exactly 12rem at 360x640. Its floor went from 13 to 13.375rem so the view can never go under 12rem.
-  - Footer: the two links are 2rem tall, 0.875rem bold underlined text. That is below the 2.75rem button size and still above the 24px minimum for tap targets.
-  - `.about` sets size limits, border, colours and shadow but no `display`, so the browser keeps it hidden while closed and centres it when open.
-- **Tests:**
-  - test/style.test.js: the loaded-files list now skips `<a>` tags. New tests check that the GitHub address is the only `<a href>` and the only outside address in the page or stylesheet, and that no rule on `.about` or `[popover]` sets `display` except in its open state.
-  - test/page.test.js: the relative-URL test allows exactly that one `<a>` address and checks it appears once. New tests check the footer markup, the popover's exact text, its Close button and that app.js does not handle it.
-  - test/recipe.test.js: a new test covers the phone check's footer and About checks.
-- **Phone check:** the footer ids are added to FIT_SELECTORS, so both links are measured in every state at all three sizes. A new `check_about` runs after the home picture at each size. It checks the box is hidden while closed (not open and display none), opens it, checks the box and its Close button are within the screen, and saves `shots/about-WxH.png`. It then checks it closes with its Close button, with Escape and with a click at (2,2), the page's top-left corner, standing in for a tap outside.
-- **Risk:** at 360x640 the spare room for a name or hint that wraps to two lines drops from about 0.65rem to about 0.4rem. If the phone check finds the page scrolling in the "longest" or "calibrating" state, the next step is to make the footer links shorter or reduce the reading's line height.
-- **Pictures:** none yet. The phone check saves them as shots/about-*.png and home-*.png.
+Change this round: test/page.test.js line 128. The check `/target=|onclick|download|javascript:/i` became `/\starget=|onclick|download|javascript:/i`. Because of the leading `\s`, the pattern only matches a separate `target=` attribute. It no longer matches the end of the required `popovertarget="about"`. I didn't change the page markup or any other assertion. A search of site/index.html with the new pattern finds nothing, so the footer should now pass this check. I couldn't run node tests or phone-check in this session, so the driver's verification run needs to confirm it, mainly `node --test` for test/page.test.js. The rest of the task is from the earlier run on this branch and unchanged: footer markup in site/index.html (`<footer class="site-footer">` straight after `</main>`, About button with popovertarget="about", ordinary GitHub link), the native popover with the owner's text, styles in site/styles.css, style.test.js allowing only the GitHub address as an outside address, and phone-check footer and popover checks with a picture of the popover open. Run phone-check before merging, as the goal notes require.
 
 ### T-042 Recipe that renders the logo to a picture on a branch
 - status: done
