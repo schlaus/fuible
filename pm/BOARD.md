@@ -407,7 +407,7 @@ Report: Unsteady frames can no longer turn a strongly coloured reading into Whit
 - purpose: bug
 - branch: task/T-046-make-the-logo-slightly-larger-and-let-it
 - model: default
-- last-run: 2026-12-07 23:05 · running on heze · run 130
+- last-run: 2026-12-07 23:10 · running on isokone · run 135
 
 Goal: The header logo is about a quarter larger than now and its lower edge sits slightly over the top of the camera view, well clear of the centre colour box.
 Done when: The driver's node --test run passes with tests in test/page.test.js and test/style.test.js showing: the logo is 5rem tall with its proportions kept; the header is stacked above the camera frame and pulled down over it; the header takes no pointer events; the view, video and box rules are otherwise unchanged. pm/recipes/phone-check.py requires a logo at least 5rem tall and fails if the logo's bottom does not reach below the view's top, reaches more than 1.5rem below it, or touches the centre box; test/recipe.test.js covers those lines.
@@ -415,4 +415,47 @@ Notes: Owner (Q-7): "the logo should be slightly larger and is allowed to overla
 Edit site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py and test/recipe.test.js.
 In site/styles.css: .logo height 4rem to 5rem. Give .site-header position: relative, z-index: 1, pointer-events: none and a negative margin-bottom so the logo ends about 0.75rem inside the view. Between header and view there are the body gap (0.25rem), the frame border (3px) and the frame padding (8px), so about -1.7rem. Keep the values easy to change (custom properties are fine). The header then takes less height than before, so the .frame height term can stay; update its comment and the stylesheet's top comment, which says nothing covers the view.
 Do not edit or open in full site/svg/fuible-logo.svg: it is very large. Do not create scratch files. Merges go live.
+Review fixes 2026-12-07 23:09:
+1. In test/recipe.test.js, make the new overlap assertion match the code that check_logo in pm/recipes/phone-check.py actually has: the script compares state["bottom"] - state["viewTop"] against the local variable max_overlap, not against LOGO_MAX_OVERLAP_REM directly. Also assert the line that derives max_overlap from LOGO_MAX_OVERLAP_REM and the root font size, so the 1.5rem limit stays covered. Keep phone-check.py's behaviour unchanged.
+2. Compare every other assertion this task added to test/recipe.test.js, test/page.test.js and test/style.test.js character by character with the code it reads, and correct any other mismatch. No checks have run on this branch yet; the driver runs node --test after your edit.
+
+Report: The header logo is now 5rem tall (about a quarter larger) and its lower edge sits about 0.75rem over the top of the camera view, clear of the centre box. The logo, header and phone-check recipe changes and their tests are in place, but none of it has been run.
+
+I edited site/styles.css, test/page.test.js, test/style.test.js, test/recipe.test.js and pm/recipes/phone-check.py. I had no shell, so I ran neither `node --test` nor phone-check.py and took no screenshots. The 0.75rem overlap comes from the -1.7rem pull, which I worked out from the body gap, frame border and frame padding. The driver's `node --test` run is the first real check. phone-check.py should be run once with Playwright to confirm the overlap lands inside the 0 to 1.5rem window at 360x640, 360x740 and 390x844. I didn't open the logo SVG, and no scratch files were created.
+
+### T-047 Restyle buttons, panels and background as glossy puffy shapes like the logo
+- status: awaiting-review
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: bug
+- blocked-by: T-046
+- branch: task/T-047-restyle-buttons-panels-and-background-as
+- model: default
+- last-run: 2026-12-07 23:10 · awaiting-review · run 133
+
+Goal: Buttons, the About popover, the camera surround, the footer links and the page background look like the owner's logo: soft swollen glossy shapes with thick navy outlines on a light plain page, while the camera view and centre box stay untinted.
+Done when: The driver's node --test run passes, with test/style.test.js showing: the body has no background image or dot pattern; the page's buttons (controls, shades, offers, About close) have fully rounded pill corners, a thick navy border with a thin offset rim and a gloss gradient over a solid background colour; disabled and pressed states stay visibly different from enabled ones; the existing tests for the untouched view and box, label contrast of at least 4.5:1 (checked against both ends of each gradient), no external files and the closed popover still pass.
+Notes: Owner (Q-7): the T-043 restyle, mostly colours, is not the style wanted; the logo is the reference. Follow the project visual style. Broken now: flat cards with hard offset shadows, lopsided corners and a dotted grey-blue page.
+Edit site/styles.css and test/style.test.js (and test/page.test.js only if it asserts the old look).
+Look: navy outlines about #0B2F7A, at least 3px, with a thinner offset rim (box-shadow rings add no size); glossy royal blue #1E5FD9 to #0A3FB0 and cream #F5DDB8; a white highlight streak top-left and a soft inner shadow along the lower edge, never behind label text; no grain or patterns. Page background: a very pale plain cream-white. Body text and RGB values: a rounded readable system stack (ui-rounded, 'Arial Rounded MT Bold' for labels, system-ui fallback). A slight tilt on buttons may stay. The About popover is a puffy rounded panel with the same outline. The camera surround gets the navy outline and rim but a calm neutral fill.
+Limits: nothing tints, filters, overlays or clips .view, video, .box or .corrected. Keep the logo and header rules from T-046. Keep the page's height budget: do not make buttons, gaps or footer taller (it must still fit 360x640; the .frame height term depends on it). Do not change the result line's lettering; a following task does that. Do not open site/svg/fuible-logo.svg. No scratch files. Merges go live.
+
+Report: Buttons, About popover, camera surround, footer links and page background now look like the logo: glossy pill shapes with thick navy outlines on a plain cream-white page. The camera view and centre box are untouched. I couldn't run the tests in this session.
+
+Edited site/styles.css and test/style.test.js. I added tests for the plain body, pill buttons with a thick navy border, rim and gloss over a solid colour, contrast at both gradient ends, and pressed and disabled states that look different. Please run `node --test`: Bash was disabled here, so I only checked the existing tests by reading them against the new CSS. No rendered picture was made, so gloss at small sizes and the highlight streak against label text are still unchecked.
+
+### T-048 Draw "It's X" in chunky rounded lettering like the logo
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: bug
+- blocked-by: T-047
+- model: default
+
+Goal: The result line reads in puffy, bouncy letters with a navy outline, a thin rim, glossy blue fill and a white highlight, looking the same on every phone.
+Done when: The driver's node --test run passes, with a new test/lettering.test.js showing: every character used by "It's …" and by every name at every shade level in site/js/palette.js has a glyph; the element's text content stays exactly the plain sentence (so screen readers and checks read it); an unknown character falls back to plain text; showing the same text again does not rebuild the drawing. test/recipe.test.js covers that pm/recipes/phone-check.py writes the result line through the same function.
+Notes: Owner (Q-7): the logo is the style reference; the project visual style asks for puffy lettering on the result line. No font files can be added, so draw the letters as inline SVG from a small stroke alphabet of our own: a new site/js/lettering.js with glyphs as simple centre-line paths, drawn with thick round caps and joins in layers (navy outline, thin cream rim, blue fill, thin white highlight offset up and left), each letter tilted or shifted a little by a fixed, repeatable amount. Keep letter shapes plain and very readable; the colour name matters more than the bounce. Tunables (weights, colours, bounce) in one place.
+site/js/app.js writes #reading with textContent; route it through the new function. Keep the real sentence in a visually hidden span and mark the SVG aria-hidden with no text nodes. #reading is aria-live, so do not rewrite it when unchanged. The line must not grow taller than now, and the longest name must fit 360px width (scale down or wrap between words). pm/recipes/phone-check.py also sets #reading textContent in several places: use the new function there. Tests run under node without a DOM library: keep glyph and path building pure and testable. test/style.test.js limits which files the page loads and bans inline style attributes in the HTML; no change to either should be needed. No scratch files. Merges go live.
 
