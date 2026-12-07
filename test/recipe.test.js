@@ -26,6 +26,15 @@ test('the phone-check entry has the listed fields', () => {
   });
 });
 
+test('the accuracy-report entry has effect none and its files exist', () => {
+  const entry = manifest().recipes.find((r) => r.name === 'accuracy-report');
+  assert.equal(entry.effect, 'none');
+  assert.equal(entry.machine, 'contti');
+  assert.equal(entry.shell, 'bash');
+  assert.ok(existsSync(at(entry.script)), entry.script);
+  assert.ok(existsSync(at('pm/recipes/accuracy-report.mjs')));
+});
+
 test('the recipe script and the Python file exist', () => {
   const entry = manifest().recipes.find((r) => r.name === 'phone-check');
   assert.ok(existsSync(at(entry.script)), entry.script);
