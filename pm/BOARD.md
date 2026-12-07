@@ -271,3 +271,15 @@ Done when: The page has a footer with an About control that opens a popover (nat
 Notes: Files: site/index.html, site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py, test/recipe.test.js. Popover text, from the owner's own description, keep it as written: 'Fuible, short for "F U, It's BLuE", is a simple web app aimed at resolving disagreements, arguments, marital crises and armed conflicts over what color something is.' Then one more line: 'Everything runs on your device. Camera pictures are not sent anywhere.' Add nothing else. The GitHub link is an ordinary link; the page still loads no outside files. The closed popover must stay hidden, so do not give it a display value outside its open state. The camera view may shrink to no less than 12rem to make room. Waits for the RGB task because both change the same layout, stylesheet and fit checks.
 Owner request: D-3
 
+### T-042 Recipe that renders the logo to a picture on a branch
+- status: queued
+- approved: yes
+- review: check
+- purpose: goal 3.2
+- model: default
+
+Goal: A recipe turns the logo into a PNG on a separate branch, so the restyle can be directed from what the logo actually looks like.
+Done when: pm/recipes/recipes.json has a recipe logo-render (machine contti, shell bash, effect repo-branch, branch shots/logo, timeout 5m, output shots/logo.png). Its script renders site/svg/fuible-logo.svg on a white background, about 1000 pixels wide, to shots/logo.png, commits it and pushes it to the branch named in PM_RECIPE_BRANCH. The shell script exits non-zero before doing anything else when that variable is empty or does not start with shots/. test/recipe.test.js covers the manifest entry, that the script files exist, and runs the shell script to show both refusals.
+Notes: Files: pm/recipes/recipes.json, pm/recipes/logo-render.sh, pm/recipes/logo-render.py, test/recipe.test.js. Use system python3 with playwright.sync_api as pm/recipes/phone-check.py does; install nothing. The script runs from the root of a fresh checkout. Commit with a neutral identity passed on the command line (name 'fuible recipe', email recipe@example.invalid). Force-push is acceptable only to the PM_RECIPE_BRANCH picture branch. Never push to main. The refusal test must not need Playwright or reach git.
+Owner request: D-3
+
