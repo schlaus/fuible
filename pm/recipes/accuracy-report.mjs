@@ -6,7 +6,7 @@ import { averageColour } from '../../site/js/sample.js';
 import { createPipeline } from '../../site/js/pipeline.js';
 import { nameColour, rgbToOklab } from '../../site/js/naming.js';
 import { PALETTE } from '../../site/js/palette.js';
-import { linearToSrgb } from '../../site/js/color.js';
+import { linearToSrgb, srgbToLinear } from '../../site/js/color.js';
 import { CONFIG } from '../../site/js/config.js';
 
 const WARM = [1.2, 1, 0.75];
@@ -21,7 +21,15 @@ const VARIED = [
   [0.2, 0.2, 0.2], [0.5, 0.5, 0.5],
 ];
 
-/** target = surface colour in linear light; fill = share of the frame it covers. */
+const fromSrgb = (rgb) => rgb.map(srgbToLinear);
+
+// The pale pink surface; the same pixels come from white under PINK_LIGHT.
+const PALE_PINK = [0.7, 0.45, 0.5];
+const PINK_LIGHT = PALE_PINK;
+const PAIR_LIMIT = 'pale pink and white under pink light give identical pixels; one of the pair must be wrong';
+
+/** target = surface colour in linear light; fill = share of the frame it covers.
+ *  sameNoiseAs = id of a scene whose seeded noise this one reuses. */
 export const SCENES = [
   { id: 'grey-warm', label: 'grey card, warm light', expected: 'Grey', target: [0.2, 0.2, 0.2], cast: WARM, fill: 0.1 },
   { id: 'grey-cool', label: 'grey card, cool light', expected: 'Grey', target: [0.2, 0.2, 0.2], cast: COOL, fill: 0.1 },
@@ -30,9 +38,12 @@ export const SCENES = [
   { id: 'red-glare', label: 'red object, glare spots', expected: 'Red', target: [0.6, 0.05, 0.05], cast: NEUTRAL, fill: 0.1, glare: 0.08 },
   { id: 'noisy-dark', label: 'near-black, noisy sensor', expected: 'Black', target: [0.004, 0.004, 0.004], cast: NEUTRAL, fill: 0.1, sigma: 5 },
   { id: 'dark-green', label: 'dark green, warm light', expected: 'Green', target: [0.01, 0.1, 0.01], cast: WARM, fill: 0.1 },
+  { id: 'very-dark-navy', label: 'very dark navy, sRGB (10,15,50)', expected: 'Blue', target: fromSrgb([10, 15, 50]), cast: NEUTRAL, fill: 0.1 },
+  { id: 'very-dark-green', label: 'very dark green, sRGB (10,45,20)', expected: 'Green', target: fromSrgb([10, 45, 20]), cast: NEUTRAL, fill: 0.1 },
   { id: 'mostly-red', label: 'view 70% one red', expected: 'Red', target: [0.6, 0.05, 0.05], cast: NEUTRAL, fill: 0.7 },
   { id: 'white-wall-warm', label: 'white wall fills view, warm light', expected: 'White', target: [0.8, 0.8, 0.8], cast: WARM, fill: 1, limit: 'light cannot be separated from a wall that is the whole view' },
-  { id: 'pale-pink-view', label: 'pale one-colour view', expected: 'Pink', target: [0.7, 0.45, 0.5], cast: NEUTRAL, fill: 1, limit: 'pale tint looks the same as white under tinted light' },
+  { id: 'pale-pink-view', label: 'pale pink fills view, neutral light', expected: 'Pink', target: PALE_PINK, cast: NEUTRAL, fill: 1, limit: PAIR_LIMIT },
+  { id: 'white-under-pink-light', label: 'white fills view, pink light', expected: 'White', target: [1, 1, 1], cast: PINK_LIGHT, fill: 1, sameNoiseAs: 'pale-pink-view', limit: PAIR_LIMIT },
 ];
 
 function rng(seed) {
@@ -85,15 +96,18 @@ function oldName(rgb) {
 }
 
 export function runScenes() {
-  return SCENES.map((scene, n) => {
-    const rand = rng(1000 + n);
+  return SCENES.map((scene) => {
+    const rand = rng(1000 + SCENES.findIndex((s) => s.id === (scene.sameNoiseAs ?? scene.id)));
     const frames = Array.from({ length: CONFIG.frames.window }, () => makeFrame(scene, rand));
     const old = oldName(averageColour(frames[0].region));
     const pipeline = createPipeline(CONFIG);
     for (const f of frames) pipeline.addFrame(f.region, f.full);
     const reading = pipeline.reading();
     const next = reading ? nameColour(reading.colour, 1, { noise: reading.noise }) : '(no reading)';
-    return { id: scene.id, label: scene.label, expected: scene.expected, old, new: next, limit: scene.limit ?? null };
+    return {
+      id: scene.id, label: scene.label, expected: scene.expected, old, new: next,
+      limit: scene.limit ?? null, observed: reading?.observed ?? null,
+    };
   });
 }
 
