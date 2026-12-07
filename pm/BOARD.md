@@ -480,14 +480,14 @@ site/js/app.js, rewritten:
   - (c) The comments in config.js and pipeline.js still say "not wired in". I left them because I wasn't allowed to edit those files.
 
 ### T-022 Compare old and new naming on made-up scenes
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 2.1
 - blocked-by: T-020, T-019
 - branch: task/T-022-compare-old-and-new-naming-on-made-up-sc
 - model: default
-- last-run: 2026-12-07 11:39 · continuing · run 55
+- last-run: 2026-12-07 11:40 · running on contti · run 56
 
 Goal: A repeatable before-and-after table showing what each method calls the same synthetic scenes: warm and cool light, glare, noisy dark, dark colours, a view mostly filled by one colour, and the cases the new method is known not to solve.
 Done when: New test/accuracy.test.js passes, asserting the new method's names for the solvable scenes and marking the known-limit scenes as such; a recipe named accuracy-report with effect none prints one short line per scene (scene, expected, old, new) under a heading saying the scenes are synthetic; test/recipe.test.js passes.
