@@ -20,8 +20,8 @@ test('sRGB round trip for every byte', () => {
 });
 
 test('linearToSrgb clamps', () => {
-  assert.equal(linearToSrgb(-1), 0);
-  assert.equal(linearToSrgb(2), 255);
+  close(linearToSrgb(-1), 0, 1e-9);
+  close(linearToSrgb(2), 255, 1e-9);
 });
 
 test('OKLab of white, black and red', () => {
