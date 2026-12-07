@@ -377,7 +377,7 @@ Limits:
 - When less than 30% of a box is clipped, the clipped pixels are dropped as glare, so a partly blown-out white object reads a little darker than it really is.
 
 ### T-019 Name colours with neutral, dark-colour and noise rules
-- status: awaiting-review
+- status: queued
 - approved: yes
 - review: check
 - purpose: goal 2.2
@@ -391,6 +391,8 @@ Goal: Classify in OKLCH with a lightness-dependent neutral threshold, judge dark
 Done when: New test/classify.test.js shows: slightly tinted greys are Grey or Black or White; very dark navy is Blue and very dark green is Green; a near-black with channel differences inside the noise floor is Black, and a mid grey likewise stays Grey; pale but clear colours such as pale pink and light blue keep a colour name at every shade level. test/naming.test.js and test/shades.test.js pass unchanged.
 Notes: Files: site/js/naming.js, site/js/config.js, AGENTS.md, test/classify.test.js. palette.js only if a test requires it.
 Keep nameColour(rgb, level, options) where options.noise is an optional per-channel linear standard deviation. That figure is the frame-to-frame variation of an average over many pixels, so it is often tiny: an absolute noise floor in CONFIG.classify must do its job when noise reads zero or is absent. Export classifyColour returning {name, runnerUp, margin, neutral}. Decide neutral or chromatic first, then pick the nearest reference only among references that pass the same gate without noise, so every reference keeps its own name. Use site/js/color.js. Update the AGENTS.md rule that says naming problems are fixed only in palette data. This change goes live on merge, possibly before the new measurement is wired in, so it must behave well on today's single-frame average.
+Review fixes 2026-12-07 11:41:
+1. The branch no longer merges cleanly: main has moved on (the measuring modules, the pipeline and the page wiring have merged). Resolve the conflicts, most likely in AGENTS.md or site/js/config.js. Keep main's side of every block and add this task's own changes beside it: the CONFIG.classify block, the naming.js layout-table row and the naming rule in AGENTS.md. Search the repository for leftover conflict markers. While in the AGENTS.md layout table, drop the outdated 'stub until T-017' wording from the illuminant.js row. If test/accuracy.test.js is present, check by reading that its expected names still hold with the new naming; where one does not, correct the scene or the expectation only if the new name is truly right, and say so in the report. The driver's node --test run covers classify, naming, shades, illuminant and agents tests.
 
 Report: Colour naming now first decides whether a colour is a grey (white, grey or black) or a real colour, then picks the nearest name only among names of the same kind. Slightly tinted greys stay grey, very dark navy and dark green get colour names instead of "Black", small channel differences that are only noise stay neutral, and pale pink and light blue keep their colour names. I could not run the tests here, so the driver's run is the first real check.
 
