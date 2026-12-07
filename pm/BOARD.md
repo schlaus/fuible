@@ -44,8 +44,8 @@ Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: needs the owner's answer to decision (1); nothing in the repo describes the project
 
 ### T-003 Add AGENTS.md conventions
-- status: proposed
-- approved: no
+- status: queued
+- approved: yes
 - purpose: backlog
 
 Goal: one file telling unattended agents how to build, test and lay out work in this repo
