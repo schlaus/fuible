@@ -147,7 +147,7 @@ Known limits:
 - Nothing is tested on a real phone.
 
 ### T-036 Use the off/on comparison in the flashlight offer
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
