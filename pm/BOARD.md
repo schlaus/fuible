@@ -220,7 +220,7 @@ Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipp
 Why not now: Noticed while planning your logo request; the request does not need it.
 
 ### T-038 Halve the area of the sampling box
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 3.1
