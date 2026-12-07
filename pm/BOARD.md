@@ -226,13 +226,15 @@ Report: Added the two small buttons under the camera view: one turns the flashli
 **Still unknown:** how flashlight and switching behave on real phones (camera order, flashlight on iPhones) can only be checked on the live page.
 
 ### T-014 Give the page its neo-retro 1950s look
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 1.4
+- branch: task/T-014-give-the-page-its-neo-retro-1950s-look
 - model: default
 - consult-question: Can any of the new styling change how the camera image or the sampled colour looks, or hide a control or the reading on a small phone screen?
+- last-run: 2026-12-07 10:44 · running on contti · run 24
 
 Goal: The whole page looks neo-retro 1950s with a quirky twist, and still reads clearly and works the same on a phone.
 Done when: The driver's checks pass test/page.test.js, test/controls.test.js, test/shades.test.js and a new test/style.test.js. The new test confirms: no filter, backdrop-filter, blend mode, opacity, mask or clip-path in any rule for body, main, the view, the video or the centre box; no ::before or ::after on the view, video or box; no border, padding or transform on the view; and no external fonts or files loaded.
