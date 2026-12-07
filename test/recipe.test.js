@@ -35,6 +35,19 @@ test('the accuracy-report entry has effect none and its files exist', () => {
   assert.ok(existsSync(at('pm/recipes/accuracy-report.mjs')));
 });
 
+test('phone-check fits the longest hint and the flashlight offer at 360x640', () => {
+  const py = readFileSync(at('pm/recipes/phone-check.py'), 'utf8');
+  assert.match(py, /SIZES = \[[^\]]*\(360, 640\)/);
+  // The longest hint text from the config, shown, with the offer shown too.
+  assert.match(py, /Object\.values\(CONFIG\.hint\.texts\)/);
+  assert.match(py, /hint\.hidden = false/);
+  assert.match(py, /querySelector\('#offer'\)\.hidden = false/);
+  // Both measured in the fit check of that state.
+  assert.match(py, /LONGEST_SELECTORS = FIT_SELECTORS \+ \["#hint", "#offer"\]/);
+  assert.match(py, /check_fit\(page, size, "longest", width, height, LONGEST_SELECTORS\)/);
+  assert.match(py, /page\.evaluate\(MEASURE, selectors\)/);
+});
+
 test('the recipe script and the Python file exist', () => {
   const entry = manifest().recipes.find((r) => r.name === 'phone-check');
   assert.ok(existsSync(at(entry.script)), entry.script);

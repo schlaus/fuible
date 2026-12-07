@@ -37,23 +37,31 @@ window.setInterval = (...args) => {
 };
 """
 
-SET_LONGEST_NAME = """
+# Longest name, longest not-sure hint and the flashlight offer, all at once.
+SET_LONGEST_TEXTS = """
 async () => {
   const { PALETTE } = await import('./js/palette.js');
-  const longest = PALETTE[3]
-    .map((entry) => entry.name)
-    .reduce((a, b) => (b.length > a.length ? b : a));
+  const { CONFIG } = await import('./js/config.js');
+  const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
   window.__intervals.forEach((id) => clearInterval(id));
-  document.querySelector('#reading').textContent = "It's " + longest;
+  document.querySelector('#reading').textContent = "It's " + longestOf(PALETTE[3].map((entry) => entry.name));
+  const hint = document.querySelector('#hint');
+  hint.textContent = longestOf(Object.values(CONFIG.hint.texts));
+  hint.hidden = false;
+  document.querySelector('#offer').hidden = false;
   return window.__intervals.length;
 }
 """
 
+FIT_SELECTORS = ["#reading", "#torch", "#flip", "#fewer", "#more"]
+# Only shown in the longest state: hidden elements have no size.
+LONGEST_SELECTORS = FIT_SELECTORS + ["#hint", "#offer"]
+
 MEASURE = """
-() => ({
+(selectors) => ({
   scrollWidth: document.documentElement.scrollWidth,
   scrollHeight: document.documentElement.scrollHeight,
-  boxes: ['#reading', '#torch', '#flip', '#fewer', '#more'].map((selector) => {
+  boxes: selectors.map((selector) => {
     const r = document.querySelector(selector).getBoundingClientRect();
     return { selector, left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   }),
@@ -123,9 +131,9 @@ def save(page, where, name):
     attempt(where, f"screenshot {name}", lambda: page.screenshot(path=str(SHOTS / name)))
 
 
-def check_fit(page, where, state, width, height):
+def check_fit(page, where, state, width, height, selectors=FIT_SELECTORS):
     page.evaluate("() => window.scrollTo(0, 0)")
-    measured = page.evaluate(MEASURE)
+    measured = page.evaluate(MEASURE, selectors)
     if measured["scrollWidth"] > width or measured["scrollHeight"] > height:
         problem(where, f"{state}: document is {measured['scrollWidth']}x{measured['scrollHeight']}, "
                        f"viewport {width}x{height}")
@@ -154,8 +162,8 @@ def check_shade_buttons(page, where):
         problem(where, "#fewer is not enabled after two clicks on #more")
 
 
-def set_longest_name(page, where):
-    if page.evaluate(SET_LONGEST_NAME) == 0:
+def set_longest_texts(page, where):
+    if page.evaluate(SET_LONGEST_TEXTS) == 0:
         problem(where, "no sampling timer was recorded")
 
 
@@ -178,8 +186,9 @@ def check_size(browser, url, width, height):
         attempt(size, "scrolling", lambda: page.evaluate("() => window.scrollTo(0, 0)"))
         save(page, size, f"shades-{size}.png")
 
-        attempt(size, "setting the longest name", lambda: set_longest_name(page, size))
-        attempt(size, "longest fit", lambda: check_fit(page, size, "longest", width, height))
+        attempt(size, "setting the longest texts", lambda: set_longest_texts(page, size))
+        attempt(size, "longest fit",
+                lambda: check_fit(page, size, "longest", width, height, LONGEST_SELECTORS))
         save(page, size, f"longest-{size}.png")
     finally:
         context.close()

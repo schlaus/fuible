@@ -30,26 +30,68 @@ test('frames go to the pipeline, the whole frame point-sampled small', () => {
   const collect = body('collectFrame');
   assert.match(collect, /imageSmoothingEnabled\s*=\s*false/);
   assert.match(collect, /pipeline\.addFrame\(\s*regionData\s*,\s*frameData\s*\)/);
-  assert.doesNotMatch(collect, /reading\.|box\.|corrected\./, 'the frame loop never writes to the page');
+  assert.doesNotMatch(collect, /reading\.|box\.|corrected\.|offer|torch\.|show\w*\(/, 'the frame loop never writes to the page');
 });
 
-// Runs fill, showHint, update and resetMeasurement from app.js's source against
-// fakes. `reasons` lists what the judgement returns on successive updates.
-function display(result, { reasons = [null], hold = 2 } = {}) {
-  const source = ['fill', 'showHint', 'update', 'resetMeasurement'].map((name) => {
-    const params = app.match(new RegExp(`function ${name}\\(([^)]*)\\)`))?.[1];
-    return `function ${name}(${params}) ${body(name)}`;
-  }).join('\n');
-  const box = { style: { backgroundColor: '' } };
-  const corrected = { style: { backgroundColor: '' } };
-  const hint = { textContent: '', hidden: true };
-  const pipeline = { reading: () => (typeof result === 'function' ? result() : result), reset() {} };
+// The whole declaration of a function in app.js, `async` included.
+const declaration = (name) => {
+  const start = app.indexOf(`function ${name}(`);
+  const isAsync = app.slice(Math.max(0, start - 6), start) === 'async ';
+  const params = app.slice(app.indexOf('(', start) + 1, app.indexOf(')', start));
+  return `${isAsync ? 'async ' : ''}function ${name}(${params}) ${body(name)}`;
+};
+
+const FUNCTIONS = ['fill', 'showHint', 'showOffer', 'update', 'resetMeasurement', 'collectFrame',
+  'updateControls', 'run', 'switchTorch', 'useFlashlight', 'show'];
+
+// Runs those functions from app.js's source against fakes. `reasons` lists what
+// the judgement returns on successive updates.
+function display(result, { reasons = [null], hold = 2, torchAvailable = true } = {}) {
+  const source = FUNCTIONS.map(declaration).join('\n');
+  const noOffer = app.match(/const NO_FLASHLIGHT_OFFER = [^;]+;/);
+  assert.ok(noOffer, 'NO_FLASHLIGHT_OFFER exists');
+  const element = () => ({ style: { backgroundColor: '' }, textContent: '', hidden: true, disabled: false, setAttribute() {} });
+  const [box, corrected, hint, offer, torch, flip] = Array.from({ length: 6 }, element);
+  const fed = [];
+  const pipeline = {
+    reading: () => (typeof result === 'function' ? result() : result),
+    reset() {},
+    addFrame: (region, frame) => fed.push([region, frame]),
+  };
+  const camera = {
+    torchAvailable,
+    torchOn: false,
+    canSwitch: false,
+    toggles: 0,
+    async toggleTorch() {
+      this.toggles += 1;
+      if (this.torchAvailable) this.torchOn = !this.torchOn;
+      return this.torchOn;
+    },
+  };
+  const video = { readyState: 4, videoWidth: 640, videoHeight: 480, srcObject: null, play: async () => {} };
+  const context = { imageSmoothingEnabled: true, drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(16) }) };
   const hintHold = createHintHold(hold);
   let call = 0;
   const judgeReading = () => reasons[Math.min(call++, reasons.length - 1)];
-  const run = new Function('box', 'corrected', 'hint', 'pipeline', 'showName', 'hintHold', 'judgeReading', 'CONFIG',
-    `let lastReading = null;\n${source}\nreturn { update, resetMeasurement };`);
-  return { box, corrected, hint, ...run(box, corrected, hint, pipeline, () => {}, hintHold, judgeReading, CONFIG) };
+  const fakes = {
+    box, corrected, hint, offer, torch, flip, pipeline, camera, video, hintHold, judgeReading, CONFIG,
+    showName: () => {},
+    showMessage: () => {},
+    startFrameLoop: () => {},
+    sampleRegion: () => ({ x: 0, y: 0, size: 2 }),
+    regionCanvas: { width: 0, height: 0 },
+    regionContext: context,
+    frameContext: context,
+    frameSize: 2,
+  };
+  const make = new Function(...Object.keys(fakes),
+    // timer is non-null so show() starts no real interval.
+    `let lastReading = null, busy = false, hintReason = null, settling = 0, timer = 1, loopToken = 0;
+${noOffer[0]}
+${source}
+return { ${FUNCTIONS.join(', ')} };`);
+  return { box, corrected, hint, offer, camera, video, fed, ...make(...Object.values(fakes)) };
 }
 
 test('upper half is filled from reading.observed, lower half from reading.colour', () => {
@@ -146,6 +188,109 @@ test('a stale frame callback cannot keep a second loop going', () => {
   const loop = body('startFrameLoop');
   assert.match(loop, /if \(token !== loopToken\) return;/);
   assert.match(loop, /loopToken \+= 1/);
+});
+
+// ---- flashlight offer ----------------------------------------------------------
+
+const offered = (reason, options = {}) => {
+  const d = display(COLOUR, { reasons: [reason], hold: 1, ...options });
+  if (options.torchOn) d.camera.torchOn = true;
+  d.update();
+  return !d.offer.hidden;
+};
+
+test('the flashlight offer appears only when unsure, with a torch available and off', () => {
+  for (const reason of Object.keys(CONFIG.hint.texts)) {
+    if (reason === 'glare') continue;
+    assert.equal(offered(reason), true, reason);
+    assert.equal(offered(reason, { torchAvailable: false }), false, `${reason} without a torch`);
+    assert.equal(offered(reason, { torchOn: true }), false, `${reason} with the torch on`);
+  }
+  assert.equal(offered(null), false, 'sure');
+  assert.equal(offered('glare'), false, 'more light makes glare worse');
+});
+
+test('the offer follows the shown hint, not each single judgement', () => {
+  const d = display(COLOUR, { reasons: ['dark', 'dark', null, null], hold: 2 });
+  d.update();
+  assert.equal(d.offer.hidden, true, 'hint not shown yet');
+  d.update();
+  assert.equal(d.offer.hidden, false);
+  d.update();
+  assert.equal(d.offer.hidden, false, 'one sure update is not enough');
+  d.update();
+  assert.equal(d.offer.hidden, true);
+});
+
+test('the offer is hidden while waiting for a reading and during a camera operation', async () => {
+  let current = null;
+  const d = display(() => current, { reasons: ['dark'], hold: 1 });
+  d.update();
+  assert.equal(d.offer.hidden, true, 'no reading yet');
+  current = COLOUR;
+  d.update();
+  assert.equal(d.offer.hidden, false);
+  let during;
+  await d.run(async () => { during = d.offer.hidden; });
+  assert.equal(during, true, 'hidden while busy');
+  assert.equal(d.offer.hidden, false, 'back once the operation ends');
+  d.resetMeasurement();
+  assert.equal(d.offer.hidden, true, 'hidden again while measuring afresh');
+});
+
+test('after a switch to a camera with no torch the offer stays hidden', async () => {
+  const d = display(COLOUR, { reasons: ['dark'], hold: 1 });
+  d.update();
+  assert.equal(d.offer.hidden, false);
+  d.camera.torchAvailable = false;
+  await d.run(() => d.show({ state: 'live', stream: {} }));
+  assert.equal(d.offer.hidden, true);
+  d.update();
+  d.update();
+  assert.equal(d.offer.hidden, true, 'still unsure, but no torch');
+});
+
+test('tapping the offer turns the torch on, measures afresh and leaves it on', async () => {
+  assert.match(app, /offer\.addEventListener\('click', useFlashlight\)/);
+  const d = display(COLOUR, { reasons: ['dark'], hold: 1 });
+  d.update();
+  await d.useFlashlight();
+  assert.equal(d.camera.torchOn, true);
+  assert.equal(d.camera.toggles, 1);
+  assert.equal(d.offer.hidden, true, 'the torch is on now');
+  assert.equal(d.box.style.backgroundColor, '', 'the measurement starts over');
+  assert.equal(d.hint.hidden, true);
+  // A second tap (say, a double tap) does not turn it off again.
+  await d.useFlashlight();
+  assert.equal(d.camera.torchOn, true);
+  assert.equal(d.camera.toggles, 1);
+});
+
+test('frames right after any flashlight switch are not fed to the pipeline', async () => {
+  const settle = CONFIG.flashlight.settleFrames;
+  assert.ok(Number.isInteger(settle) && settle > 0);
+  const d = display(COLOUR);
+  d.collectFrame();
+  assert.equal(d.fed.length, 1, 'frames are fed normally');
+
+  const switches = [
+    ['the offer', () => d.useFlashlight()],
+    ['the Flashlight button (off)', () => d.run(d.switchTorch)],
+    ['the Flashlight button (on)', () => d.run(d.switchTorch)],
+  ];
+  for (const [how, flip] of switches) {
+    const before = d.fed.length;
+    await flip();
+    // A frame the video is not ready for does not count as settling.
+    d.video.readyState = 0;
+    d.collectFrame();
+    d.video.readyState = 4;
+    for (let i = 0; i < settle; i += 1) d.collectFrame();
+    assert.equal(d.fed.length, before, `${how}: settling frames dropped`);
+    d.collectFrame();
+    assert.equal(d.fed.length, before + 1, `${how}: the next frame is fed`);
+  }
+  assert.match(app, /torch\.addEventListener\('click', \(\) => run\(switchTorch\)\)/);
 });
 
 test('the pipeline is reset on camera start or switch, torch toggle and return to the page', () => {

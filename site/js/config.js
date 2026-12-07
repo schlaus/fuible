@@ -137,6 +137,14 @@ export const CONFIG = Object.freeze({
       close: 'Not sure. Close to another name.',
     },
   },
+  /** The flashlight (app.js). Starting values, untested on a real phone. */
+  flashlight: {
+    /** Frames not fed to the measurement after any flashlight switch, while auto
+     *  exposure and white balance settle (about half a second at 30 frames/s). */
+    settleFrames: 15,
+    /** The button offered when Fuible is unsure. Provisional wording. */
+    offerLabel: 'Try with flashlight',
+  },
   /** Sure or unsure (confidence.js, shown on the page). Each figure is divided by
    *  its limit; at or above 1 the name is unsure. Untested on a real phone. */
   confidence: {
