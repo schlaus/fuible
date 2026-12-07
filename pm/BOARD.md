@@ -53,7 +53,7 @@ Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
 
 ### T-009 Publish the site folder to GitHub Pages
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: goal 1.1
