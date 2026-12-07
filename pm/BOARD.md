@@ -53,11 +53,13 @@ Notes: Proposed by the agent working on T-001 (run 1).
 Why not now: depends on the stack choice in decision (2)
 
 ### T-009 Publish the site folder to GitHub Pages
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: goal 1.1
+- branch: task/T-009-publish-the-site-folder-to-github-pages
 - model: default
+- last-run: 2026-12-07 10:23 · running on heze · run 7
 
 Goal: Changes under site/ on main are published to GitHub Pages by a GitHub Actions workflow.
 Done when: The driver's checks pass test/pages.test.mjs, which reads the workflow file and confirms: it is triggered by pushes to main limited to site/** and by manual dispatch; it uploads site/ as the Pages artifact and deploys it; its permissions are only contents read, pages write and id-token write.
