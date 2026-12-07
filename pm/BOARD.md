@@ -147,13 +147,15 @@ Known limits:
 - Nothing is tested on a real phone.
 
 ### T-036 Use the off/on comparison in the flashlight offer
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 2.4
 - blocked-by: T-035
+- branch: task/T-036-use-the-off-on-comparison-in-the-flashli
 - model: default
+- last-run: 2026-12-07 12:45 · running on heze · run 89
 
 Goal: Tapping 'Try with flashlight' uses the off/on comparison where the phone can lock the camera, and otherwise behaves as it does today. No new buttons.
 Done when: test/app.test.js covers: unsupported phone behaves as before; success shows the comparison name and corrected colour; fallback on failure; release when the same-thing check from comparison.js says the box changed; and abort or release on Flashlight, camera switch, camera restart and leaving the page. test/controls.test.js and test/page.test.js pass. pm/recipes/phone-check.py also sets up and measures the fit of the measuring state (the Producer runs the recipe after merge).
