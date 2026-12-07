@@ -105,3 +105,21 @@ Goal: measure or set how the flashlight's colour looks with white balance locked
 Notes: Proposed by the agent working on T-033 (run 79).
 Why not now: needs a real phone, and choosing between the approaches is a design decision
 
+### T-035 Run the flashlight off/on comparison sequence, with safe interruption
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 2.4
+- model: default
+
+Goal: A tested piece, site/js/comparison.js, that runs the flashlight off, on, off measurement with the camera locked. It reports one of: success (with the result, a same-thing check and a release), fall back (use the plain flashlight) or aborted, and says if unlocking failed. It always leaves the flashlight state truthful, and unlocked except while a success is held. Nothing changes on the page yet.
+Done when: New tests in test/comparison.test.js, with fake camera tracks and readings, pass in the driver's checks and cover: success; lock unsupported or failed; a torch step failing or the lock being lost; an unusable differentialColour result; frames never arriving (time limit); abort during each measuring step; abort while the lock call and a torch call are still pending, with no relock or torch-on afterwards; unlockCamera resolving false; release unlocking once, and a second release doing nothing. Each non-success test asserts the fake track's final lock and torch state. test/camera.test.js and test/agents.test.js pass.
+Notes: Your files: site/js/comparison.js (new), site/js/camera.js, site/js/config.js (time limit, and the same-thing tolerance under CONFIG.differential), test/comparison.test.js, test/camera.test.js, AGENTS.md (list the new module). Do not edit app.js.
+Use lockCamera, torchWhileLocked and unlockCamera (camera.js) and differentialColour (differential.js). Inject everything (camera, a function that waits for settle frames plus a full window and returns the pipeline reading, timers) so it runs without a DOM.
+Document the exports and every returned field at the top of comparison.js; the page task builds on them.
+Sequence: lock with the flashlight off, measure off, on, off again, compute. Skip CONFIG.flashlight.settleFrames after each switch. Take all readings with no calibration set.
+On success: leave the flashlight on and the camera still locked, and return the result plus the observed colour of a fresh reading taken after the final switch on. The same-thing check compares a later live reading's observed colour with it, within the config tolerance.
+On any failure: unlock and report fall back. On abort: unlock and do not switch the flashlight on.
+torchWhileLocked bypasses createCameraControl, so add a small method there that keeps its torchOn truthful; camera.torchOn stays the only place the flashlight state is read.
+
