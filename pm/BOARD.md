@@ -401,13 +401,13 @@ Report: Unsteady frames can no longer turn a strongly coloured reading into Whit
   - Checks to run: `test/classify.test.js`, `test/confidence.test.js`, `test/pipeline.test.js`, `test/accuracy.test.js` and `test/app.test.js`.
 
 ### T-046 Make the logo slightly larger and let it overlap the camera view a little
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: bug
 - branch: task/T-046-make-the-logo-slightly-larger-and-let-it
 - model: default
-- last-run: 2026-12-07 23:05 · running on heze · run 130
+- last-run: 2026-12-07 23:06 · awaiting-review · run 130
 
 Goal: The header logo is about a quarter larger than now and its lower edge sits slightly over the top of the camera view, well clear of the centre colour box.
 Done when: The driver's node --test run passes with tests in test/page.test.js and test/style.test.js showing: the logo is 5rem tall with its proportions kept; the header is stacked above the camera frame and pulled down over it; the header takes no pointer events; the view, video and box rules are otherwise unchanged. pm/recipes/phone-check.py requires a logo at least 5rem tall and fails if the logo's bottom does not reach below the view's top, reaches more than 1.5rem below it, or touches the centre box; test/recipe.test.js covers those lines.
@@ -415,4 +415,8 @@ Notes: Owner (Q-7): "the logo should be slightly larger and is allowed to overla
 Edit site/styles.css, test/page.test.js, test/style.test.js, pm/recipes/phone-check.py and test/recipe.test.js.
 In site/styles.css: .logo height 4rem to 5rem. Give .site-header position: relative, z-index: 1, pointer-events: none and a negative margin-bottom so the logo ends about 0.75rem inside the view. Between header and view there are the body gap (0.25rem), the frame border (3px) and the frame padding (8px), so about -1.7rem. Keep the values easy to change (custom properties are fine). The header then takes less height than before, so the .frame height term can stay; update its comment and the stylesheet's top comment, which says nothing covers the view.
 Do not edit or open in full site/svg/fuible-logo.svg: it is very large. Do not create scratch files. Merges go live.
+
+Report: The header logo is now 5rem tall (about a quarter larger) and its lower edge sits about 0.75rem over the top of the camera view, clear of the centre box. The logo, header and phone-check recipe changes and their tests are in place, but none of it has been run.
+
+I edited site/styles.css, test/page.test.js, test/style.test.js, test/recipe.test.js and pm/recipes/phone-check.py. I had no shell, so I ran neither `node --test` nor phone-check.py and took no screenshots. The 0.75rem overlap comes from the -1.7rem pull, which I worked out from the body gap, frame border and frame padding. The driver's `node --test` run is the first real check. phone-check.py should be run once with Playwright to confirm the overlap lands inside the 0 to 1.5rem window at 360x640, 360x740 and 390x844. I didn't open the logo SVG, and no scratch files were created.
 
