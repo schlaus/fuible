@@ -10,6 +10,7 @@ import { CONFIG } from '../site/js/config.js';
 import { nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from '../site/js/naming.js';
 import { sameThingAs } from '../site/js/comparison.js';
 import { writeLettering } from '../site/js/lettering.js';
+import { chooseReading } from '../site/js/pipeline.js';
 
 /** The text a browser would give for markup: tags dropped, entities decoded. */
 const plainText = (markup) => markup.replace(/<[^>]*>/g, '')
@@ -31,7 +32,7 @@ const body = (name) => {
 };
 
 test('frames go to the pipeline, the whole frame point-sampled small', () => {
-  assert.match(app, /import\s*\{\s*createPipeline\s*\}\s*from\s*'\.\/pipeline\.js'/);
+  assert.match(app, /import\s*\{\s*createPipeline\s*,\s*chooseReading\s*\}\s*from\s*'\.\/pipeline\.js'/);
   assert.match(app, /requestVideoFrameCallback/);
   assert.match(app, /setTimeout\(\s*step/);
   assert.match(app, /CONFIG\.illuminant\.sampleSize/);
@@ -130,7 +131,7 @@ function display(result, {
     box, corrected, hint, offer, torch, flip, reading, rgb, fewer, more,
     pipeline, camera, video, hintHold, judgeReading, CONFIG,
     calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration, calibrationFrom,
-    nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL, runComparison, writeLettering,
+    nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL, runComparison, writeLettering, chooseReading,
     lockSupported: (track) => Boolean(track?.lockable),
     videoTrackOf: (stream) => stream?.track ?? null,
     showMessage: () => {},
@@ -143,7 +144,7 @@ function display(result, {
   };
   const make = new Function(...Object.keys(fakes),
     // timer is non-null so show() starts no real interval.
-    `let lastReading = null, busy = false, hintReason = null, settling = 0, timer = 1, loopToken = 0;
+    `let lastMeasured = null, lastReading = null, busy = false, hintReason = null, settling = 0, timer = 1, loopToken = 0;
 let heldReason = null, calibrating = false, calibrationText = '', calibrated = false;
 let comparing = null, held = null, idle = Promise.resolve(), level = CONFIG.shadeLevel;
 ${noOffer[0]}
@@ -552,6 +553,58 @@ test('the calibration is dropped on camera switch, camera restart and torch togg
   assert.match(body('dropCalibration'), /pipeline\.setCalibration\(null\)/);
 });
 
+// ---- two light estimates (pipeline.js chooseReading) -------------------------------
+
+// Reference points of the palette, so their level-1 names are certain.
+const LIGHT_PINK = { r: 255, g: 182, b: 193 };
+const PALE_PURPLE = { r: 209, g: 196, b: 233 };
+// The usual estimate pulled the pale surface to Purple; without the surface the
+// light comes out neutral, and the camera's own colour is Pink.
+const SURFACE = {
+  observed: LIGHT_PINK, colour: PALE_PURPLE, noise: [0.001, 0.001, 0.001], stats: STATS,
+  alternative: { colour: LIGHT_PINK, noise: [0.001, 0.001, 0.001], gains: [1, 1, 1] },
+};
+const fillOf = ({ r, g, b }) => `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
+const rgbOf = ({ r, g, b }) => `RGB ${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}`;
+
+test('name, lower half, RGB text and hint all follow the colour chooseReading picks', () => {
+  assert.equal(nameColour(LIGHT_PINK, 1), 'Pink');
+  assert.equal(nameColour(PALE_PURPLE, 1), 'Purple');
+  assert.equal(CONFIG.shadeLevel, 1);
+  const d = display(SURFACE, { reasons: ['surface'], hold: 1 });
+  d.update();
+  assert.equal(d.box.style.backgroundColor, 'rgb(255 182 193)', 'upper half: the camera colour');
+  assert.equal(d.corrected.style.backgroundColor, 'rgb(255 182 193)', 'lower half: the surroundings-only colour');
+  assert.equal(d.reading.textContent, "It's Pink");
+  assert.equal(d.rgb.textContent, 'RGB 255, 182, 193');
+  const judged = d.judged.at(-1);
+  assert.deepEqual(judged.colour, LIGHT_PINK, 'the hint is judged on the same colour');
+  assert.deepEqual(judged.alternative.colour, PALE_PURPLE, 'with the other estimate as the alternative');
+  assert.equal(d.hint.textContent, CONFIG.hint.texts.surface);
+  assert.equal(d.calibrate.hidden, false, 'Calibrate shows with the surface hint');
+
+  // Every shade level chooses again; all three outputs keep agreeing.
+  for (const step of [1, 1, -1, -1]) {
+    d.changeLevel(step);
+    const { level } = d.state();
+    const shown = chooseReading(SURFACE, level);
+    assert.equal(d.corrected.style.backgroundColor, fillOf(shown.colour), `level ${level}: lower half`);
+    assert.equal(d.reading.textContent, `It's ${nameColour(shown.colour, level, { noise: shown.noise })}`, `level ${level}: name`);
+    assert.equal(d.rgb.textContent, rgbOf(shown.colour), `level ${level}: RGB text`);
+  }
+});
+
+test('the usual estimate stays when the surroundings-only name is not the camera colour\'s', () => {
+  const grey = { r: 128, g: 128, b: 128 };
+  assert.equal(nameColour(grey, 1), 'Grey');
+  const d = display({ ...SURFACE, observed: grey }, { hold: 1 });
+  d.update();
+  assert.equal(d.corrected.style.backgroundColor, 'rgb(209 196 233)');
+  assert.equal(d.reading.textContent, "It's Purple");
+  assert.equal(d.rgb.textContent, 'RGB 209, 196, 233');
+  assert.deepEqual(d.judged.at(-1).colour, PALE_PURPLE);
+});
+
 test('calibration lives only in the page', () => {
   assert.doesNotMatch(app, /localStorage|sessionStorage|indexedDB|document\.cookie/);
 });
@@ -800,4 +853,12 @@ test('a failed comparison falls back to the plain flashlight', async () => {
   const stuck = display(LIVE, { reasons: ['dark'], hold: 1, lockable: true, comparison: () => fallback({ unlockFailed: true }) });
   await stuck.useFlashlight();
   assert.deepEqual(stuck.events, ['compare', 'start']);
+});
+
+test('a held comparison result has no alternative to choose', async () => {
+  const d = compared({ live: { ...LIVE, alternative: SURFACE.alternative } });
+  await d.useFlashlight();
+  assert.deepEqual(d.judged.at(-1).colour, COMPARED.colour);
+  assert.equal(d.judged.at(-1).alternative, null);
+  assert.equal(d.corrected.style.backgroundColor, 'rgb(40 150 60)');
 });

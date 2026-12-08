@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { runScenes, runHardCases, HARD_CASES, runDimLimits, DIM_LIMITS } from '../pm/recipes/accuracy-report.mjs';
+import {
+  runScenes, runHardCases, HARD_CASES, runDimLimits, DIM_LIMITS, runSurroundingsCases, SURROUNDINGS_CASES,
+} from '../pm/recipes/accuracy-report.mjs';
 
 const hard = Object.fromEntries(runHardCases().map((r) => [r.id, r]));
 
@@ -10,29 +12,41 @@ test('hard cases cover white under four lights and two pale surfaces', () => {
     ['white-warm', 'white-cool', 'white-pink', 'white-greenish', 'pale-pink-neutral', 'light-blue-neutral']);
 });
 
-test('only pale pink and light blue carry a known limit for more surroundings', () => {
-  const limited = HARD_CASES.filter((c) => c.partialNow !== undefined);
-  assert.deepEqual(limited.map((c) => c.id), ['pale-pink-neutral', 'light-blue-neutral']);
-  for (const c of limited) {
-    assert.ok(typeof c.partialNow === 'string' && c.partialNow.length > 0, `${c.id} needs partialNow`);
-    assert.ok(typeof c.partialLimit === 'string' && c.partialLimit.length > 0, `${c.id} needs a partialLimit text`);
-    assert.equal(hard[c.id].partialNow, c.partialNow);
-    assert.equal(hard[c.id].partialLimit, c.partialLimit);
+test('no hard case carries a known-limit exception for more surroundings any more', () => {
+  for (const c of HARD_CASES) {
+    assert.equal(c.partialNow, undefined, c.id);
+    assert.equal(c.partialLimit, undefined, c.id);
+    assert.equal(c.limit, undefined, c.id);
   }
 });
 
 for (const c of HARD_CASES) {
-  const partialTitle = c.partialNow
-    ? `more surroundings give ${c.partialNow} (known limit, expected ${c.expected})`
-    : `more surroundings give ${c.expected}`;
-  test(`${c.label}: first result right or unsure as plain; ${partialTitle}; calibrating gives ${c.expected}`, () => {
+  test(`${c.label}: first result right or unsure as plain; more surroundings give ${c.expected}; calibrating gives ${c.expected}`, () => {
     const r = hard[c.id];
     assert.ok(r.first.name === c.expected || (!r.first.sure && r.first.reason === 'plain'),
       `first: ${r.first.name}, sure ${r.first.sure}, reason ${r.first.reason}`);
-    assert.equal(r.partial.name, c.partialNow ?? c.expected, `0.3 of a varied view said ${r.partial.name}`);
+    assert.equal(r.partial.name, c.expected, `0.3 of a varied view said ${r.partial.name}`);
     assert.equal(r.calibrated.name, c.expected, `after calibrating said ${r.calibrated.name}`);
   });
 }
+
+test('pale pink and light blue at 0.3 of a varied view: right name, and unsure as surface (calibrate)', () => {
+  for (const [id, name] of [['pale-pink-neutral', 'Pink'], ['light-blue-neutral', 'Blue']]) {
+    const r = hard[id];
+    assert.equal(r.partial.name, name, id);
+    assert.equal(r.partial.sure, false, id);
+    assert.equal(r.partial.reason, 'surface', `${id}: reason ${r.partial.reason}`);
+  }
+});
+
+test('a white surface under neutral light among warm-leaning surroundings is still White', () => {
+  const results = runSurroundingsCases();
+  assert.deepEqual(results.map((r) => r.id), SURROUNDINGS_CASES.map((c) => c.id));
+  const r = results.find((x) => x.id === 'white-neutral-warm-surroundings');
+  assert.equal(r.expected, 'White');
+  assert.equal(r.hadAlternative, true, 'the surroundings-only estimate was offered, so the guard was exercised');
+  assert.equal(r.result.name, 'White', `said ${r.result.name} (reason ${r.result.reason})`);
+});
 
 // Dim coloured light: known limits. After-advice names are reported, not asserted.
 const dim = runDimLimits();

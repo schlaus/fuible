@@ -7,7 +7,12 @@
 //   mixed     too many box pixels were left out as outliers (several colours,
 //             edges, specks)
 //   unsteady  the colour changes from frame to frame (flicker, movement)
-//   plain     one pale surface may fill the view: not calibrated, the light
+//   surface   the light estimated with and without the boxed surface give
+//             different names (reading.alternative, from pipeline.js, is named
+//             differently from the shown colour): the surface itself may be
+//             skewing the light estimate, so a calibration should settle it.
+//             Never when calibrated.
+//   plain    one pale surface may fill the view: not calibrated, the light
 //             estimate is not trusted, the colour is light (OKLab L at least
 //             plainLightness) and only weakly tinted (largest over smallest
 //             linear channel at most plainRatio, a plausible light cast), and a
@@ -73,7 +78,7 @@ export function looksLikeTintedWhite(colour, name, level, noise, limits) {
  * @param {{level?: number, confidence?: object}} [options] level as used for the
  *   classification (default CONFIG.shadeLevel); confidence overrides CONFIG.confidence
  * @returns {{sure: boolean, score: number,
- *   reason: null|'dark'|'glare'|'mixed'|'unsteady'|'plain'|'light'|'close',
+ *   reason: null|'dark'|'glare'|'mixed'|'unsteady'|'surface'|'plain'|'light'|'close',
  *   ratios: object}} ratios per check (figure / limit), for hints and tuning
  */
 export function judgeConfidence(reading, classification, options = {}) {
@@ -84,6 +89,13 @@ export function judgeConfidence(reading, classification, options = {}) {
   const linear = toLinear(reading.colour);
   const brightness = Math.max(o.noiseBrightnessFloor, ...linear);
   const noise = Math.max(0, ...(reading.noise ?? []).map(number));
+
+  // The two light estimates disagree on the name.
+  let surface = 0;
+  const other = reading?.alternative;
+  if (stats.calibrated !== true && other?.colour) {
+    surface = classifyColour(other.colour, level, { noise: other.noise }).name !== classification.name ? 1 : 0;
+  }
 
   let plain = 0;
   let light = 0;
@@ -102,6 +114,7 @@ export function judgeConfidence(reading, classification, options = {}) {
     glare: number(stats.clippedFraction) / o.clipLimit,
     mixed: number(stats.rejectedFraction) / o.rejectLimit,
     unsteady: noise / brightness / o.noiseLimit,
+    surface,
     plain,
     light,
     close: Math.max(o.closeMargin / margin, o.cutoffMargin / cutoff),

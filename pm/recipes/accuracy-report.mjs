@@ -1,9 +1,10 @@
 // Before-and-after table on SYNTHETIC scenes (made-up pixels, seeded noise, no
 // real camera). Old method: one frame, sample.js averageColour, nearest reference
-// colour in OKLab over PALETTE level 1. New method: pipeline.js + nameColour.
+// colour in OKLab over PALETTE level 1. New method: pipeline.js + chooseReading +
+// nameColour, as on the page.
 import { pathToFileURL } from 'node:url';
 import { averageColour } from '../../site/js/sample.js';
-import { createPipeline } from '../../site/js/pipeline.js';
+import { createPipeline, chooseReading } from '../../site/js/pipeline.js';
 import { nameColour, rgbToOklab, classifyColour } from '../../site/js/naming.js';
 import { calibrationFrom } from '../../site/js/calibration.js';
 import { judgeConfidence } from '../../site/js/confidence.js';
@@ -64,6 +65,7 @@ const clampByte = (v) => Math.max(0, Math.min(255, Math.round(v)));
 
 function makeFrame(scene, rand) {
   const sigma = scene.sigma ?? 1;
+  const background = scene.background ?? VARIED;
   const paint = (data, i, lin) => {
     for (let c = 0; c < 3; c++) {
       data[i * 4 + c] = clampByte(linearToSrgb(Math.min(1, lin[c] * scene.cast[c])) + gauss(rand) * sigma);
@@ -73,7 +75,7 @@ function makeFrame(scene, rand) {
   const full = new Uint8ClampedArray(64 * 64 * 4);
   for (let i = 0; i < 64 * 64; i++) {
     const isTarget = Math.floor((i + 1) * scene.fill) > Math.floor(i * scene.fill);
-    paint(full, i, isTarget ? scene.target : VARIED[i % VARIED.length]);
+    paint(full, i, isTarget ? scene.target : background[i % background.length]);
   }
   const region = new Uint8ClampedArray(16 * 16 * 4);
   const glareEvery = scene.glare ? Math.round(1 / scene.glare) : 0;
@@ -104,7 +106,7 @@ export function runScenes() {
     const old = oldName(averageColour(frames[0].region));
     const pipeline = createPipeline(CONFIG);
     for (const f of frames) pipeline.addFrame(f.region, f.full);
-    const reading = pipeline.reading();
+    const reading = chooseReading(pipeline.reading(), 1);
     const next = reading ? nameColour(reading.colour, 1, { noise: reading.noise }) : '(no reading)';
     return {
       id: scene.id, label: scene.label, expected: scene.expected, old, new: next,
@@ -130,14 +132,36 @@ export const HARD_CASES = [
   { id: 'white-cool', label: 'white, cool light', expected: 'White', target: [0.85, 0.85, 0.85], cast: [0.8, 1, 1.1] },
   { id: 'white-pink', label: 'white, pink light', expected: 'White', target: [1, 1, 1], cast: PINKISH },
   { id: 'white-greenish', label: 'white, greenish light', expected: 'White', target: [0.85, 0.85, 0.85], cast: GREENISH },
-  // partialNow / partialLimit: open problem, to be fixed later. The 0.3 result is
-  // asserted to equal partialNow (today's wrong name) instead of expected.
-  { id: 'pale-pink-neutral', label: 'pale pink, neutral light', expected: 'Pink', target: PALE_PINK, cast: NEUTRAL, partialNow: 'Purple', partialLimit: partialLimitText('pale pink', 'Purple') },
-  { id: 'light-blue-neutral', label: 'light blue, neutral light', expected: 'Blue', target: [0.5, 0.65, 0.9], cast: NEUTRAL, partialNow: 'Grey', partialLimit: partialLimitText('light blue', 'Grey') },
+  // At 0.3 of a varied view these two need the surroundings-only light estimate
+  // (pipeline.js chooseReading); the usual one gave Purple and Grey.
+  { id: 'pale-pink-neutral', label: 'pale pink, neutral light', expected: 'Pink', target: PALE_PINK, cast: NEUTRAL },
+  { id: 'light-blue-neutral', label: 'light blue, neutral light', expected: 'Blue', target: [0.5, 0.65, 0.9], cast: NEUTRAL },
 ];
 
-function partialLimitText(surface, now) {
-  return `with the ${surface} surface covering about 0.3 of a varied view, the light correction changes this pale surface's own tint, so following the advice to show more surroundings names it ${now} (open problem, to be fixed later)`;
+// Surroundings leaning warm (reds, oranges, yellows) under neutral light, so a
+// surroundings-only estimate wrongly sees warm light.
+const WARM_LEANING = [
+  [0.7, 0.3, 0.05], [0.7, 0.5, 0.1], [0.6, 0.1, 0.05], [0.7, 0.7, 0.2],
+  [0.3, 0.2, 0.1], [0.1, 0.4, 0.1], [0.1, 0.1, 0.4], [0.5, 0.4, 0.3],
+];
+
+/** A white surface among one-sided surroundings: the surroundings-only estimate
+ *  must not tint it. Read once, covering 0.3 of the view. */
+export const SURROUNDINGS_CASES = [
+  { id: 'white-neutral-warm-surroundings', label: 'white, neutral light, warm-leaning surroundings', expected: 'White', target: [0.85, 0.85, 0.85], cast: NEUTRAL, fill: 0.3, background: WARM_LEANING },
+];
+
+export function runSurroundingsCases() {
+  return SURROUNDINGS_CASES.map((c, index) => {
+    const pipeline = createPipeline(CONFIG);
+    for (const f of readScene(c, 7000 + index)) pipeline.addFrame(f.region, f.full);
+    const reading = pipeline.reading();
+    return {
+      id: c.id, label: c.label, expected: c.expected,
+      hadAlternative: reading.alternative !== null,
+      result: judged(reading),
+    };
+  });
 }
 
 function readScene(scene, seed) {
@@ -146,7 +170,9 @@ function readScene(scene, seed) {
   return frames;
 }
 
-function judged(reading) {
+/** Name and verdict as the page gives them at level 1 (chooseReading first). */
+function judged(measured) {
+  const reading = chooseReading(measured, 1);
   const classification = classifyColour(reading.colour, 1, { noise: reading.noise });
   const verdict = judgeConfidence(reading, classification, { level: 1 });
   return { name: classification.name, sure: verdict.sure, reason: verdict.reason };
@@ -188,7 +214,6 @@ function runThreeWays(cases, seedFor) {
     const after = reference.ok ? run({ ...c, fill: 1 }, reference.gains) : null;
     return {
       id: c.id, label: c.label, expected: c.expected, limit: c.limit ?? null,
-      partialNow: c.partialNow ?? null, partialLimit: c.partialLimit ?? null,
       observed: full.observed,
       first: judged(full),
       partial: judged(partial),
@@ -202,10 +227,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   console.log('case | expected | first (sure?) | 0.3 of varied view | after calibrating on grey');
   const show = (j) => `${j.name}${j.sure ? '' : ` (unsure: ${j.reason})`}`;
   for (const r of runHardCases()) {
-    console.log(`${r.label} | ${r.expected} | ${show(r.first)} | ${show(r.partial)} | ${show(r.calibrated)}${r.partialLimit ? ` | KNOWN LIMIT: ${r.partialLimit}` : ''}`);
+    console.log(`${r.label} | ${r.expected} | ${show(r.first)} | ${show(r.partial)} | ${show(r.calibrated)}`);
   }
   for (const r of runDimLimits()) {
     console.log(`${r.label} | ${r.expected} | ${show(r.first)} | ${show(r.partial)} | ${show(r.calibrated)} | KNOWN LIMIT: ${r.limit}`);
+  }
+  console.log('\nWhite among one-sided surroundings, covering 0.3 of the view (SYNTHETIC)');
+  console.log('case | expected | result | surroundings-only estimate offered');
+  for (const r of runSurroundingsCases()) {
+    console.log(`${r.label} | ${r.expected} | ${show(r.result)} | ${r.hadAlternative ? 'yes' : 'no'}`);
   }
 }
 
