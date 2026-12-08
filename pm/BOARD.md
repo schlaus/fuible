@@ -556,7 +556,7 @@ Report: I made the "It's X" letters thicker and solid: a wide royal-blue fill, a
 In `site/js/lettering.js` I set the fill to 3.0, rim 0.2, outline 0.5, core 2.4 and highlight 0.35. I used outline 0.5 instead of the suggested 0.55 so the fill is 0.68 of the total stroke width. At 0.55 it would be exactly two thirds, which is too close to the limit. Tracking goes from 4 to 5, because the wider strokes would otherwise overlap neighbouring letters. The highlight offsets are unchanged and still sit inside the blue. I added a test in `test/lettering.test.js` for the fill share, the thin rim and highlight, the highlight position, and tracking against stroke width. The driver's `node --test` run needs to confirm everything passes. The main risk is the "longest name fits 360px" test, since tracking 5 widens the drawing. If it fails, lower tracking to about 4.6 (it must stay above 4.4). I did not check by eye that the holes in a, e, o and B stay open. A picture would settle that.
 
 ### T-052 Stop a pale surface's own tint from renaming it once more colours are in view
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
