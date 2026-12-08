@@ -273,9 +273,67 @@ test('plain does not fire for neutral, strong, dark, varied or calibrated readin
   assert.equal(cases[6][1].stats.calibrated, true, 'calibrated reading');
 });
 
+// ---- the two light estimates disagree ('surface') ----------------------------------
+// Reference points of the palette, so their level-1 names are certain.
+const LIGHT_PINK = { r: 255, g: 182, b: 193 };
+const PALE_PURPLE = { r: 209, g: 196, b: 233 };
+/** `clean` (steady, trusted light) showing `colour`, with `other` as the alternative. */
+const withAlternative = (colour, other, stats = clean.stats) => ({
+  ...clean, colour, stats, alternative: { colour: other, noise: clean.noise, gains: [1, 1, 1] },
+});
+
+test('two light estimates naming differently is unsure: surface', () => {
+  assert.equal(classifyColour(LIGHT_PINK, LEVEL).name, 'Pink');
+  assert.equal(classifyColour(PALE_PURPLE, LEVEL).name, 'Purple');
+  for (const [shown, other] of [[LIGHT_PINK, PALE_PURPLE], [PALE_PURPLE, LIGHT_PINK]]) {
+    const result = judge(withAlternative(shown, other));
+    assert.equal(result.ratios.surface, 1);
+    assert.equal(result.reason, 'surface');
+    assert.equal(result.sure, false);
+    assert.ok(result.score <= 0.5);
+  }
+  assert.ok(CONFIG.hint.texts.surface.includes('Calibrate'), 'the hint points to calibrating');
+});
+
+test('surface never fires when calibrated, when both name alike, or without an alternative', () => {
+  const calibrated = judge(withAlternative(LIGHT_PINK, PALE_PURPLE, { ...clean.stats, calibrated: true }));
+  assert.equal(calibrated.ratios.surface, 0);
+  assert.notEqual(calibrated.reason, 'surface');
+  const alike = judge(withAlternative(LIGHT_PINK, { r: 255, g: 192, b: 203 }));
+  assert.equal(alike.ratios.surface, 0);
+  assert.equal(judge(clean).ratios.surface, 0);
+  assert.equal(clean.alternative, null, 'a strongly coloured box gets no surroundings-only estimate');
+  assert.equal(judge({ ...clean, alternative: undefined }).ratios.surface, 0);
+});
+
+test('surface comes after unsteady and before plain', () => {
+  // Frame-to-frame noise of 0.05 (linear) on a colour whose brightest channel is 1.
+  const shaky = { ...withAlternative(LIGHT_PINK, PALE_PURPLE), noise: [0.05, 0.05, 0.05] };
+  const both = judge(shaky);
+  assert.ok(both.ratios.unsteady >= 1);
+  assert.equal(both.ratios.surface, 1);
+  assert.equal(both.reason, 'unsteady');
+  // A pale, weakly tinted colour with untrusted light is also 'plain'; surface wins.
+  const untrusted = { ...clean.stats, illuminantReliability: 0 };
+  const plainToo = judge(withAlternative(LIGHT_PINK, PALE_PURPLE, untrusted));
+  assert.equal(plainToo.ratios.plain, 1);
+  assert.equal(plainToo.reason, 'surface');
+});
+
+test('a pale pink box covering 0.3 of a varied view gets an alternative from the pipeline', () => {
+  const reading = measure({ region: () => PINK_PIXELS, view: (i) => (i % 10 < 3 ? PINK_PIXELS : VARIED[i % VARIED.length]), seed: 31 });
+  assert.ok(reading.alternative, 'surroundings-only estimate offered');
+  const calibrated = measure({
+    region: () => PINK_PIXELS, view: (i) => (i % 10 < 3 ? PINK_PIXELS : VARIED[i % VARIED.length]), seed: 31, calibration: [1, 1, 1],
+  });
+  assert.equal(calibrated.alternative, null, 'none when calibrated');
+  assert.equal(judge(calibrated).ratios.surface, 0);
+});
+
 test('every reason judgeConfidence can return has a short hint text', () => {
   const reasons = Object.keys(judge(clean).ratios);
-  assert.deepEqual(reasons.sort(), ['close', 'dark', 'glare', 'light', 'mixed', 'plain', 'unsteady']);
+  assert.deepEqual(reasons, ['dark', 'glare', 'mixed', 'unsteady', 'surface', 'plain', 'light', 'close'], 'checked in this order');
+  assert.deepEqual(reasons.sort(), ['close', 'dark', 'glare', 'light', 'mixed', 'plain', 'surface', 'unsteady']);
   for (const reason of reasons) {
     const text = CONFIG.hint.texts[reason];
     assert.equal(typeof text, 'string', reason);

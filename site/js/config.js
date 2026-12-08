@@ -30,6 +30,12 @@ export const CONFIG = Object.freeze({
      *  < darkLimit is near-black. Both are ignored by the estimate. */
     clipLimit: 0.98,
     darkLimit: 0.02,
+    /** The surroundings-only estimate (estimateSurroundings): only for a box colour
+     *  whose largest over smallest linear channel is at most surroundingsRatio, and
+     *  it leaves out frame pixels within surroundingsDistance of the box colour in
+     *  r/(r+g+b), g/(r+g+b) chromaticity. Starting values, from made-up scenes only. */
+    surroundingsRatio: 2.2,
+    surroundingsDistance: 0.03,
   },
   measure: {
     /** Linear light: any channel >= clipLevel is clipped; brightest < darkLevel is dark. */
@@ -148,6 +154,7 @@ export const CONFIG = Object.freeze({
       glare: 'Not sure. Avoid the glare.',
       mixed: 'Not sure. Fill the box with one colour.',
       unsteady: 'Not sure. Hold steady.',
+      surface: 'Not sure. Calibrate on white or grey.',
       plain: 'Not sure. Show more colours around it.',
       light: 'Not sure. Try different light.',
       close: 'Not sure. Close to another name.',

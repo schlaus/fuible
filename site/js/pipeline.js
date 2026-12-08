@@ -6,11 +6,18 @@
 // kept over the same window. The light is combined by taking the median of each
 // illuminant channel and of the reliability, so one odd frame does not change the
 // correction; the gains are worked out from that combined estimate.
+//
+// Each frame also gets a light estimate from the surroundings only (without the
+// pixels that look like the box's surface; estimateSurroundings). It is combined
+// the same way and offered as `alternative` when most frames have one, the first
+// estimate is trusted at all (reliability above 0) and there is no calibration.
+// chooseReading picks which of the two colours is shown.
 
 import { linearToSrgb } from './color.js';
 import { CONFIG } from './config.js';
-import { estimateIlluminant, correctionGains, applyGains } from './illuminant.js';
+import { estimateIlluminant, estimateSurroundings, correctionGains, applyGains } from './illuminant.js';
 import { sampleFrame, createFrameWindow } from './measure.js';
+import { classifyColour } from './naming.js';
 
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
@@ -36,6 +43,10 @@ const toSrgb = ([r, g, b]) => ({ r: linearToSrgb(r), g: linearToSrgb(g), b: line
  *     illuminantReliability, gains, calibrated}: gains are the calibration's when
  *     calibrated, else from the light estimate; illuminantReliability is always
  *     the estimate's
+ *   - alternative {colour, noise, gains} or null: the same measurement corrected
+ *     with the surroundings-only light (applied with the first estimate's
+ *     reliability); null when calibrated, when that reliability is 0, or when
+ *     fewer than half the frames had a surroundings-only estimate
  */
 export function createPipeline(config = {}) {
   const frames = { ...CONFIG.frames, ...config.frames };
@@ -44,6 +55,8 @@ export function createPipeline(config = {}) {
 
   const colours = createFrameWindow({ ...frames, frameTrim: measure.frameTrim });
   let lights = [];
+  /** Per frame, the surroundings-only estimate or null; same window as `lights`. */
+  let surroundings = [];
   let calibration = null;
 
   return {
@@ -67,11 +80,14 @@ export function createPipeline(config = {}) {
       if (!sample.linear) return;
       colours.push(sample);
       lights.push(estimateIlluminant(fullFrameData, illuminant));
+      surroundings.push(estimateSurroundings(fullFrameData, sample.linear, illuminant));
       if (lights.length > frames.window) lights.shift();
+      if (surroundings.length > frames.window) surroundings.shift();
     },
     reset() {
       colours.reset();
       lights = [];
+      surroundings = [];
     },
     reading() {
       const measured = colours.result();
@@ -81,10 +97,24 @@ export function createPipeline(config = {}) {
         reliability: median(lights.map((l) => l.reliability)),
       };
       const gains = calibration ? [...calibration] : correctionGains(light, illuminant);
+      let alternative = null;
+      const others = surroundings.filter((s) => s !== null);
+      if (!calibration && light.reliability > 0 && others.length * 2 > surroundings.length) {
+        const otherGains = correctionGains({
+          illuminant: [0, 1, 2].map((c) => median(others.map((s) => s.illuminant[c]))),
+          reliability: light.reliability,
+        }, illuminant);
+        alternative = {
+          colour: toSrgb(applyGains(measured.linear, otherGains)),
+          noise: applyGains(measured.noise, otherGains),
+          gains: otherGains,
+        };
+      }
       return {
         observed: toSrgb(measured.linear),
         colour: toSrgb(applyGains(measured.linear, gains)),
         noise: applyGains(measured.noise, gains),
+        alternative,
         stats: {
           frames: measured.frames,
           rejectedFraction: measured.rejectedFraction,
@@ -96,5 +126,34 @@ export function createPipeline(config = {}) {
         },
       };
     },
+  };
+}
+
+/**
+ * Which colour to show at a shade level. The first estimate's colour, except when
+ * the surroundings-only colour gets a different name AND that name is the one the
+ * camera's own (uncorrected) colour gets: then the surface was pulling the light
+ * estimate towards its own tint, and the surroundings-only colour is shown.
+ * Names depend on the level, so choose again whenever the level changes.
+ * @param {object|null} reading from createPipeline().reading() (or one shaped like it)
+ * @param {number} [level] shade level
+ * @returns {object|null} the reading itself when the first colour stays; else a copy
+ *   with colour, noise and stats.gains from the alternative, and `alternative`
+ *   holding the first estimate's colour, noise and gains (so `alternative` is
+ *   always the colour not shown)
+ */
+export function chooseReading(reading, level = CONFIG.shadeLevel) {
+  const other = reading?.alternative;
+  if (!other) return reading;
+  const name = (colour, noise) => classifyColour(colour, level, { noise }).name;
+  const first = name(reading.colour, reading.noise);
+  const second = name(other.colour, other.noise);
+  if (second === first || second !== name(reading.observed, other.noise)) return reading;
+  return {
+    ...reading,
+    colour: other.colour,
+    noise: other.noise,
+    stats: { ...reading.stats, gains: other.gains },
+    alternative: { colour: reading.colour, noise: reading.noise, gains: reading.stats?.gains },
   };
 }

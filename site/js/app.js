@@ -6,6 +6,11 @@
 // After any flashlight switch the next CONFIG.flashlight.settleFrames frames are
 // dropped while the camera adjusts.
 //
+// The corrected colour is the one chooseReading (pipeline.js) picks for the
+// current shade level: the usual light estimate, or the one from the
+// surroundings only. The lower half, the name, the RGB text and the hint all
+// use that same colour; a shade change chooses again.
+//
 // Calibration: while unsure, Calibrate is offered (torch or not). Once tapped the
 // hint line shows the step (or why a reference was refused) and Use this / Cancel
 // replace the offers until one is tapped, whatever the reading says meanwhile.
@@ -37,7 +42,7 @@ import { CONFIG } from './config.js';
 import { createCameraControl, isStreamLive, lockSupported, videoTrackOf } from './camera.js';
 import { runComparison } from './comparison.js';
 import { sampleRegion } from './sample.js';
-import { createPipeline } from './pipeline.js';
+import { createPipeline, chooseReading } from './pipeline.js';
 import { nameColour, classifyColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
 import { judgeConfidence, createHintHold } from './confidence.js';
 import { calibrationFrom } from './calibration.js';
@@ -79,6 +84,9 @@ offer.textContent = CONFIG.flashlight.offerLabel;
 let busy = false;
 let timer = null;
 let level = CONFIG.shadeLevel;
+/** The last reading as measured (or held), before chooseReading. */
+let lastMeasured = null;
+/** What is shown: lastMeasured with the colour chosen for the current level. */
 let lastReading = null;
 /** Why the shown hint says unsure, or null. */
 let hintReason = null;
@@ -205,6 +213,11 @@ function changeLevel(step) {
   level = stepLevel(level, step);
   fewer.disabled = level === MIN_LEVEL;
   more.disabled = level === MAX_LEVEL;
+  // Which light estimate is shown can depend on the level (pipeline.js chooseReading).
+  if (lastMeasured) {
+    lastReading = chooseReading(lastMeasured, level);
+    corrected.style.backgroundColor = fill(lastReading.colour);
+  }
   showName();
 }
 
@@ -220,6 +233,7 @@ function showMessage(text) {
 /** Forget all frames: the light or the camera changed. */
 function resetMeasurement() {
   pipeline.reset();
+  lastMeasured = null;
   lastReading = null;
   box.style.backgroundColor = '';
   corrected.style.backgroundColor = '';
@@ -294,6 +308,8 @@ function heldReading(measured) {
     colour: held.result.colour,
     noise: held.result.noise,
     stats: { ...measured.stats, calibrated: true },
+    // The comparison replaces the light correction, so there is nothing to choose.
+    alternative: null,
   };
 }
 
@@ -308,7 +324,9 @@ function update() {
     run(endHold);
     return;
   }
-  const result = held ? heldReading(measured) : measured;
+  lastMeasured = held ? heldReading(measured) : measured;
+  // Name, both fills, RGB text and hint all use this one chosen colour.
+  const result = chooseReading(lastMeasured, level);
   lastReading = result;
   box.style.backgroundColor = fill(result.observed);
   corrected.style.backgroundColor = fill(result.colour);
