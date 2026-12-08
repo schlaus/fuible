@@ -77,3 +77,25 @@ Whole task as it stands (from the earlier run already on this branch):
 - Tests cover the done-when items in test/accuracy.test.js, test/confidence.test.js and test/app.test.js. The existing hard-case, surroundings and scene assertions are unchanged.
 Verification still needed: the driver's checks (node --test), including the corrected sorted-reasons assertion. Limits: made-up scenes only, and dim white can still be named Grey (now marked unsure). The limits 0.7 and 1.25 are starting values.
 
+### T-054 Add a check mode that records what Fuible says about real things
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: goal 5.1
+- model: default
+
+Goal: With ?check on the page address, the owner can save what Fuible said about a thing, say what colour it really is, and copy all saved results as text. The text holds enough numbers to reproduce each name and not-sure hint in a test. Without ?check the page is unchanged.
+Done when: The driver's checks pass with new tests in test/check.test.js showing: (1) a record built from a pipeline reading, formatted and parsed back, replays to the same name and hint reason, for a sure colour, a reading with an alternative light estimate, a calibrated reading and a held flashlight-comparison reading; (2) without ?check nothing is added to the page; (3) with a fake document and storage, Record keeps the reading as it was at the tap even if later readings differ, choosing the true colour saves it, saved results survive a reload, and Copy writes the report or shows it as selectable text when the clipboard fails; (4) no module in site/js makes a network request. Existing tests in test/app.test.js, test/page.test.js and test/agents.test.js pass.
+Notes: Design:
+- New module site/js/check.js holds everything: the record, the text format and its parser, a replay function (chooseReading, then classifyColour, then judgeConfidence), and the controls. It creates its own elements, so index.html stays as it is for normal visitors.
+- site/js/app.js: only a small hook, active when the address has ?check, passing a getter for the current state (lastMeasured, level, shown hint reason, camera state). test/app.test.js runs parts of app.js's source against fakes and forbids storage use there, so keep the hook minimal and all storage in check.js.
+- Flow: 'Record' (disabled while there is no reading) freezes the snapshot, then asks 'What is it really?' with the 11 base colour names, an optional short name for the thing, and Cancel. Show how many are saved, with Delete last, Clear all and Copy results. Keep saved results in localStorage, tolerating it being unavailable.
+- Record the reading BEFORE chooseReading: observed, colour, noise, alternative (colour, noise, gains) and every stats field including calibrated and compared. Add level, shown name, shown hint reason, true colour, thing, torch on and available, whether the camera can be locked, and the video track's facing mode, white balance, colour temperature, exposure and ISO settings when reported. Header: format version, date, browser user agent.
+- Keep at least 4 significant digits so a replay does not flip a borderline result. One compact line per record, so a dozen fit in one pasted message.
+- No pictures or pixel arrays in the report, and no network requests: the About text promises camera pictures are not sent anywhere.
+- Use the page's existing button style; it must be usable at 360x640 (scrolling is fine).
+- pm/recipes/phone-check.py: also take a 'check-<size>' picture of the page opened with ?check and one result saved, leaving the existing pictures as they are.
+- Add site/js/check.js to the layout table in AGENTS.md.
+- The site is live: do not change names, correction maths or hints in this task.
+
