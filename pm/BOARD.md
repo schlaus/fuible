@@ -544,3 +544,15 @@ Whole task as it stands:
 - Checks to run: `node --test` (`test/accuracy.test.js`, `test/recipe.test.js`) and `node pm/recipes/accuracy-report.mjs`.
 - No site/ changes and no scratch files.
 
+### T-051 Make the "It's X" letters solid and swollen like the logo
+- status: queued
+- approved: yes
+- review: check
+- purpose: bug
+- model: default
+
+Goal: The result line reads as solid, glossy royal-blue letters with a navy outline and a top-left highlight, not as hollow outlines with a pale middle.
+Done when: The driver's node --test run passes, with test/lettering.test.js showing that the blue fill covers most of each letter's total stroke width (at least two thirds), that the cream rim and white highlight are thin beside it, and that the highlight sits up and left.
+Notes: Art director review (Dec 8) against the owner's logo (Q-7): the line looks lighter and hollow compared with the logo's solid letters.
+Tune LETTERING in site/js/lettering.js. Suggested start: widths.fill 3.0, rim 0.2, outline 0.55, core 2.4, highlight 0.35; adjust offsets so the highlight stays inside the blue. If the cream rim still reads as a pale middle or halo, make it thinner. Keep the inner holes of a, e, o and B open and neighbouring letters from merging (raise tracking if needed). Long names must still fit on one line, and the line height stays 1.2em. Layers stay widest first. No font files, no scratch files. Merges go live.
+
