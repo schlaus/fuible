@@ -220,8 +220,9 @@ def wait_for_video(page, where):
              "() => document.querySelector('#video').videoWidth > 0")
 
 
-def save(page, where, name):
-    attempt(where, f"screenshot {name}", lambda: page.screenshot(path=str(SHOTS / name)))
+def save(page, where, name, full_page=False):
+    attempt(where, f"screenshot {name}",
+            lambda: page.screenshot(path=str(SHOTS / name), full_page=full_page))
 
 
 def check_fit(page, where, state, width, height, selectors=FIT_SELECTORS):
@@ -372,6 +373,59 @@ def check_size(browser, url, width, height):
         context.close()
 
 
+# Check mode (?check, site/js/check.js): its controls, which may scroll below the
+# first screen but must not be wider than it.
+CHECK_SELECTORS = ["#check-count", "#check-record", "#check-delete", "#check-clear", "#check-copy"]
+CHECK_MEASURE = """
+(selectors) => ({
+  scrollWidth: document.documentElement.scrollWidth,
+  boxes: selectors.map((selector) => {
+    const el = document.querySelector(selector);
+    if (!el) return { selector, missing: true };
+    const r = el.getBoundingClientRect();
+    return { selector, left: r.left, right: r.right, width: r.width, height: r.height };
+  }),
+})
+"""
+
+
+def check_check_mode_fit(page, where, width):
+    measured = page.evaluate(CHECK_MEASURE, CHECK_SELECTORS)
+    if measured["scrollWidth"] > width:
+        problem(where, f"check mode: document is {measured['scrollWidth']} wide, viewport {width}")
+    for box in measured["boxes"]:
+        if box.get("missing"):
+            problem(where, f"check mode: {box['selector']} is missing")
+        elif box["width"] <= 0 or box["height"] <= 0:
+            problem(where, f"check mode: {box['selector']} has no size")
+        elif box["left"] < -0.5 or box["right"] > width + 0.5:
+            problem(where, f"check mode: {box['selector']} is outside: "
+                           f"left {box['left']:.1f} right {box['right']:.1f}, viewport {width}")
+
+
+def check_check_mode(browser, url, width, height):
+    """The page opened with ?check, one result saved (White, "paper"): a full-page
+    picture. Nothing is copied: the clipboard is not used here."""
+    where = f"check {width}x{height}"
+    context, page = new_page(browser, where, width, height)
+    try:
+        attempt(where, "loading", lambda: page.goto(url + "?check"))
+        wait_for_video(page, where)
+        wait_for(page, where, "waiting for Record",
+                 "() => { const b = document.querySelector('#check-record'); return b && !b.disabled; }")
+        attempt(where, "Record", lambda: page.click("#check-record"))
+        attempt(where, "thing name", lambda: page.fill("#check-thing", "paper"))
+        attempt(where, "true colour",
+                lambda: page.click(".check-colour >> text=White"))
+        wait_for(page, where, "waiting for the saved result",
+                 "() => document.querySelector('#check-count').textContent.includes('1 saved')")
+        attempt(where, "check mode fit", lambda: check_check_mode_fit(page, where, width))
+        attempt(where, "scrolling", lambda: page.evaluate("() => window.scrollTo(0, 0)"))
+        save(page, where, f"check-{width}x{height}.png", full_page=True)
+    finally:
+        context.close()
+
+
 def check_live(browser):
     width, height = LIVE_SIZE
     context, page = new_page(browser, "live", width, height)
@@ -414,6 +468,9 @@ def main():
                 for width, height in SIZES:
                     run_checked(f"{width}x{height}",
                                 partial(check_size, browser, url, width, height))
+                for width, height in SIZES:
+                    run_checked(f"check {width}x{height}",
+                                partial(check_check_mode, browser, url, width, height))
                 run_checked("live", partial(check_live, browser))
             finally:
                 browser.close()

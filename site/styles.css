@@ -212,6 +212,7 @@ main {
 .shades button,
 .controls button,
 .offers button,
+.check button,
 .about button {
   min-width: 2.75rem;
   min-height: 2.75rem;
@@ -245,6 +246,7 @@ main {
 }
 
 .offers button,
+.check button,
 .about button {
   background-color: #F5DDB8;
   background-image:
@@ -271,7 +273,8 @@ main {
 
 .shades button:focus-visible,
 .controls button:focus-visible,
-.offers button:focus-visible {
+.offers button:focus-visible,
+.check button:focus-visible {
   outline: 3px solid #1E5FD9;
   outline-offset: 5px;
 }
@@ -279,6 +282,7 @@ main {
 .shades button:enabled:active,
 .controls button:enabled:active,
 .offers button:enabled:active,
+.check button:enabled:active,
 .about button:enabled:active {
   translate: 0 2px;
   box-shadow:
@@ -301,13 +305,70 @@ main {
 
 /* Unavailable: flat, grey and dashed, no gloss. */
 .shades button:disabled,
-.controls button:disabled {
+.controls button:disabled,
+.check button:disabled {
   border: 3px dashed #8590a3;
   background-color: #e3e7ee;
   background-image: none;
   color: #566074;
   box-shadow: none;
   cursor: default;
+}
+
+/* Check mode (js/check.js, only with ?check in the address): below the shade
+   buttons, set apart by a dashed navy line. It may make the page scroll. */
+.check {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 34rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 3px dashed #0B2F7A;
+}
+
+.check-row,
+.check-ask {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.check-ask {
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+/* Rows above have a display value, so hidden ones need this to stay hidden. */
+.check [hidden] { display: none; }
+
+.check-count,
+.check-question,
+.check-status {
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+}
+
+.check-thing,
+.check-report {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 3px solid #0B2F7A;
+  border-radius: 1rem;
+  background-color: #ffffff;
+  color: #00194c;
+  font: inherit;
+}
+
+.check-report {
+  min-height: 10rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
 }
 
 /* Footer: About and GitHub as small cream pills, kept short so the camera
