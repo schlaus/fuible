@@ -69,14 +69,14 @@ Whole task as it stands (from the earlier run already on this branch):
 Verification still needed: the driver's checks (node --test), including the corrected sorted-reasons assertion. Limits: made-up scenes only, and dim white can still be named Grey (now marked unsure). The limits 0.7 and 1.25 are starting values.
 
 ### T-054 Add a check mode that records what Fuible says about real things
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 5.1
 - branch: task/T-054-add-a-check-mode-that-records-what-fuibl
 - model: default
-- last-run: 2026-12-08 10:02 · running on heze · run 176
+- last-run: 2026-12-08 10:08 · awaiting-review · run 176
 
 Goal: With ?check on the page address, the owner can save what Fuible said about a thing, say what colour it really is, and copy all saved results as text. The text holds enough numbers to reproduce each name and not-sure hint in a test. Without ?check the page is unchanged.
 Done when: The driver's checks pass with new tests in test/check.test.js showing: (1) a record built from a pipeline reading, formatted and parsed back, replays to the same name and hint reason, for a sure colour, a reading with an alternative light estimate, a calibrated reading and a held flashlight-comparison reading; (2) without ?check nothing is added to the page; (3) with a fake document and storage, Record keeps the reading as it was at the tap even if later readings differ, choosing the true colour saves it, saved results survive a reload, and Copy writes the report or shows it as selectable text when the clipboard fails; (4) no module in site/js makes a network request. Existing tests in test/app.test.js, test/page.test.js and test/agents.test.js pass.
@@ -91,4 +91,35 @@ Notes: Design:
 - pm/recipes/phone-check.py: also take a 'check-<size>' picture of the page opened with ?check and one result saved, leaving the existing pictures as they are.
 - Add site/js/check.js to the layout table in AGENTS.md.
 - The site is live: do not change names, correction maths or hints in this task.
+
+Report: Opening Fuible with ?check now adds a check-mode section below the shade buttons. There the owner can record what Fuible said about a thing, pick what colour it really is (optionally naming the thing), and copy all saved results as text to paste into a message. Without ?check the page looks and behaves the same as before. The copied text has the numbers needed to replay each name and not-sure reason in a test. It contains no pictures, and nothing is sent anywhere automatically.
+
+Nothing here has been run: I had no shell. The driver should look at test/check.test.js (new) and at test/app.test.js, test/page.test.js, test/agents.test.js, test/style.test.js and test/recipe.test.js, which read the files I changed.
+
+What was built:
+- New site/js/check.js:
+  - `snapshot(state)` records the reading as measured, before chooseReading. That covers observed, colour, noise, the alternative (colour, noise, gains) and all stats including calibrated and compared. It also records level, shown name, shown hint reason, the reason judged at the tap, true colour, thing, torch on and available, whether the camera can be locked, and the track's facing mode, white balance, colour temperature, exposure mode, exposure time, exposure compensation and ISO when reported.
+  - Numbers are kept to 6 significant digits.
+  - `formatReport` writes a header line ("fuible-check 1 <ISO date> <user agent>") followed by one compact JSON line per result. The keys are documented at the top of the file.
+  - `parseReport` reads a pasted report back and skips stray lines.
+  - `toReading` and `replay` run chooseReading, then classifyColour, then judgeConfidence.
+  - `startCheck` returns null and touches nothing (no elements, storage or timers) unless the address has ?check.
+  - The controls: Record (disabled with no reading; refreshed every 250 ms), then "What is it really?" with the 11 base names, an optional thing name of up to 40 characters, and Cancel. Below that: a saved count, Delete last, Clear all (asks first), and Copy results.
+  - Results are kept in localStorage. If storage is blocked or full, they are kept in memory for the visit only.
+  - If the clipboard fails, the report appears in a read-only, pre-selected text box.
+- site/js/app.js: only a static import and one `startCheck({ search: location.search, state: () => ({ measured: lastMeasured, level, hintReason, camera }) })` call before start(). No storage code is in app.js.
+- site/styles.css: `.check button` uses the cream pill buttons from the offers row (same press and disabled states). The section is separated by a dashed navy line. `.check [hidden]` keeps hidden rows hidden.
+- pm/recipes/phone-check.py: a separate pass at each size opens ?check, waits for Record, records "paper" as White, checks that the controls fit the width, and saves a full-page `check-<size>.png`. The existing pictures are unchanged.
+- AGENTS.md: added a layout row for site/js/check.js.
+
+Tests in test/check.test.js:
+- Format, parse and replay give the same name and reason for a sure colour, a reading with an alternative light estimate, a calibrated reading, a held flashlight-comparison reading, and a sweep of pale, borderline readings at levels 1–3.
+- Without ?check, no elements, storage or timers are used. The app.js hook is checked by reading its source, and index.html is checked to be unchanged.
+- With a fake document, storage and clipboard: Record keeps the reading from the tap even when later readings differ; Cancel saves nothing; results survive a reload; Delete last and Clear all work; blocked storage still works for the visit; Copy writes the report, and when the clipboard fails or is missing the report is shown as selectable text.
+- No module in site/js uses fetch, XHR, WebSocket, sendBeacon, EventSource, image loads, sharing or navigation.
+- The recipe takes the check-<size> picture.
+
+Possible test risk: the sure-colour test picks the first of four strong synthetic colours that is judged sure. If none is, that test fails and needs a different colour.
+
+No pictures yet: run page-shots after the merge and look at check-360x640.png in particular. The button labels are provisional wording (`LABELS` in check.js).
 
