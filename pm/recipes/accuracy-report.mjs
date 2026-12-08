@@ -146,9 +146,30 @@ function judged(reading) {
   return { name: classification.name, sure: verdict.sure, reason: verdict.reason };
 }
 
+const DIM_LIMIT = 'calibrating and light correction remove the colour of the light but not its dimness, so a white in dim light can read as Grey';
+
+/** Known limits: white under dim coloured light. Read the same three ways as
+ *  HARD_CASES; reported, not asserted as solved after the advice. */
+export const DIM_LIMITS = [
+  // Identical pixels and noise to pale-pink-neutral (target x cast give the same numbers).
+  { id: 'white-pink-dim', label: 'white, dim pink light', expected: 'White', target: [1, 1, 1], cast: PINK_LIGHT, sameNoiseAs: 'pale-pink-neutral', limit: DIM_LIMIT },
+  { id: 'white-greenish-dim', label: 'white, dim greenish light', expected: 'White', target: [0.85, 0.85, 0.85], cast: [0.75, 0.95, 0.7], limit: DIM_LIMIT },
+];
+
 export function runHardCases() {
-  return HARD_CASES.map((c, index) => {
-    const seed = 5000 + index;
+  return runThreeWays(HARD_CASES, (c, index) => 5000 + index);
+}
+
+export function runDimLimits() {
+  return runThreeWays(DIM_LIMITS, (c, index) => {
+    const partner = HARD_CASES.findIndex((h) => h.id === c.sameNoiseAs);
+    return partner >= 0 ? 5000 + partner : 6000 + index;
+  });
+}
+
+function runThreeWays(cases, seedFor) {
+  return cases.map((c, index) => {
+    const seed = seedFor(c, index);
     const run = (scene, calibration) => {
       const pipeline = createPipeline(CONFIG);
       if (calibration) pipeline.setCalibration(calibration);
@@ -160,7 +181,8 @@ export function runHardCases() {
     const reference = calibrationFrom(run({ target: REFERENCE, cast: c.cast, fill: 1 }));
     const after = reference.ok ? run({ ...c, fill: 1 }, reference.gains) : null;
     return {
-      id: c.id, label: c.label, expected: c.expected,
+      id: c.id, label: c.label, expected: c.expected, limit: c.limit ?? null,
+      observed: full.observed,
       first: judged(full),
       partial: judged(partial),
       calibrated: after ? judged(after) : { name: `(reference refused: ${reference.reason})`, sure: false, reason: reference.reason },
@@ -174,6 +196,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const show = (j) => `${j.name}${j.sure ? '' : ` (unsure: ${j.reason})`}`;
   for (const r of runHardCases()) {
     console.log(`${r.label} | ${r.expected} | ${show(r.first)} | ${show(r.partial)} | ${show(r.calibrated)}`);
+  }
+  for (const r of runDimLimits()) {
+    console.log(`${r.label} | ${r.expected} | ${show(r.first)} | ${show(r.partial)} | ${show(r.calibrated)} | KNOWN LIMIT: ${r.limit}`);
   }
 }
 

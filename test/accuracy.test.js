@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { runScenes, runHardCases, HARD_CASES } from '../pm/recipes/accuracy-report.mjs';
+import { runScenes, runHardCases, HARD_CASES, runDimLimits, DIM_LIMITS } from '../pm/recipes/accuracy-report.mjs';
 
 const hard = Object.fromEntries(runHardCases().map((r) => [r.id, r]));
 
@@ -19,6 +19,32 @@ for (const c of HARD_CASES) {
     assert.equal(r.calibrated.name, c.expected, `after calibrating said ${r.calibrated.name}`);
   });
 }
+
+// Dim coloured light: known limits. After-advice names are reported, not asserted.
+const dim = runDimLimits();
+
+test('dim-light known limits are white under dim pink and dim greenish light', () => {
+  assert.deepEqual(DIM_LIMITS.map((c) => c.id), ['white-pink-dim', 'white-greenish-dim']);
+  assert.deepEqual(dim.map((r) => r.id), ['white-pink-dim', 'white-greenish-dim']);
+});
+
+for (const r of dim) {
+  test(`${r.label} (known limit): named three ways, first result White or unsure as plain`, () => {
+    assert.equal(r.expected, 'White');
+    assert.ok(typeof r.limit === 'string' && r.limit.length > 0, `${r.id} needs a limit text`);
+    for (const key of ['first', 'partial', 'calibrated']) {
+      assert.ok(typeof r[key].name === 'string' && r[key].name.length > 0, `${r.id} ${key} gave no name`);
+    }
+    assert.ok(r.first.name === 'White' || (!r.first.sure && r.first.reason === 'plain'),
+      `first: ${r.first.name}, sure ${r.first.sure}, reason ${r.first.reason}`);
+  });
+}
+
+test('white under dim pink light gives the same pixels and first result as pale pink', () => {
+  const white = dim.find((r) => r.id === 'white-pink-dim');
+  assert.deepEqual(white.observed, hard['pale-pink-neutral'].observed);
+  assert.deepEqual(white.first, hard['pale-pink-neutral'].first);
+});
 
 // Synthetic scenes only (seeded noise). Not evidence about real phones.
 const results = runScenes();
