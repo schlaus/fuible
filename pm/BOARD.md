@@ -476,14 +476,14 @@ Report: The "It's X" line is now drawn in puffy, bouncy letters like the logo: n
 New site/js/lettering.js holds GLYPHS (centre-line paths: A–Z, a–z, ' ’ … . -), LETTERING (all tunables), layoutText, letteringSvg, letteringMarkup and writeLettering(element, text). The markup is a visually hidden span with the escaped sentence plus an aria-hidden SVG with no text nodes. A character with no glyph sets textContent instead. A WeakMap skips rewriting unchanged text. app.js showName goes through writeLettering. styles.css: .reading gets position: relative and align-self: stretch; new rules for .reading .lettering (block, max-width 100%, so long names scale down) and .visually-hidden. The SVG height attribute is 1.2em, equal to the line-height, so the line keeps its height. phone-check.py: SET_LONGEST_TEXTS, SET_MEASURING and END_MEASURING import ./js/lettering.js and call writeLettering. The wait for a name still reads textContent. Tests: new test/lettering.test.js; a new case in test/recipe.test.js; test/app.test.js passes the real writeLettering with a stand-in element whose innerHTML setter updates textContent. AGENTS.md layout table lists the new module (required by agents.test.js). I had no shell, so `node --test` has not been run here; the driver's run is the first check. Look needs checking at phone size in phone-check/page-shots pictures (home-*, longest-*, measuring-*): small bowls in e/a/g rely on navy gaps between blue strokes, and capitals are about 18px versus about 21px for the old bold text because the line height is fixed.
 
 ### T-049 Say "Not sure" and how to measure better when one pale surface fills the view
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 4.1
 - branch: task/T-049-say-not-sure-and-how-to-measure-better-w
 - model: default
-- last-run: 2026-12-08 02:12 · running on heze · run 142
+- last-run: 2026-12-08 02:14 · awaiting-review · run 142
 
 Goal: When one light, weakly tinted surface fills the view and the tint could be the light's, the page still says "It's X", says it is not sure, and tells how to get a better answer.
 Done when: The driver's node --test run passes, with test/confidence.test.js showing, on pipeline readings of views filled by one surface: reason 'plain' for white under warm light, white under pink light and a pale pink surface under neutral light; white under cool or greenish light is either named White or judged 'plain'; no 'plain' for white or grey under neutral light, a strong red or blue, a dark navy, a pale object in a varied view, or a calibrated reading. The 'plain' reason has a hint text within the existing length limit.
@@ -493,6 +493,10 @@ Add reason 'plain', checked before 'light'. It fails only when all hold: not cal
 Hint text: 'Not sure. Show more colours around it.' Also change CONFIG.calibrationPage.step to 'Box a different white or grey thing', so people do not calibrate on the thing they are asking about. Wording is provisional.
 Test scenes: linear surface 0.8 for white; warm cast [1.2,1,0.75], cool [0.75,1,1.2], greenish [0.75,0.95,0.7]; white under pink light and pale pink are linear [0.7,0.45,0.5] (as in pm/recipes/accuracy-report.mjs).
 Existing tests to keep meaningful: test/confidence.test.js lists the ratio keys; it and test/calibration.test.js search for a colour whose reason must be 'light', which the new earlier check could take over, so narrow those searches rather than weaken the assertions. Do not edit pm/recipes/accuracy-report.mjs (a following task does). No scratch files. Merges go live.
+
+Report: When one pale, weakly tinted surface fills the view, the page still names it but now says it is not sure and suggests showing more colours around it. The calibrate prompt now asks for a different white or grey thing. Not run locally: the driver's test run is the first check.
+
+site/js/confidence.js: new exported looksLikeTintedWhite() and reason 'plain' (ratio 0/1) checked after 'unsteady' and before 'light'. It needs: not calibrated; illuminantReliability < lightTrusted; OKLab L >= plainLightness (0.6); max/min linear channel <= plainRatio (2.2); and a name different from that of a grey with the same Rec.709 luminance, using the same level and noise. The check-order comment is updated. site/js/config.js: confidence.plainLightness and confidence.plainRatio; hint.texts.plain 'Not sure. Show more colours around it.' (38 characters); calibrationPage.step 'Box a different white or grey thing'. test/confidence.test.js: three new pipeline-scene tests (plain cases; cool and greenish named White or plain; seven no-plain cases including calibrated and varied view); the ratio keys and CONFIG keys lists are updated. The light-flip searches in confidence.test.js and calibration.test.js now skip colours that looksLikeTintedWhite accepts, and their assertions are unchanged. No shell was available, so no tests were run here; the driver's node --test is the only verification. Most likely failure: white under warm light (linear [0.96,0.8,0.6], OKLCH C about 0.042, close to the neutral limit of about 0.036) could be named White, which would fail the first plain test. pm/recipes/accuracy-report.mjs and app.js are unchanged.
 
 ### T-050 Check that following the advice names pale and white surfaces correctly
 - status: queued
