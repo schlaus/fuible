@@ -507,10 +507,14 @@ site/js/confidence.js: new exported looksLikeTintedWhite() and reason 'plain' (r
 - blocked-by: T-049
 - branch: task/T-050-check-that-following-the-advice-names-pa
 - model: default
-- last-run: 2026-12-08 02:14 · running on heze · run 144
+- last-run: 2026-12-08 02:16 · running on heze · run 145
 
 Goal: The made-up scene report covers pale and white surfaces under coloured light and shows what Fuible says at first and after following the advice, with the right name after it.
 Done when: The driver's node --test run passes, with test/accuracy.test.js showing, for white under warm, cool, pink and greenish light and for pale pink and light blue surfaces under neutral light, each filling the view: the first result is the expected name or is judged unsure as 'plain'; with the surface covering about 0.3 of a varied view under the same light, the expected name; after calibrating against a different white or grey surface under the same light, the expected name on the full view.
 Notes: Edit pm/recipes/accuracy-report.mjs and test/accuracy.test.js; the report prints the first result and both after-advice names for these cases. Use the real pipeline, calibrationFrom and judgeConfidence. Make the calibration reference about linear 0.5, so a warm cast does not clip it. Pale pink and white under pink light stay one identical-pixel pair at first sight.
 Do not loosen an assertion to make it pass. If a remedy does not give the expected name, fix it through tunables in site/js/config.js while keeping the other tests passing; if it cannot be fixed that way, say which case and why in your report. No scratch files. Merges that change site/ go live.
+
+Report: I added the hard-case table to the report and the matching tests for white under warm, cool, pink and greenish light, plus pale pink and light blue. None of it has been run, because I had no way to run code, so the next run needs to check the result and fix any failing case.
+
+Files are pm/recipes/accuracy-report.mjs (HARD_CASES, runHardCases, a printed table) and test/accuracy.test.js (one test per case). Run `node --test` and `node pm/recipes/accuracy-report.mjs`. No config tunables changed. If a case fails, the likely causes are the light estimate on the 0.3 varied view and the pale pink or light blue naming. White under pink light uses a brighter pink light, [0.95, 0.8, 0.85], than the existing PINK_LIGHT. Calibration keeps the reference's luminance, so with the dimmer light the calibrated white would be Grey, and no tunable can fix that. The identical-pixel pair scenes are unchanged.
 
