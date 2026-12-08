@@ -9,6 +9,11 @@ import { calibrationFrom } from '../site/js/calibration.js';
 import { CONFIG } from '../site/js/config.js';
 import { nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from '../site/js/naming.js';
 import { sameThingAs } from '../site/js/comparison.js';
+import { writeLettering } from '../site/js/lettering.js';
+
+/** The text a browser would give for markup: tags dropped, entities decoded. */
+const plainText = (markup) => markup.replace(/<[^>]*>/g, '')
+  .replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 const app = readFileSync(new URL('../site/js/app.js', import.meta.url), 'utf8');
 
@@ -61,7 +66,11 @@ function display(result, {
   assert.ok(noOffer, 'NO_FLASHLIGHT_OFFER exists');
   const waiting = app.match(/const WAITING = [^;]+;/);
   assert.ok(waiting, 'WAITING exists');
-  const element = () => ({ style: { backgroundColor: '' }, textContent: '', hidden: true, disabled: false, setAttribute() {} });
+  // Setting innerHTML leaves the markup's text as textContent, as in a browser.
+  const element = () => ({
+    style: { backgroundColor: '' }, textContent: '', hidden: true, disabled: false, setAttribute() {},
+    set innerHTML(markup) { this.textContent = plainText(markup); },
+  });
   const [box, corrected, hint, offer, torch, flip, reading, fewer, more,
     calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration, rgb] = Array.from({ length: 15 }, element);
   /** Camera and comparison events, in order. */
@@ -121,7 +130,7 @@ function display(result, {
     box, corrected, hint, offer, torch, flip, reading, rgb, fewer, more,
     pipeline, camera, video, hintHold, judgeReading, CONFIG,
     calibrate, useReference, cancelCalibration, calibratedLabel, clearCalibration, calibrationFrom,
-    nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL, runComparison,
+    nameColour, stepLevel, MIN_LEVEL, MAX_LEVEL, runComparison, writeLettering,
     lockSupported: (track) => Boolean(track?.lockable),
     videoTrackOf: (stream) => stream?.track ?? null,
     showMessage: () => {},

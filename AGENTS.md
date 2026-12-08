@@ -61,6 +61,7 @@ It is published from `site/` to https://schlaus.github.io/fuible.
 | `site/js/calibration.js` | `calibrationFrom(reading)`: per-channel gains from a reading of a white or grey reference (cast only, luminance kept), or a reason it is refused (`clipped`, `dark`, `mixed`, `unsteady`, `not neutral`). Pure; not wired into `app.js` yet. |
 | `site/js/differential.js` | `differentialColour({off, on, offAfter})`: the object's colour from flashlight-off and -on readings taken with the camera locked (on minus off in linear light, luminance of the on reading), or a reason it is refused (`clipped`, `mixed`, `unsteady`, `weak`, `drift`). Pure; not wired into `app.js` yet. |
 | `site/js/palette.js` | Colour names and reference colours, as data, per shade level. |
+| `site/js/lettering.js` | The result line in logo-style lettering: a stroke alphabet (`GLYPHS`) drawn as inline SVG in layers, tunables in `LETTERING`. `writeLettering(element, text)` keeps the plain sentence as the element's only text, falls back to plain text for a character without a glyph, and skips an unchanged line. Every name in `palette.js` needs glyphs (`test/lettering.test.js`). `app.js` and `pm/recipes/phone-check.py` write `#reading` only through it. |
 | `test/` | One test file per area, named `<area>.test.js` (`.mjs` only where needed). |
 | `.github/workflows/pages.yml` | The Pages deploy. |
 | `pm/` | Project management (board, recipes). Not part of the site. |

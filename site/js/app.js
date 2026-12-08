@@ -41,6 +41,7 @@ import { createPipeline } from './pipeline.js';
 import { nameColour, classifyColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './naming.js';
 import { judgeConfidence, createHintHold } from './confidence.js';
 import { calibrationFrom } from './calibration.js';
+import { writeLettering } from './lettering.js';
 
 const view = document.getElementById('view');
 const video = document.getElementById('video');
@@ -113,11 +114,12 @@ const more = document.getElementById('more');
 
 const WAITING = "It's …";
 
-/** The name and, below it, the RGB values of the colour named (blank while waiting). */
+/** The name (drawn in logo lettering, the plain sentence kept as the element's
+ *  text) and, below it, the RGB values of the colour named (blank while waiting). */
 function showName() {
-  reading.textContent = lastReading
+  writeLettering(reading, lastReading
     ? `It's ${nameColour(lastReading.colour, level, { noise: lastReading.noise })}`
-    : WAITING;
+    : WAITING);
   rgb.textContent = lastReading ? rgbText(lastReading.colour) : '';
 }
 

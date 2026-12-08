@@ -133,12 +133,38 @@ main {
 .message[hidden] { display: none; }
 
 .reading {
+  position: relative;
+  align-self: stretch;
   margin: 0;
   font-size: 1.75rem;
   font-size: clamp(1.5rem, 8vw, 2rem);
   font-weight: bold;
   line-height: 1.2;
   text-align: center;
+}
+
+/* "It's X" drawn by js/lettering.js: exactly one line high (its height
+   attribute is 1.2em, the line-height above), and scaled down to fit the
+   width when the name is long. */
+.reading .lettering {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* Read by screen readers and checks, not shown: the plain sentence behind the
+   drawn lettering. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* The named colour's RGB values, pulled up close under the name. The line keeps
