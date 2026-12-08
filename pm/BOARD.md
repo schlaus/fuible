@@ -69,7 +69,7 @@ Whole task as it stands (from the earlier run already on this branch):
 Verification still needed: the driver's checks (node --test), including the corrected sorted-reasons assertion. Limits: made-up scenes only, and dim white can still be named Grey (now marked unsure). The limits 0.7 and 1.25 are starting values.
 
 ### T-054 Add a check mode that records what Fuible says about real things
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
