@@ -456,7 +456,7 @@ Report: Buttons, About popover, camera surround, footer links and page backgroun
 Edited site/styles.css and test/style.test.js. I added tests for the plain body, pill buttons with a thick navy border, rim and gloss over a solid colour, contrast at both gradient ends, and pressed and disabled states that look different. Please run `node --test`: Bash was disabled here, so I only checked the existing tests by reading them against the new CSS. No rendered picture was made, so gloss at small sizes and the highlight streak against label text are still unchecked.
 
 ### T-048 Draw "It's X" in chunky rounded lettering like the logo
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
