@@ -456,7 +456,7 @@ Report: Buttons, About popover, camera surround, footer links and page backgroun
 Edited site/styles.css and test/style.test.js. I added tests for the plain body, pill buttons with a thick navy border, rim and gloss over a solid colour, contrast at both gradient ends, and pressed and disabled states that look different. Please run `node --test`: Bash was disabled here, so I only checked the existing tests by reading them against the new CSS. No rendered picture was made, so gloss at small sizes and the highlight streak against label text are still unchecked.
 
 ### T-048 Draw "It's X" in chunky rounded lettering like the logo
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -464,12 +464,16 @@ Edited site/styles.css and test/style.test.js. I added tests for the plain body,
 - blocked-by: T-047
 - branch: task/T-048-draw-it-s-x-in-chunky-rounded-lettering
 - model: default
-- last-run: 2026-12-08 02:00 · running on heze · run 140
+- last-run: 2026-12-08 02:05 · awaiting-review · run 140
 
 Goal: The result line reads in puffy, bouncy letters with a navy outline, a thin rim, glossy blue fill and a white highlight, looking the same on every phone.
 Done when: The driver's node --test run passes, with a new test/lettering.test.js showing: every character used by "It's …" and by every name at every shade level in site/js/palette.js has a glyph; the element's text content stays exactly the plain sentence (so screen readers and checks read it); an unknown character falls back to plain text; showing the same text again does not rebuild the drawing. test/recipe.test.js covers that pm/recipes/phone-check.py writes the result line through the same function.
 Notes: Owner (Q-7): the logo is the style reference; the project visual style asks for puffy lettering on the result line. No font files can be added, so draw the letters as inline SVG from a small stroke alphabet of our own: a new site/js/lettering.js with glyphs as simple centre-line paths, drawn with thick round caps and joins in layers (navy outline, thin cream rim, blue fill, thin white highlight offset up and left), each letter tilted or shifted a little by a fixed, repeatable amount. Keep letter shapes plain and very readable; the colour name matters more than the bounce. Tunables (weights, colours, bounce) in one place.
 site/js/app.js writes #reading with textContent; route it through the new function. Keep the real sentence in a visually hidden span and mark the SVG aria-hidden with no text nodes. #reading is aria-live, so do not rewrite it when unchanged. The line must not grow taller than now, and the longest name must fit 360px width (scale down or wrap between words). pm/recipes/phone-check.py also sets #reading textContent in several places: use the new function there. Tests run under node without a DOM library: keep glyph and path building pure and testable. test/style.test.js limits which files the page loads and bans inline style attributes in the HTML; no change to either should be needed. No scratch files. Merges go live.
+
+Report: The "It's X" line is now drawn in puffy, bouncy letters like the logo: navy outline, cream rim, glossy blue fill and a white highlight, with a small fixed tilt on each letter. Screen readers still get the plain sentence, and the phone check writes the line the same way the page does. Not yet run or seen on a screen.
+
+New site/js/lettering.js holds GLYPHS (centre-line paths: A–Z, a–z, ' ’ … . -), LETTERING (all tunables), layoutText, letteringSvg, letteringMarkup and writeLettering(element, text). The markup is a visually hidden span with the escaped sentence plus an aria-hidden SVG with no text nodes. A character with no glyph sets textContent instead. A WeakMap skips rewriting unchanged text. app.js showName goes through writeLettering. styles.css: .reading gets position: relative and align-self: stretch; new rules for .reading .lettering (block, max-width 100%, so long names scale down) and .visually-hidden. The SVG height attribute is 1.2em, equal to the line-height, so the line keeps its height. phone-check.py: SET_LONGEST_TEXTS, SET_MEASURING and END_MEASURING import ./js/lettering.js and call writeLettering. The wait for a name still reads textContent. Tests: new test/lettering.test.js; a new case in test/recipe.test.js; test/app.test.js passes the real writeLettering with a stand-in element whose innerHTML setter updates textContent. AGENTS.md layout table lists the new module (required by agents.test.js). I had no shell, so `node --test` has not been run here; the driver's run is the first check. Look needs checking at phone size in phone-check/page-shots pictures (home-*, longest-*, measuring-*): small bowls in e/a/g rely on navy gaps between blue strokes, and capitals are about 18px versus about 21px for the old bold text because the line height is fixed.
 
 ### T-049 Say "Not sure" and how to measure better when one pale surface fills the view
 - status: queued
