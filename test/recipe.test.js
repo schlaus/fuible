@@ -61,6 +61,19 @@ test('phone-check fits the RGB line with its widest value', () => {
   assert.match(py, /FIT_SELECTORS = \["#logo", "#reading", "#rgb",/);
 });
 
+test('phone-check writes the result line through the page\'s writeLettering', () => {
+  const py = readFileSync(at('pm/recipes/phone-check.py'), 'utf8');
+  assert.doesNotMatch(py, /querySelector\('#reading'\)\.(textContent|innerHTML|innerText)\s*=/);
+  for (const name of ['SET_LONGEST_TEXTS', 'SET_MEASURING', 'END_MEASURING']) {
+    const script = py.match(new RegExp(`${name} = """[\\s\\S]*?"""`))?.[0] ?? '';
+    assert.ok(script, `${name} exists`);
+    assert.match(script, /const \{ writeLettering \} = await import\('\.\/js\/lettering\.js'\);/, name);
+    assert.match(script, /writeLettering\(document\.querySelector\('#reading'\), "It's /, name);
+  }
+  // The wait for a name still reads the element's text: the plain sentence.
+  assert.match(py, /document\.querySelector\('#reading'\)\.textContent\.trim\(\) !== \\"It's \\\\u2026/);
+});
+
 test('phone-check fits the calibration steps and the calibrated state', () => {
   const py = readFileSync(at('pm/recipes/phone-check.py'), 'utf8');
   // The steps: the longest step or refusal text, with Use this and Cancel.

@@ -43,9 +43,10 @@ SET_LONGEST_TEXTS = """
 async () => {
   const { PALETTE } = await import('./js/palette.js');
   const { CONFIG } = await import('./js/config.js');
+  const { writeLettering } = await import('./js/lettering.js');
   const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
   window.__intervals.forEach((id) => clearInterval(id));
-  document.querySelector('#reading').textContent = "It's " + longestOf(PALETTE[3].map((entry) => entry.name));
+  writeLettering(document.querySelector('#reading'), "It's " + longestOf(PALETTE[3].map((entry) => entry.name)));
   document.querySelector('#rgb').textContent = "RGB 255, 255, 255";
   const hint = document.querySelector('#hint');
   hint.textContent = longestOf(Object.values(CONFIG.hint.texts));
@@ -61,7 +62,8 @@ async () => {
 SET_MEASURING = """
 async () => {
   const { CONFIG } = await import('./js/config.js');
-  document.querySelector('#reading').textContent = "It's \\u2026";
+  const { writeLettering } = await import('./js/lettering.js');
+  writeLettering(document.querySelector('#reading'), "It's \\u2026");
   document.querySelector('#rgb').textContent = "";
   const hint = document.querySelector('#hint');
   hint.textContent = CONFIG.flashlight.measuringText;
@@ -77,8 +79,9 @@ async () => {
 END_MEASURING = """
 async () => {
   const { PALETTE } = await import('./js/palette.js');
+  const { writeLettering } = await import('./js/lettering.js');
   const longestOf = (texts) => texts.reduce((a, b) => (b.length > a.length ? b : a));
-  document.querySelector('#reading').textContent = "It's " + longestOf(PALETTE[3].map((entry) => entry.name));
+  writeLettering(document.querySelector('#reading'), "It's " + longestOf(PALETTE[3].map((entry) => entry.name)));
   document.querySelector('#rgb').textContent = "RGB 255, 255, 255";
   for (const id of ['torch', 'flip']) document.querySelector('#' + id).disabled = false;
 }
