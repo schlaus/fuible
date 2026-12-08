@@ -124,14 +124,14 @@ Possible test risk: the sure-colour test picks the first of four strong syntheti
 No pictures yet: run page-shots after the merge and look at check-360x640.png in particular. The button labels are provisional wording (`LABELS` in check.js).
 
 ### T-055 Make three 1950s style mock-ups of the page for the owner to pick from
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: bug
 - branch: task/T-055-make-three-1950s-style-mock-ups-of-the-p
 - model: default
-- last-run: 2026-12-08 10:15 · running on contti · run 179
+- last-run: 2026-12-08 10:18 · awaiting-review · run 179
 
 Goal: Three clearly different, internally coherent stylized-1950s versions of the main screen exist as mock pages outside site/, with a recipe that photographs them to a picture branch. The owner picks one before the live page is restyled.
 Done when: The driver's checks pass a new test/mocks.test.js showing: the three mock pages exist and each has the logo, the shared camera scene, the split centre box, "It's Blue", the RGB line, the four control buttons and the footer links with the same wording as site/index.html; recipes.json has a style-mocks entry (contti, bash, effect repo-branch, branch shots/mocks, outputs shots/mock-*.png); the recipe script refuses a branch not starting with shots/. test/recipe.test.js passes. Nothing under site/ changes.
@@ -150,4 +150,28 @@ Same content and order in all three, so only the style differs: the owner's logo
 Lettering matters most. The mock pages may load openly licensed fonts from Google Fonts (mocks only, never site/). The recipe must wait for them and fail if any declared family has no face with status 'loaded' in document.fonts, so that fallback-font pictures are never shown. Name the fonts used in your report.
 
 Recipe: Playwright as in pm/recipes/logo-render.py, viewport 390x844 at device scale 2, one picture per mock (shots/mock-diner.png, mock-advert.png, mock-gadget.png), failing if a page scrolls at that size. Push only those pictures to PM_RECIPE_BRANCH the way pm/recipes/page-shots.sh does.
+
+Report: Made three 1950s-style mock-ups of the main screen (diner sign, magazine advert, hand-held tester) for the owner to pick from, plus a recipe that photographs them. The live page is unchanged; the tests and the pictures have not been run or looked at yet.
+
+|
+  Files:
+  - pm/mocks/fifties/{diner,advert,gadget}.html and scene.svg
+  - pm/recipes/style-mocks.sh and style-mocks.py
+  - style-mocks entry in pm/recipes/recipes.json
+  - test/mocks.test.js
+  Nothing under site/ changed.
+
+  Fonts (Google Fonts, mocks only):
+  - diner: Yellowtail (Apache 2.0), Josefin Sans (OFL)
+  - advert: League Gothic, Damion, Libre Franklin (OFL)
+  - gadget: Grand Hotel, Michroma (OFL)
+
+  Verification: I had file tools only. Checks to run are test/mocks.test.js and test/recipe.test.js, then the style-mocks recipe on contti, which needs internet access for the fonts. Layout at 390x844 was estimated by hand. The recipe fails, and pushes nothing, on a missing font, a broken image or a scrolling page. The pictures should be looked at before the owner sees them, especially the logo overlap, the label fit on the buttons and the decoration around the logo.
+
+  Mock limits:
+  - The camera view is a drawn blue mug, not a camera frame.
+  - The box colours are fixed: camera rgb(38,52,206) above, palette Blue rgb(0,0,255) below. "RGB 0, 0, 255" is the palette's first Blue reference.
+  - Only the normal state is drawn. The not-sure hint, flashlight and calibration offers, disabled and pressed buttons and the About popover are not designed. They would be needed when the chosen style goes to site/.
+
+  Open choice for the owner: which of the three to take to the live page. The live page uses no downloaded fonts, so restyling it also needs a decision on whether to bundle the chosen fonts or redraw the lettering.
 
