@@ -124,12 +124,14 @@ Possible test risk: the sure-colour test picks the first of four strong syntheti
 No pictures yet: run page-shots after the merge and look at check-360x640.png in particular. The button labels are provisional wording (`LABELS` in check.js).
 
 ### T-055 Make three 1950s style mock-ups of the page for the owner to pick from
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: bug
+- branch: task/T-055-make-three-1950s-style-mock-ups-of-the-p
 - model: default
+- last-run: 2026-12-08 10:15 · running on contti · run 179
 
 Goal: Three clearly different, internally coherent stylized-1950s versions of the main screen exist as mock pages outside site/, with a recipe that photographs them to a picture branch. The owner picks one before the live page is restyled.
 Done when: The driver's checks pass a new test/mocks.test.js showing: the three mock pages exist and each has the logo, the shared camera scene, the split centre box, "It's Blue", the RGB line, the four control buttons and the footer links with the same wording as site/index.html; recipes.json has a style-mocks entry (contti, bash, effect repo-branch, branch shots/mocks, outputs shots/mock-*.png); the recipe script refuses a branch not starting with shots/. test/recipe.test.js passes. Nothing under site/ changes.
