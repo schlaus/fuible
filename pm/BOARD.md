@@ -538,7 +538,7 @@ This round's changes:
 Verification: not run. This session had no shell, so the `node --test` result comes from the driver's run. The after-calibrating assertion for 'pale-pink-neutral' and 'light-blue-neutral' (expected Pink and Blue) is reached for the first time in that run. If it fails, the failure message gives the actual name, and it needs an owner decision under the "do not loosen" rule. One explicit mention: the partialLimit text is built by a small helper, partialLimitText, in the same file; it's a hoisted function declaration, so the const can use it.
 
 ### T-051 Make the "It's X" letters solid and swollen like the logo
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - purpose: bug
