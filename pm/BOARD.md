@@ -45,7 +45,7 @@ Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipp
 Why not now: Noticed while planning your logo request; the request does not need it.
 
 ### T-053 Say not sure when a light grey could be a white in dim coloured light
-- status: awaiting-review
+- status: queued
 - approved: yes
 - review: check
 - deliverable: code
@@ -63,6 +63,8 @@ Notes: Design:
 - site/js/app.js heldReading: a flashlight comparison result must not get 'dim' (its stats.gains are the live estimate's, not the shown colour's). Mark it explicitly, for example stats.compared = true, and skip the check for it.
 - pm/recipes/accuracy-report.mjs: keep the DIM_LIMITS limit text (the name can still be Grey); adjust its comment if needed. judged() already passes the chosen reading, including stats.gains.
 - Names and the camera, correction and calibration maths do not change. All evidence is made-up scenes; the limits are starting values.
+Review fixes 2026-12-08 04:00:
+1. In test/confidence.test.js, in the test 'every reason judgeConfidence can return has a short hint text', correct only the expected list in the assertion on the sorted reasons: 'dim' sorts before 'glare', so it must read ['close', 'dark', 'dim', 'glare', 'light', 'mixed', 'plain', 'surface', 'unsteady']. Leave the assertion on the checking order (the unsorted list) and all code under site/ unchanged.
 
 Report: When a light grey could really be a white in dim coloured light, Fuible now keeps the name but says "Not sure. Try more light.", even after calibrating, and in that case offers the flashlight while calibrated. Tests cover this on made-up scenes but have not been run yet.
 
