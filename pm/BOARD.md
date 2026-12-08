@@ -175,3 +175,15 @@ Report: Made three 1950s-style mock-ups of the main screen (diner sign, magazine
 
   Open choice for the owner: which of the three to take to the live page. The live page uses no downloaded fonts, so restyling it also needs a decision on whether to bundle the chosen fonts or redraw the lettering.
 
+### T-056 Restyle the live page to the 1950s look the owner picked
+- status: hold
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: bug
+- model: default
+
+Goal: Give the live page the look the owner picks from the mock-ups in pm/mocks/fifties (Q-10), with the logo handled as the owner answers the glossy-versus-flat question.
+Done when: site/ uses the picked look on the main page, the About popover, the not-sure hints and check mode; the camera view and centre colour box stay untinted; the page loads nothing from outside the site; node --test passes, including the existing page tests.
+Notes: Do not start until the owner has both picked a look (Q-10) and answered the logo question. The Producer rewrites these notes from the two answers before releasing it, and settles how any font files get into site/, since agents cannot download them. Keep relative URLs and the current behaviour.
+
