@@ -181,7 +181,9 @@ function judged(measured) {
 const DIM_LIMIT = 'calibrating and light correction remove the colour of the light but not its dimness, so a white in dim light can read as Grey';
 
 /** Known limits: white under dim coloured light. Read the same three ways as
- *  HARD_CASES; reported, not asserted as solved after the advice. */
+ *  HARD_CASES. The name can still be Grey after the advice; the page then marks
+ *  it unsure ('dim', confidence.js) and asks for more light. The tests require
+ *  White or unsure after the advice, not the right name. */
 export const DIM_LIMITS = [
   // Identical pixels and noise to pale-pink-neutral (target x cast give the same numbers).
   { id: 'white-pink-dim', label: 'white, dim pink light', expected: 'White', target: [1, 1, 1], cast: PINK_LIGHT, sameNoiseAs: 'pale-pink-neutral', limit: DIM_LIMIT },

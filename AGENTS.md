@@ -53,7 +53,7 @@ It is published from `site/` to https://schlaus.github.io/fuible.
 | `site/js/comparison.js` | `runComparison({camera, measure, signal, timers})`: runs the locked flashlight off, on, off sequence (settle frames after each switch, a time limit per reading) and reports `success` (result, same-thing check, `release`), `fallback` or `aborted`, plus `unlockFailed`. Leaves the camera unlocked except while a success is held. Every field is documented at the top of the file. Not wired into `app.js` yet. |
 | `site/js/sample.js` | Which video pixels to sample, and averaging them in linear light. |
 | `site/js/naming.js` | `classifyColour(rgb, level, {noise})`: neutral or chromatic first (noise floor, lightness-dependent chroma, dark-colour rule), then the nearest reference in OKLab among references of the same kind; also reports `margin` to the runner-up and `cutoffMargin` to the grey/colour cut-off. `nameColour` returns just the name. |
-| `site/js/confidence.js` | `judgeConfidence(reading, classification, {level})`: sure or unsure, a 0-1 score and the main reason (`dark`, `glare`, `mixed`, `unsteady`, `light`, `close`). Pure; not wired into `app.js` yet. |
+| `site/js/confidence.js` | `judgeConfidence(reading, classification, {level})`: sure or unsure, a 0-1 score and the main reason (`dark`, `glare`, `mixed`, `unsteady`, `surface`, `plain`, `dim`, `light`, `close`). Pure; `app.js` shows the hint. |
 | `site/js/color.js` | Shared colour maths: sRGB/linear, linear to OKLab, OKLab to OKLCH. |
 | `site/js/illuminant.js` | Light estimation (Shades of Gray on the whole frame, with a reliability figure) and the per-channel gains that cancel it. |
 | `site/js/measure.js` | Robust per-frame (glare/outlier rejection) and rolling-window (trimmed mean) measuring. |

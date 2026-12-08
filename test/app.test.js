@@ -534,6 +534,34 @@ test('while calibrated a Clear control is shown, and Clear drops the calibration
   assert.match(app, /clearCalibration\.addEventListener\('click', dropCalibration\)/);
 });
 
+test('while calibrated the flashlight is offered for the dim hint only (torch available and off)', () => {
+  // The first judgement ('dark') is used up before calibrating.
+  const d = calibratedDisplay({ reasons: ['dark', 'dim'] });
+  d.update();
+  assert.equal(d.hint.textContent, CONFIG.hint.texts.dim);
+  assert.deepEqual(visible(d), ['offer', 'calibrated', 'clear'], 'more light may help; calibrating again cannot');
+  assert.equal(d.pipeline.calibration !== null, true, 'still calibrated');
+
+  // Not with the torch on, or without a torch.
+  const on = calibratedDisplay({ reasons: ['dark', 'dim'] });
+  on.camera.torchOn = true;
+  on.update();
+  assert.equal(on.offer.hidden, true, 'torch already on');
+  const none = calibratedDisplay({ reasons: ['dark', 'dim'], torchAvailable: false });
+  none.update();
+  assert.equal(none.offer.hidden, true, 'no torch');
+
+  // Every other reason keeps the offer hidden while calibrated.
+  for (const reason of Object.keys(CONFIG.hint.texts)) {
+    if (reason === 'dim') continue;
+    const other = calibratedDisplay({ reasons: ['dark', reason] });
+    other.update();
+    assert.equal(other.hint.textContent, CONFIG.hint.texts[reason], reason);
+    assert.equal(other.offer.hidden, true, `${reason} while calibrated`);
+    assert.deepEqual(visible(other), ['calibrated', 'clear'], reason);
+  }
+});
+
 test('the calibration is dropped on camera switch, camera restart and torch toggle', async () => {
   const drops = [
     ['camera switch', (d) => d.run(() => d.show({ state: 'live', stream: {} }))],
@@ -746,6 +774,7 @@ test('success: upper half live, lower half and name from the comparison, judged 
   assert.deepEqual(last.colour, COMPARED.colour);
   assert.deepEqual(last.noise, COMPARED.noise);
   assert.equal(last.stats.calibrated, true, 'no light-estimate check');
+  assert.equal(last.stats.compared, true, 'marked as a comparison, so no dim check on the live gains');
   assert.equal(d.camera.torchOn, true);
   // Unsure about the comparison colour: the hint shows, but no offers (the torch is on, and
   // the comparison replaces the light correction).

@@ -151,12 +151,14 @@ function showHint(reason) {
 /** The offers row. While the hint says unsure: Calibrate, and the flashlight if the
  *  camera has one and it is off. While calibrating: Use this and Cancel only. While
  *  calibrated: "Calibrated" and Clear (the flashlight offer is left out, since a
- *  flashlight switch drops the calibration). While a comparison result is held,
- *  neither (it already replaces the light correction). */
+ *  flashlight switch drops the calibration), except for the 'dim' hint: calibrating
+ *  cannot fix dimness, so the flashlight is offered (tapping it drops the
+ *  calibration). While a comparison result is held, neither (it already replaces
+ *  the light correction). */
 function showOffer() {
   const unsure = !busy && !calibrating && hintReason !== null;
-  offer.hidden = !unsure || calibrated || held !== null || NO_FLASHLIGHT_OFFER.has(hintReason)
-    || !camera.torchAvailable || camera.torchOn;
+  offer.hidden = !unsure || (calibrated && hintReason !== 'dim') || held !== null
+    || NO_FLASHLIGHT_OFFER.has(hintReason) || !camera.torchAvailable || camera.torchOn;
   calibrate.hidden = !unsure || calibrated || held !== null;
   useReference.hidden = !calibrating;
   cancelCalibration.hidden = !calibrating;
@@ -301,13 +303,14 @@ function fill({ r, g, b }) {
 }
 
 /** A live reading shown with the held comparison colour and noise, judged like a
- *  calibrated reading (no light-estimate check). */
+ *  calibrated reading (no light-estimate check). Marked compared: its stats.gains
+ *  are the live estimate's, not the shown colour's, so no 'dim' check. */
 function heldReading(measured) {
   return {
     ...measured,
     colour: held.result.colour,
     noise: held.result.noise,
-    stats: { ...measured.stats, calibrated: true },
+    stats: { ...measured.stats, calibrated: true, compared: true },
     // The comparison replaces the light correction, so there is nothing to choose.
     alternative: null,
   };
