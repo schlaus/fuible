@@ -47,6 +47,7 @@ import { nameColour, classifyColour, stepLevel, MIN_LEVEL, MAX_LEVEL } from './n
 import { judgeConfidence, createHintHold } from './confidence.js';
 import { calibrationFrom } from './calibration.js';
 import { writeLettering } from './lettering.js';
+import { startCheck } from './check.js';
 
 const view = document.getElementById('view');
 const video = document.getElementById('video');
@@ -533,5 +534,12 @@ document.addEventListener('visibilitychange', () => {
   else leavePage();
 });
 window.addEventListener('pagehide', leavePage);
+
+// Only with ?check in the address: the owner's check mode (check.js) reads this
+// state at a Record tap. Without it, nothing is added to the page.
+startCheck({
+  search: location.search,
+  state: () => ({ measured: lastMeasured, level, hintReason, camera }),
+});
 
 start();
