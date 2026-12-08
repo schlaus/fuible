@@ -330,10 +330,77 @@ test('a pale pink box covering 0.3 of a varied view gets an alternative from the
   assert.equal(judge(calibrated).ratios.surface, 0);
 });
 
+// ---- a light grey that may be a white in dim coloured light ('dim') ---------------
+/** sRGB colour of a linear grey. */
+const greyOf = (v) => ({ r: linearToSrgb(v), g: linearToSrgb(v), b: linearToSrgb(v) });
+const STRONG_WARM = [0.8, 1, 1.35]; // removes a warm cast
+const STRONG_COOL = [1.35, 1, 0.8]; // removes a cool cast
+/** `clean` (steady, trusted light) showing `colour` with the given applied gains. */
+const shownWith = (colour, gains, extra = {}) => ({
+  ...clean, colour, alternative: null, stats: { ...clean.stats, gains, ...extra },
+});
+
+test('the dim test colours are what they claim', () => {
+  assert.equal(classify({ colour: greyOf(0.2), noise: clean.noise }).name, 'Grey');
+  assert.equal(classify({ colour: greyOf(0.5), noise: clean.noise }).name, 'Grey');
+  assert.equal(classify({ colour: greyOf(0.95), noise: clean.noise }).name, 'White');
+  assert.equal(classify({ colour: LIGHT_PINK, noise: clean.noise }).neutral, false);
+  assert.ok(clean.stats.gains.every((k) => Math.abs(k - 1) < 0.1), `clean gains ${clean.stats.gains}`);
+});
+
+test('dim fires for a light grey, calibrated or not, once a strong cast was removed', () => {
+  for (const calibrated of [true, false]) {
+    for (const gains of [STRONG_WARM, STRONG_COOL]) {
+      const result = judge(shownWith(greyOf(0.5), gains, { calibrated }));
+      assert.equal(result.ratios.dim, 1, `calibrated ${calibrated}, gains ${gains}`);
+      assert.equal(result.reason, 'dim', `calibrated ${calibrated}, gains ${gains}`);
+      assert.equal(result.sure, false);
+    }
+  }
+});
+
+test('dim fires through the pipeline: white under dim pink light, calibrated on a grey card', (t) => {
+  // The calibration a grey card (linear 0.5) under the same light gives: luminance / channel.
+  const card = PINK_PIXELS.map((c) => c * 0.5);
+  const y = 0.2126 * card[0] + 0.7152 * card[1] + 0.0722 * card[2];
+  const gains = card.map((c) => y / c);
+  const reading = filled(PINK_PIXELS, { seed: 41, calibration: gains });
+  const { c, result, text } = describe('calibrated white under dim pink light', reading);
+  t.diagnostic(text);
+  assert.equal(reading.stats.calibrated, true);
+  assert.equal(c.name, 'Grey');
+  assert.equal(result.reason, 'dim');
+});
+
+test('dim does not fire for a mid grey, gains near 1, White, a colour, missing gains or a held comparison', () => {
+  const cases = [
+    ['mid grey, strong warm correction', shownWith(greyOf(0.2), STRONG_WARM)],
+    ['mid grey, strong cool correction', shownWith(greyOf(0.2), STRONG_COOL, { calibrated: true })],
+    ['light grey, gains near 1', shownWith(greyOf(0.5), [1.05, 1, 0.95])],
+    ['light grey, gains near 1, calibrated', shownWith(greyOf(0.5), [0.95, 1, 1.08], { calibrated: true })],
+    ['White, strong correction', shownWith(greyOf(0.95), STRONG_WARM, { calibrated: true })],
+    ['a colour, strong correction', shownWith(LIGHT_PINK, STRONG_WARM, { calibrated: true })],
+    ['light grey, no gains', shownWith(greyOf(0.5), undefined)],
+    ['held comparison', shownWith(greyOf(0.5), STRONG_WARM, { calibrated: true, compared: true })],
+  ];
+  for (const [label, reading] of cases) {
+    const result = judge(reading);
+    assert.equal(result.ratios.dim, 0, label);
+    assert.notEqual(result.reason, 'dim', label);
+  }
+});
+
+test('dim also fires with an untrusted light estimate, before any light shift', () => {
+  // A light grey with untrusted light and a strong cast (the key order is checked below).
+  const grey = judge(shownWith(greyOf(0.5), STRONG_WARM, { illuminantReliability: 0 }));
+  assert.equal(grey.ratios.dim, 1);
+  assert.equal(grey.reason, 'dim');
+});
+
 test('every reason judgeConfidence can return has a short hint text', () => {
   const reasons = Object.keys(judge(clean).ratios);
-  assert.deepEqual(reasons, ['dark', 'glare', 'mixed', 'unsteady', 'surface', 'plain', 'light', 'close'], 'checked in this order');
-  assert.deepEqual(reasons.sort(), ['close', 'dark', 'glare', 'light', 'mixed', 'plain', 'surface', 'unsteady']);
+  assert.deepEqual(reasons, ['dark', 'glare', 'mixed', 'unsteady', 'surface', 'plain', 'dim', 'light', 'close'], 'checked in this order');
+  assert.deepEqual(reasons.sort(), ['close', 'dark', 'dim', 'glare', 'light', 'mixed', 'plain', 'surface', 'unsteady']);
   for (const reason of reasons) {
     const text = CONFIG.hint.texts[reason];
     assert.equal(typeof text, 'string', reason);
@@ -379,7 +446,8 @@ test('the default hold comes from CONFIG.hint.hold', () => {
 
 test('every threshold lives in CONFIG.confidence', () => {
   for (const key of ['darkLimit', 'clipLimit', 'rejectLimit', 'noiseLimit', 'noiseBrightnessFloor',
-    'lightTrusted', 'lightShift', 'plainLightness', 'plainRatio', 'closeMargin', 'cutoffMargin']) {
+    'lightTrusted', 'lightShift', 'plainLightness', 'plainRatio', 'dimLightness', 'dimGainRatio', 'closeMargin', 'cutoffMargin']) {
     assert.equal(typeof LIMITS[key], 'number', key);
   }
+  assert.deepEqual([...LIMITS.dimNames], ['Grey', 'Light grey']);
 });

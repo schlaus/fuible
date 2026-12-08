@@ -68,6 +68,23 @@ for (const r of dim) {
   });
 }
 
+test('dim-light known limits after the advice: White or unsure, never a sure wrong name', () => {
+  for (const r of dim) {
+    for (const key of ['partial', 'calibrated']) {
+      const j = r[key];
+      assert.ok(j.name === 'White' || !j.sure, `${r.id} ${key}: ${j.name}, sure ${j.sure}, reason ${j.reason}`);
+    }
+  }
+});
+
+test('white under dim pink light ends unsure as dim, both with more surroundings and after calibrating', () => {
+  const r = dim.find((x) => x.id === 'white-pink-dim');
+  for (const key of ['partial', 'calibrated']) {
+    assert.equal(r[key].sure, false, `${key}: ${r[key].name}`);
+    assert.equal(r[key].reason, 'dim', `${key}: ${r[key].name}, reason ${r[key].reason}`);
+  }
+});
+
 test('white under dim pink light gives the same pixels and first result as pale pink', () => {
   const white = dim.find((r) => r.id === 'white-pink-dim');
   assert.deepEqual(white.observed, hard['pale-pink-neutral'].observed);

@@ -156,6 +156,7 @@ export const CONFIG = Object.freeze({
       unsteady: 'Not sure. Hold steady.',
       surface: 'Not sure. Calibrate on white or grey.',
       plain: 'Not sure. Show more colours around it.',
+      dim: 'Not sure. Try more light.',
       light: 'Not sure. Try different light.',
       close: 'Not sure. Close to another name.',
     },
@@ -220,6 +221,14 @@ export const CONFIG = Object.freeze({
      *  made-up scenes only. */
     plainLightness: 0.6,
     plainRatio: 2.2,
+    /** 'dim' (after 'plain', before the light shift; calibrated or not): a neutral
+     *  colour named one of dimNames, at least dimLightness (OKLab L), whose applied
+     *  gains have largest over smallest at least dimGainRatio (a coloured cast was
+     *  removed). Light correction removes the colour of dim light but not its
+     *  dimness, so a white can read as grey. Starting values, made-up scenes only. */
+    dimNames: ['Grey', 'Light grey'],
+    dimLightness: 0.7,
+    dimGainRatio: 1.25,
     /** OKLab distance by which the runner-up name must be farther away. */
     closeMargin: 0.02,
     /** Relative colourfulness change that must not flip grey and colour

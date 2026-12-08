@@ -21,7 +21,17 @@
 //             so the name stays what the camera sees; the hint asks for more
 //             surroundings (so the light can be estimated) or a calibration.
 //             Strong coloured light (party LEDs) is not covered.
-//   light     the light estimate is not trusted AND a small warm or cool shift
+//   dim      a light grey that may be a white in dim coloured light: the colour
+//             is neutral, named one of dimNames, light (OKLab L at least
+//             dimLightness), and the applied gains (reading.stats.gains, the
+//             calibration's or the light estimate's) have largest over smallest
+//             at least dimGainRatio, so a coloured cast was removed. Removing the
+//             cast does not remove the dimness, so a white can read as grey; the
+//             name stays, the hint asks for more light (the page also offers the
+//             flashlight while calibrated). Calibrated or not. Missing gains count
+//             as no cast; never for a held flashlight comparison
+//             (reading.stats.compared), whose gains are not the shown colour's.
+//   light    the light estimate is not trusted AND a small warm or cool shift
 //             would change the name. Low trust alone is normal: it is 0 whenever
 //             one colour fills the view. Never fails when calibrated.
 //   close     the runner-up name is nearly as close, or the colour is near the
@@ -73,12 +83,30 @@ export function looksLikeTintedWhite(colour, name, level, noise, limits) {
 }
 
 /**
+ * Whether a neutral colour could be a white in dim light whose coloured cast was
+ * removed (the colour part of the 'dim' check; the caller checks neutrality).
+ * @param {{r: number, g: number, b: number}} colour sRGB 0-255, as shown
+ * @param {string} name the colour's name
+ * @param {number[]|undefined} gains the linear gains applied to get `colour`;
+ *   missing or invalid gains count as no cast
+ * @param {{dimNames: string[], dimLightness: number, dimGainRatio: number}} limits
+ */
+export function looksLikeDimWhite(colour, name, gains, limits) {
+  if (!limits.dimNames.includes(name)) return false;
+  if (!Array.isArray(gains) || gains.length < 3) return false;
+  const g = gains.slice(0, 3);
+  if (!g.every((k) => typeof k === 'number' && Number.isFinite(k) && k > 0)) return false;
+  if (Math.max(...g) / Math.min(...g) < limits.dimGainRatio) return false;
+  return linearToOklab(toLinear(colour)).L >= limits.dimLightness;
+}
+
+/**
  * @param {object} reading from createPipeline().reading(): colour, noise, stats
  * @param {object} classification from classifyColour(reading.colour, level, {noise})
  * @param {{level?: number, confidence?: object}} [options] level as used for the
  *   classification (default CONFIG.shadeLevel); confidence overrides CONFIG.confidence
  * @returns {{sure: boolean, score: number,
- *   reason: null|'dark'|'glare'|'mixed'|'unsteady'|'surface'|'plain'|'light'|'close',
+ *   reason: null|'dark'|'glare'|'mixed'|'unsteady'|'surface'|'plain'|'dim'|'light'|'close',
  *   ratios: object}} ratios per check (figure / limit), for hints and tuning
  */
 export function judgeConfidence(reading, classification, options = {}) {
@@ -106,6 +134,9 @@ export function judgeConfidence(reading, classification, options = {}) {
     light = names.some((name) => name !== classification.name) ? 1 : 0;
   }
 
+  const dim = stats.compared !== true && classification.neutral === true
+    && looksLikeDimWhite(reading.colour, classification.name, stats.gains, o) ? 1 : 0;
+
   const margin = classification.margin ?? Infinity;
   const cutoff = classification.cutoffMargin ?? Infinity;
 
@@ -116,6 +147,7 @@ export function judgeConfidence(reading, classification, options = {}) {
     unsteady: noise / brightness / o.noiseLimit,
     surface,
     plain,
+    dim,
     light,
     close: Math.max(o.closeMargin / margin, o.cutoffMargin / cutoff),
   };
