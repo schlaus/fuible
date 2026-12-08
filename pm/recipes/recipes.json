@@ -42,6 +42,17 @@
       "effect": "repo-branch",
       "branch": "shots/page",
       "outputs": ["shots/*.png"]
+    },
+    {
+      "name": "style-mocks",
+      "description": "Photographs the three 1950s style mock-ups of the page to a picture branch",
+      "machine": "contti",
+      "shell": "bash",
+      "script": "pm/recipes/style-mocks.sh",
+      "timeout": "5m",
+      "effect": "repo-branch",
+      "branch": "shots/mocks",
+      "outputs": ["shots/mock-*.png"]
     }
   ]
 }
