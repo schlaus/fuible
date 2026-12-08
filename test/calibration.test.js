@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { calibrationFrom } from '../site/js/calibration.js';
 import { createPipeline } from '../site/js/pipeline.js';
-import { judgeConfidence, shiftedNames } from '../site/js/confidence.js';
+import { judgeConfidence, shiftedNames, looksLikeTintedWhite } from '../site/js/confidence.js';
 import { classifyColour } from '../site/js/naming.js';
 import { PALETTE } from '../site/js/palette.js';
 import { CONFIG } from '../site/js/config.js';
@@ -161,6 +161,8 @@ test('a calibrated reading is not judged unsure for light', () => {
         const colour = { r: a.r + s * (b.r - a.r), g: a.g + s * (b.g - a.g), b: a.b + s * (b.b - a.b) };
         const c = classifyColour(colour, LEVEL, { noise: reading.noise });
         if (c.margin <= limits.closeMargin || c.cutoffMargin <= limits.cutoffMargin) continue;
+        // Pale, weakly tinted colours are taken by the earlier 'plain' check.
+        if (looksLikeTintedWhite(colour, c.name, LEVEL, reading.noise, limits)) continue;
         if (shiftedNames(colour, LEVEL, reading.noise, limits.lightShift).some((n) => n !== c.name)) {
           found = { colour, classification: c };
           break search;
