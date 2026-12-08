@@ -476,7 +476,7 @@ Report: The "It's X" line is now drawn in puffy, bouncy letters like the logo: n
 New site/js/lettering.js holds GLYPHS (centre-line paths: A–Z, a–z, ' ’ … . -), LETTERING (all tunables), layoutText, letteringSvg, letteringMarkup and writeLettering(element, text). The markup is a visually hidden span with the escaped sentence plus an aria-hidden SVG with no text nodes. A character with no glyph sets textContent instead. A WeakMap skips rewriting unchanged text. app.js showName goes through writeLettering. styles.css: .reading gets position: relative and align-self: stretch; new rules for .reading .lettering (block, max-width 100%, so long names scale down) and .visually-hidden. The SVG height attribute is 1.2em, equal to the line-height, so the line keeps its height. phone-check.py: SET_LONGEST_TEXTS, SET_MEASURING and END_MEASURING import ./js/lettering.js and call writeLettering. The wait for a name still reads textContent. Tests: new test/lettering.test.js; a new case in test/recipe.test.js; test/app.test.js passes the real writeLettering with a stand-in element whose innerHTML setter updates textContent. AGENTS.md layout table lists the new module (required by agents.test.js). I had no shell, so `node --test` has not been run here; the driver's run is the first check. Look needs checking at phone size in phone-check/page-shots pictures (home-*, longest-*, measuring-*): small bowls in e/a/g rely on navy gaps between blue strokes, and capitals are about 18px versus about 21px for the old bold text because the line height is fixed.
 
 ### T-049 Say "Not sure" and how to measure better when one pale surface fills the view
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
