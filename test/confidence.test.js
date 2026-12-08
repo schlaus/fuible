@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { judgeConfidence, shiftedNames, createHintHold } from '../site/js/confidence.js';
+import { judgeConfidence, shiftedNames, createHintHold, looksLikeTintedWhite } from '../site/js/confidence.js';
 import { createPipeline } from '../site/js/pipeline.js';
 import { classifyColour } from '../site/js/naming.js';
 import { PALETTE } from '../site/js/palette.js';
@@ -51,9 +51,10 @@ function pixels(count, colourAt, rand, sigma, gain = 1) {
  * region(i) = linear colour of box pixel i; view(i) = of whole-frame pixel i;
  * flicker = per-frame brightness change, alternating +flicker and -flicker.
  */
-function measure({ region = () => RED, view = (i) => VARIED[i % VARIED.length], sigma = 1, flicker = 0, seed = 1 }) {
+function measure({ region = () => RED, view = (i) => VARIED[i % VARIED.length], sigma = 1, flicker = 0, seed = 1, calibration = null }) {
   const rand = rng(seed);
   const pipeline = createPipeline(CONFIG);
+  if (calibration) pipeline.setCalibration(calibration);
   for (let f = 0; f < CONFIG.frames.window; f++) {
     const gain = 1 + (f % 2 ? flicker : -flicker);
     pipeline.addFrame(pixels(16 * 16, region, rand, sigma, gain), pixels(64 * 64, view, rand, sigma, gain));
@@ -185,6 +186,8 @@ test('a borderline colour whose name flips under the light shift is unsure only 
         const colour = { r: a.r + s * (b.r - a.r), g: a.g + s * (b.g - a.g), b: a.b + s * (b.b - a.b) };
         const c = classifyColour(colour, LEVEL, { noise: clean.noise });
         if (c.margin <= LIMITS.closeMargin || c.cutoffMargin <= LIMITS.cutoffMargin) continue;
+        // Pale, weakly tinted colours are taken by the earlier 'plain' check.
+        if (looksLikeTintedWhite(colour, c.name, LEVEL, clean.noise, LIMITS)) continue;
         const names = shiftedNames(colour, LEVEL, clean.noise, LIMITS.lightShift);
         if (names.some((n) => n !== c.name)) {
           found = { colour, classification: c, names };
@@ -206,9 +209,73 @@ test('a borderline colour whose name flips under the light shift is unsure only 
   assert.equal(judgeConfidence(trusted, classification, { level: LEVEL }).reason, null);
 });
 
+// ---- one pale surface filling the view ('plain') ---------------------------------
+// Linear scenes as in pm/recipes/accuracy-report.mjs: a surface times a light.
+const WHITE = 0.8;
+const lit = (surface, light) => surface.map((s, i) => s * light[i]);
+const CASTS = {
+  warm: [1.2, 1, 0.75],
+  cool: [0.75, 1, 1.2],
+  greenish: [0.75, 0.95, 0.7],
+};
+const PINK_PIXELS = [0.7, 0.45, 0.5]; // white under pink light, or a pale pink surface
+
+/** The whole view (box and surroundings) is one surface. */
+const filled = (linear, options = {}) => measure({ region: () => linear, view: () => linear, ...options });
+
+function describe(label, reading) {
+  const c = classify(reading);
+  const result = judge(reading, c);
+  return { c, result, text: `${label}: ${JSON.stringify(reading.colour)} is ${c.name}, reliability ${reading.stats.illuminantReliability.toFixed(2)}, reason ${result.reason}` };
+}
+
+test('one pale surface whose tint could be the light is unsure: plain', (t) => {
+  const cases = [
+    ['white under warm light', filled(lit([WHITE, WHITE, WHITE], CASTS.warm), { seed: 11 })],
+    ['white under pink light', filled(PINK_PIXELS, { seed: 12 })],
+    ['pale pink under neutral light', filled(PINK_PIXELS, { seed: 13 })],
+  ];
+  for (const [label, reading] of cases) {
+    const { c, result, text } = describe(label, reading);
+    t.diagnostic(text);
+    assert.ok(reading.stats.illuminantReliability < LIMITS.lightTrusted, `${label}: one surface fills the view`);
+    assert.notEqual(c.name, 'White', label);
+    assert.equal(result.reason, 'plain', label);
+    assert.equal(result.sure, false, label);
+  }
+});
+
+test('white under cool or greenish light is named White or judged plain', (t) => {
+  for (const cast of ['cool', 'greenish']) {
+    const { c, result, text } = describe(`white under ${cast} light`, filled(lit([WHITE, WHITE, WHITE], CASTS[cast]), { seed: 14 }));
+    t.diagnostic(text);
+    assert.ok(c.name === 'White' || result.reason === 'plain', text);
+  }
+});
+
+test('plain does not fire for neutral, strong, dark, varied or calibrated readings', (t) => {
+  const cases = [
+    ['white under neutral light', filled([WHITE, WHITE, WHITE], { seed: 21 })],
+    ['grey under neutral light', filled([0.2, 0.2, 0.2], { seed: 22 })],
+    ['strong red', filled(RED, { seed: 23 })],
+    ['strong blue', filled([0.02, 0.05, 0.6], { seed: 24 })],
+    ['dark navy', filled([0.01, 0.015, 0.08], { seed: 25 })],
+    ['pale pink in a varied view', measure({ region: () => PINK_PIXELS, seed: 26 })],
+    ['calibrated pale pink', filled(PINK_PIXELS, { seed: 27, calibration: [1, 1, 1] })],
+  ];
+  for (const [label, reading] of cases) {
+    const { result, text } = describe(label, reading);
+    t.diagnostic(text);
+    assert.equal(result.ratios.plain, 0, label);
+    assert.notEqual(result.reason, 'plain', label);
+  }
+  assert.equal(cases[5][1].stats.illuminantReliability >= LIMITS.lightTrusted, true, 'varied view: light trusted');
+  assert.equal(cases[6][1].stats.calibrated, true, 'calibrated reading');
+});
+
 test('every reason judgeConfidence can return has a short hint text', () => {
   const reasons = Object.keys(judge(clean).ratios);
-  assert.deepEqual(reasons.sort(), ['close', 'dark', 'glare', 'light', 'mixed', 'unsteady']);
+  assert.deepEqual(reasons.sort(), ['close', 'dark', 'glare', 'light', 'mixed', 'plain', 'unsteady']);
   for (const reason of reasons) {
     const text = CONFIG.hint.texts[reason];
     assert.equal(typeof text, 'string', reason);
@@ -254,7 +321,7 @@ test('the default hold comes from CONFIG.hint.hold', () => {
 
 test('every threshold lives in CONFIG.confidence', () => {
   for (const key of ['darkLimit', 'clipLimit', 'rejectLimit', 'noiseLimit', 'noiseBrightnessFloor',
-    'lightTrusted', 'lightShift', 'closeMargin', 'cutoffMargin']) {
+    'lightTrusted', 'lightShift', 'plainLightness', 'plainRatio', 'closeMargin', 'cutoffMargin']) {
     assert.equal(typeof LIMITS[key], 'number', key);
   }
 });

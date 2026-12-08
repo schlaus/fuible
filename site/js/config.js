@@ -148,6 +148,7 @@ export const CONFIG = Object.freeze({
       glare: 'Not sure. Avoid the glare.',
       mixed: 'Not sure. Fill the box with one colour.',
       unsteady: 'Not sure. Hold steady.',
+      plain: 'Not sure. Show more colours around it.',
       light: 'Not sure. Try different light.',
       close: 'Not sure. Close to another name.',
     },
@@ -175,7 +176,7 @@ export const CONFIG = Object.freeze({
       'clear-calibration': 'Clear',
     },
     /** Shown in the hint line from Calibrate until Use this or Cancel. */
-    step: 'Put something white or grey in the box',
+    step: 'Box a different white or grey thing',
     /** Shown instead when the reference is refused, one per calibrationFrom reason. */
     refused: {
       'no reading': 'Hold it there, then Use this.',
@@ -205,6 +206,13 @@ export const CONFIG = Object.freeze({
      *  reliability alone is normal (one colour filling the view). */
     lightTrusted: 0.5,
     lightShift: 0.1,
+    /** 'plain' (checked before the light shift, same untrusted-light condition):
+     *  a light colour (OKLab L at least plainLightness) whose largest over smallest
+     *  linear channel is at most plainRatio (a tint a light could cause) and whose
+     *  name differs from a grey's of the same luminance. Starting values, from
+     *  made-up scenes only. */
+    plainLightness: 0.6,
+    plainRatio: 2.2,
     /** OKLab distance by which the runner-up name must be farther away. */
     closeMargin: 0.02,
     /** Relative colourfulness change that must not flip grey and colour

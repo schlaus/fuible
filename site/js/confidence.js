@@ -7,6 +7,15 @@
 //   mixed     too many box pixels were left out as outliers (several colours,
 //             edges, specks)
 //   unsteady  the colour changes from frame to frame (flicker, movement)
+//   plain     one pale surface may fill the view: not calibrated, the light
+//             estimate is not trusted, the colour is light (OKLab L at least
+//             plainLightness) and only weakly tinted (largest over smallest
+//             linear channel at most plainRatio, a plausible light cast), and a
+//             grey of the same luminance would get a different name. A pale
+//             surface and a white one under tinted light give the same pixels,
+//             so the name stays what the camera sees; the hint asks for more
+//             surroundings (so the light can be estimated) or a calibration.
+//             Strong coloured light (party LEDs) is not covered.
 //   light     the light estimate is not trusted AND a small warm or cool shift
 //             would change the name. Low trust alone is normal: it is 0 whenever
 //             one colour fills the view. Never fails when calibrated.
@@ -19,7 +28,7 @@
 
 import { CONFIG } from './config.js';
 import { classifyColour } from './naming.js';
-import { srgbToLinear, linearToSrgb } from './color.js';
+import { srgbToLinear, linearToSrgb, linearToOklab } from './color.js';
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const number = (x) => (typeof x === 'number' && !Number.isNaN(x) ? x : 0);
@@ -41,12 +50,30 @@ export function shiftedNames(colour, level, noise, shift) {
 }
 
 /**
+ * Whether a colour could be a white or grey surface under a plausible light cast
+ * whose removal would change its name (the colour part of the 'plain' check).
+ * @param {{r: number, g: number, b: number}} colour sRGB 0-255
+ * @param {string} name the colour's name at `level`
+ * @param {{plainLightness: number, plainRatio: number}} limits
+ */
+export function looksLikeTintedWhite(colour, name, level, noise, limits) {
+  const linear = toLinear(colour);
+  if (linearToOklab(linear).L < limits.plainLightness) return false;
+  const top = Math.max(...linear);
+  const bottom = Math.min(...linear);
+  if (bottom <= 0 || top / bottom > limits.plainRatio) return false;
+  const y = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  const grey = toSrgb([y, y, y]);
+  return classifyColour(grey, level, { noise }).name !== name;
+}
+
+/**
  * @param {object} reading from createPipeline().reading(): colour, noise, stats
  * @param {object} classification from classifyColour(reading.colour, level, {noise})
  * @param {{level?: number, confidence?: object}} [options] level as used for the
  *   classification (default CONFIG.shadeLevel); confidence overrides CONFIG.confidence
  * @returns {{sure: boolean, score: number,
- *   reason: null|'dark'|'glare'|'mixed'|'unsteady'|'light'|'close',
+ *   reason: null|'dark'|'glare'|'mixed'|'unsteady'|'plain'|'light'|'close',
  *   ratios: object}} ratios per check (figure / limit), for hints and tuning
  */
 export function judgeConfidence(reading, classification, options = {}) {
@@ -58,9 +85,11 @@ export function judgeConfidence(reading, classification, options = {}) {
   const brightness = Math.max(o.noiseBrightnessFloor, ...linear);
   const noise = Math.max(0, ...(reading.noise ?? []).map(number));
 
+  let plain = 0;
   let light = 0;
   // A calibration against a white or grey reference replaces the estimate.
   if (stats.calibrated !== true && number(stats.illuminantReliability) < o.lightTrusted) {
+    plain = looksLikeTintedWhite(reading.colour, classification.name, level, reading.noise, o) ? 1 : 0;
     const names = shiftedNames(reading.colour, level, reading.noise, o.lightShift);
     light = names.some((name) => name !== classification.name) ? 1 : 0;
   }
@@ -73,6 +102,7 @@ export function judgeConfidence(reading, classification, options = {}) {
     glare: number(stats.clippedFraction) / o.clipLimit,
     mixed: number(stats.rejectedFraction) / o.rejectLimit,
     unsteady: noise / brightness / o.noiseLimit,
+    plain,
     light,
     close: Math.max(o.closeMargin / margin, o.cutoffMargin / cutoff),
   };
