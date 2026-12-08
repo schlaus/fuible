@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1000" height="1000">
+  <!-- Stand-in camera picture shared by the three mocks: a blue mug on a table
+       in warm indoor light. A drawing, not a real camera frame. The mug's middle
+       is flat rgb(38,52,206), the "camera colour" shown in the centre box. -->
+  <rect width="100" height="100" fill="#d9ceb8"/>
+  <rect y="66" width="100" height="34" fill="#9a7550"/>
+  <rect y="66" width="100" height="1.5" fill="#7f5f3f"/>
+  <path d="M0 77 H100 M0 90 H100" stroke="#8b6845" stroke-width="0.6"/>
+  <ellipse cx="52" cy="80" rx="29" ry="5" fill="#6f5238"/>
+  <path d="M68 40 C88 36 88 66 67 65" fill="none" stroke="#1f2ca8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M29 28 H71 V72 C71 78 65 81 50 81 C35 81 29 78 29 72 Z" fill="rgb(38,52,206)"/>
+  <path d="M29 28 H36 V79.5 C31 78 29 76 29 72 Z" fill="#4353da"/>
+  <path d="M64 28 H71 V72 C71 76 69 78 64 79.5 Z" fill="#1c289c"/>
+  <ellipse cx="50" cy="28" rx="21" ry="5" fill="#5361d6"/>
+  <ellipse cx="50" cy="28.6" rx="18" ry="3.5" fill="#151c6e"/>
+</svg>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuible mock: gadget</title>
+  <!-- Mock only (never site/). Fonts, both OFL: Michroma, Grand Hotel. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grand+Hotel&family=Michroma&display=block">
+  <style>
+    /* Hand-held tester: mint enamel body with a chrome rim, speaker-grille
+       slots, ivory piano keys and a dial-glass result plate. */
+    :root { --mint: #a9d3c3; --mint-dark: #5f9686; --ivory: #f6f0dd; --ink: #26332f; --coral: #cf5c48; --chrome: #cdd3d4; }
+    * { box-sizing: border-box; }
+    html { background: #e8e1d0; }
+    body {
+      margin: 0; width: 100%; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 10px 10px 12px;
+      font-family: "Michroma", sans-serif; color: var(--ink);
+    }
+    header { position: relative; z-index: 2; margin-bottom: -28px; pointer-events: none; }
+    .logo { display: block; height: 128px; width: auto; }
+    /* The appliance: one enamel case holding everything below the badge. */
+    .case {
+      width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center;
+      padding: 0 14px 12px;
+      background: var(--mint); border: 6px solid var(--chrome); outline: 2px solid #75807f;
+      border-radius: 48px 48px 36px 36px;
+    }
+    main { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    /* A chrome bezel round the screen. */
+    .frame {
+      width: 330px; max-width: 100%; margin-top: 0; padding: 9px;
+      background: var(--chrome); border: 2px solid #75807f; border-radius: 24px;
+    }
+    .view { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 14px; }
+    .view > img { display: block; width: 100%; height: 100%; }
+    .grille {
+      width: 200px; height: 20px; margin: 7px 0;
+      background: repeating-linear-gradient(var(--mint-dark) 0 3px, transparent 3px 8.5px);
+      border-radius: 10px;
+    }
+    /* Dial glass: tick scale along the top, a coral needle at the middle. */
+    .dial {
+      position: relative; width: 100%; padding: 14px 0 8px; text-align: center;
+      background: var(--ivory); border: 4px solid var(--chrome); outline: 1px solid #75807f;
+      border-radius: 70px 70px 20px 20px;
+    }
+    .ticks { position: absolute; left: 50%; top: 4px; width: 250px; height: 16px; translate: -50% 0; }
+    .reading { margin: 7px 0 0; font: 400 55px/1.1 "Grand Hotel", cursive; white-space: nowrap; }
+    .rgb { margin: 2px 0 0; font-size: 12px; letter-spacing: 0.1em; }
+    .controls, .shades {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px; width: 100%;
+      padding: 5px; background: var(--ink); border-radius: 12px;
+    }
+    .controls { margin-top: 10px; }
+    .shades { margin-top: 8px; }
+    /* Piano keys: flat ivory with a solid lip along the bottom. */
+    button {
+      height: 46px; padding: 0 2px; border: 0; border-bottom: 7px solid #bdb49b; border-radius: 4px 4px 9px 9px;
+      background: var(--ivory); color: var(--ink);
+      font: 400 10px/1.2 "Michroma", sans-serif; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .controls button { background: var(--coral); border-bottom-color: #9a3d2e; color: #fffaf0; }
+    footer { margin-top: auto; padding-top: 10px; display: flex; gap: 18px; }
+    footer button, footer a {
+      display: inline-flex; align-items: center; height: 28px; padding: 0 14px;
+      background: var(--chrome); border: 1px solid #75807f; border-radius: 14px;
+      color: var(--ink); font: 400 9px/1 "Michroma", sans-serif; text-transform: none; text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header><img class="logo" src="../../../site/svg/fuible-logo.svg" alt="Fuible" width="1344" height="855"></header>
+  <div class="case">
+    <main>
+      <div class="frame">
+        <div class="view">
+          <img src="scene.svg" alt="A blue mug on a table">
+          <!-- The centre box, as on the live page: camera colour above, corrected below. -->
+          <div class="box" style="position:absolute;left:50%;top:50%;width:14.14%;aspect-ratio:1;transform:translate(-50%,-50%);background:rgb(38,52,206);box-shadow:0 0 0 2px #fff,0 0 0 4px #000">
+            <div class="corrected" style="position:absolute;left:0;right:0;top:50%;bottom:0;background:rgb(0,0,255);border-top:1px solid #000;box-shadow:0 -1px 0 #fff"></div>
+          </div>
+        </div>
+      </div>
+      <div class="grille" aria-hidden="true"></div>
+      <div class="dial">
+        <svg class="ticks" viewBox="0 0 250 16" aria-hidden="true">
+          <path d="M5 14v-5 M25 12v-5 M45 11v-5 M65 9v-5 M85 8v-5 M105 7v-5 M145 7v-5 M165 8v-5 M185 9v-5 M205 11v-5 M225 12v-5 M245 14v-5" stroke="#26332f" stroke-width="1.5"/>
+          <path d="M125 0v14" stroke="#cf5c48" stroke-width="3"/>
+        </svg>
+        <p class="reading">It's Blue</p>
+        <p class="rgb">RGB 0, 0, 255</p>
+      </div>
+      <div class="controls">
+        <button type="button">Flashlight</button>
+        <button type="button">Switch camera</button>
+      </div>
+      <div class="shades">
+        <button type="button">Fewer shades</button>
+        <button type="button">More shades</button>
+      </div>
+    </main>
+    <footer>
+      <button type="button">About</button>
+      <a href="https://github.com/schlaus/fuible">GitHub</a>
+    </footer>
+  </div>
+</body>
+</html>

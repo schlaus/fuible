@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuible mock: diner</title>
+  <!-- Mock only (never site/). Fonts: Yellowtail (Apache 2.0), Josefin Sans (OFL). -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@700&family=Yellowtail&display=block">
+  <style>
+    /* Roadside diner sign: flat painted enamel in teal, cherry red and cream,
+       chrome trim bands, starbursts and boomerangs, a painted-sign script. */
+    :root { --teal: #0f7c7a; --deep: #07474a; --cherry: #c4182f; --cream: #fff0cf; }
+    * { box-sizing: border-box; }
+    html { background: var(--teal); }
+    body {
+      margin: 0; width: 100%; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 14px 20px 0;
+      font-family: "Josefin Sans", sans-serif; font-weight: 700; color: var(--cream);
+    }
+    .deco { position: fixed; pointer-events: none; z-index: 0; }
+    header { position: relative; z-index: 2; margin-bottom: -28px; pointer-events: none; }
+    .logo { display: block; height: 128px; width: auto; }
+    main { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; align-items: center; }
+    /* Cherry sign board edged with a chrome band; the view itself is left bare. */
+    .frame {
+      width: 350px; max-width: 100%; padding: 12px;
+      background: var(--cherry); border-radius: 26px;
+      border: 5px solid #dfe5e8; outline: 2px solid #6f7d84;
+    }
+    .view { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; }
+    .view > img { display: block; width: 100%; height: 100%; }
+    .reading {
+      margin: 8px 0 0; font: 400 66px/1.15 "Yellowtail", cursive; white-space: nowrap;
+      color: var(--cream); text-shadow: 4px 4px 0 var(--cherry); rotate: -4deg;
+    }
+    .rgb { margin: 0 0 12px; font-size: 17px; letter-spacing: 0.22em; }
+    .chrome {
+      width: calc(100% + 40px); height: 14px;
+      background: linear-gradient(#eef2f3 0 30%, #7d8b91 30% 45%, #cfd8db 45% 70%, #eef2f3 70% 80%, #7d8b91 80%);
+    }
+    .controls, .shades { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+    .controls { margin-top: 14px; }
+    .shades { margin-top: 12px; }
+    /* Motel-sign arrow plaques: pointed ends, flat paint. */
+    button {
+      height: 48px; border: 0; font: inherit; font-size: 15px; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 4px 6px 0;
+    }
+    .controls button { background: var(--cherry); color: var(--cream); }
+    .shades button { background: var(--cream); color: var(--deep); }
+    main button:first-child { clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 50%); }
+    main button:last-child { clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%); }
+    footer {
+      position: relative; z-index: 1; margin-top: auto; padding: 14px 0 18px;
+      display: flex; align-items: center; gap: 22px;
+    }
+    footer button, footer a {
+      height: auto; padding: 0; background: none; color: var(--cream);
+      font: 400 25px/1.2 "Yellowtail", cursive; letter-spacing: 0; text-transform: none; text-decoration: none;
+    }
+    footer svg { width: 18px; height: 18px; }
+  </style>
+</head>
+<body>
+  <!-- Starbursts and boomerangs, behind the content. -->
+  <svg class="deco" style="left:14px;top:26px" width="64" height="64" viewBox="-32 -32 64 64" aria-hidden="true">
+    <path d="M0 -31V31M-31 0H31M-17 -17L17 17M-17 17L17 -17" stroke="#fff0cf" stroke-width="2.5"/>
+    <circle r="7" fill="#c4182f"/>
+  </svg>
+  <svg class="deco" style="right:18px;top:70px" width="44" height="44" viewBox="-32 -32 64 64" aria-hidden="true">
+    <path d="M0 -31V31M-31 0H31M-17 -17L17 17M-17 17L17 -17" stroke="#fff0cf" stroke-width="3.5"/>
+    <circle r="8" fill="#c4182f"/>
+  </svg>
+  <svg class="deco" style="right:4px;top:8px" width="80" height="60" viewBox="0 0 80 60" aria-hidden="true">
+    <path d="M6 12 Q74 2 66 54 Q54 22 6 12Z" fill="#07474a"/>
+  </svg>
+  <svg class="deco" style="left:4px;top:98px" width="60" height="45" viewBox="0 0 80 60" aria-hidden="true">
+    <path d="M74 48 Q6 58 14 6 Q26 38 74 48Z" fill="#07474a"/>
+  </svg>
+
+  <header><img class="logo" src="../../../site/svg/fuible-logo.svg" alt="Fuible" width="1344" height="855"></header>
+  <main>
+    <div class="frame">
+      <div class="view">
+        <img src="scene.svg" alt="A blue mug on a table">
+        <!-- The centre box, as on the live page: camera colour above, corrected below. -->
+        <div class="box" style="position:absolute;left:50%;top:50%;width:14.14%;aspect-ratio:1;transform:translate(-50%,-50%);background:rgb(38,52,206);box-shadow:0 0 0 2px #fff,0 0 0 4px #000">
+          <div class="corrected" style="position:absolute;left:0;right:0;top:50%;bottom:0;background:rgb(0,0,255);border-top:1px solid #000;box-shadow:0 -1px 0 #fff"></div>
+        </div>
+      </div>
+    </div>
+    <p class="reading">It's Blue</p>
+    <p class="rgb">RGB 0, 0, 255</p>
+    <div class="chrome" aria-hidden="true"></div>
+    <div class="controls">
+      <button type="button">Flashlight</button>
+      <button type="button">Switch camera</button>
+    </div>
+    <div class="shades">
+      <button type="button">Fewer shades</button>
+      <button type="button">More shades</button>
+    </div>
+  </main>
+  <footer>
+    <button type="button">About</button>
+    <svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10L2.5 -2.5L10 0L2.5 2.5L0 10L-2.5 2.5L-10 0L-2.5 -2.5Z" fill="#fff0cf"/></svg>
+    <a href="https://github.com/schlaus/fuible">GitHub</a>
+  </footer>
+</body>
+</html>

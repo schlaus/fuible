@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuible mock: advert</title>
+  <!-- Mock only (never site/). Fonts, all OFL: League Gothic, Damion, Libre Franklin. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Damion&family=League+Gothic&family=Libre+Franklin:wght@600&display=block">
+  <style>
+    /* Mid-century magazine advert: three flat inks (tomato, mustard, ink navy)
+       on cream paper, shapes printed a little off register, halftone dots on
+       the paper only, a tall condensed headline with a script accent. */
+    :root { --paper: #f1e6cc; --ink: #1d2b45; --tomato: #d9482b; --mustard: #e5a823; }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); }
+    body {
+      margin: 0; width: 100%; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 14px 22px 0;
+      font-family: "Libre Franklin", sans-serif; font-weight: 600; color: var(--ink);
+    }
+    /* Halftone and flat colour shapes, all behind the content. */
+    .paper { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    .paper::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle, rgba(29, 43, 69, 0.16) 1.3px, transparent 1.7px) 0 0 / 8px 8px;
+    }
+    .paper svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    header { position: relative; z-index: 2; margin-bottom: -22px; pointer-events: none; }
+    .logo { display: block; height: 128px; width: auto; }
+    main { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; align-items: center; }
+    /* A white-bordered photo plate with the colour block slipped off register. */
+    .frame {
+      width: 346px; max-width: 100%; padding: 10px; background: #fffaec;
+      box-shadow: 9px 9px 0 var(--tomato);
+    }
+    .view { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; }
+    .view > img { display: block; width: 100%; height: 100%; }
+    .reading {
+      margin: 12px 0 0; display: flex; align-items: baseline; gap: 12px; white-space: nowrap;
+      font: 400 96px/1 "League Gothic", sans-serif; text-transform: uppercase; letter-spacing: 0.01em;
+      text-shadow: 4px 3px 0 var(--mustard);
+    }
+    .reading .accent {
+      font: 400 54px/1 "Damion", cursive; text-transform: none; color: var(--tomato);
+      text-shadow: none; rotate: -8deg;
+    }
+    .rgb {
+      margin: 4px 0 0; width: 100%; padding: 5px 0; text-align: center; font-size: 13px; letter-spacing: 0.3em;
+      border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink);
+    }
+    .controls, .shades { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+    .controls { margin-top: 18px; }
+    .shades { margin-top: 14px; }
+    /* Square-cut printed coupons. */
+    button {
+      height: 46px; border: 0; border-radius: 0; padding: 0 4px;
+      font: 400 25px/1 "League Gothic", sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .controls button { background: var(--ink); color: var(--paper); box-shadow: 4px 4px 0 var(--mustard); }
+    .shades button { background: var(--mustard); color: var(--ink); box-shadow: 4px 4px 0 var(--tomato); }
+    footer {
+      margin-top: auto; padding: 14px 0 18px; display: flex; gap: 34px;
+    }
+    footer button, footer a {
+      height: auto; padding: 0 2px; background: none; color: var(--ink);
+      font: 400 24px/1.2 "Damion", cursive; letter-spacing: 0; text-transform: none; text-decoration: none;
+      border-bottom: 3px solid var(--tomato);
+    }
+  </style>
+</head>
+<body>
+  <div class="paper" aria-hidden="true">
+    <svg viewBox="0 0 390 844" preserveAspectRatio="none">
+      <circle cx="342" cy="78" r="66" fill="#e5a823"/>
+      <circle cx="336" cy="72" r="66" fill="none" stroke="#1d2b45" stroke-width="1.5"/>
+      <path d="M0 40 L96 18 L74 132 L0 150 Z" fill="#d9482b"/>
+      <path d="M0 540 L390 500 V590 L0 620 Z" fill="#e5a823" opacity="0.35"/>
+    </svg>
+  </div>
+
+  <header><img class="logo" src="../../../site/svg/fuible-logo.svg" alt="Fuible" width="1344" height="855"></header>
+  <main>
+    <div class="frame">
+      <div class="view">
+        <img src="scene.svg" alt="A blue mug on a table">
+        <!-- The centre box, as on the live page: camera colour above, corrected below. -->
+        <div class="box" style="position:absolute;left:50%;top:50%;width:14.14%;aspect-ratio:1;transform:translate(-50%,-50%);background:rgb(38,52,206);box-shadow:0 0 0 2px #fff,0 0 0 4px #000">
+          <div class="corrected" style="position:absolute;left:0;right:0;top:50%;bottom:0;background:rgb(0,0,255);border-top:1px solid #000;box-shadow:0 -1px 0 #fff"></div>
+        </div>
+      </div>
+    </div>
+    <p class="reading"><span class="accent">It's</span> <span>Blue</span></p>
+    <p class="rgb">RGB 0, 0, 255</p>
+    <div class="controls">
+      <button type="button">Flashlight</button>
+      <button type="button">Switch camera</button>
+    </div>
+    <div class="shades">
+      <button type="button">Fewer shades</button>
+      <button type="button">More shades</button>
+    </div>
+  </main>
+  <footer>
+    <button type="button">About</button>
+    <a href="https://github.com/schlaus/fuible">GitHub</a>
+  </footer>
+</body>
+</html>
