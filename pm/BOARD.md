@@ -545,16 +545,20 @@ Whole task as it stands:
 - No site/ changes and no scratch files.
 
 ### T-051 Make the "It's X" letters solid and swollen like the logo
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - purpose: bug
 - branch: task/T-051-make-the-it-s-x-letters-solid-and-swolle
 - model: default
-- last-run: 2026-12-08 02:24 · running on heze · run 155
+- last-run: 2026-12-08 02:25 · awaiting-review · run 155
 
 Goal: The result line reads as solid, glossy royal-blue letters with a navy outline and a top-left highlight, not as hollow outlines with a pale middle.
 Done when: The driver's node --test run passes, with test/lettering.test.js showing that the blue fill covers most of each letter's total stroke width (at least two thirds), that the cream rim and white highlight are thin beside it, and that the highlight sits up and left.
 Notes: Art director review (Dec 8) against the owner's logo (Q-7): the line looks lighter and hollow compared with the logo's solid letters.
 Tune LETTERING in site/js/lettering.js. Suggested start: widths.fill 3.0, rim 0.2, outline 0.55, core 2.4, highlight 0.35; adjust offsets so the highlight stays inside the blue. If the cream rim still reads as a pale middle or halo, make it thinner. Keep the inner holes of a, e, o and B open and neighbouring letters from merging (raise tracking if needed). Long names must still fit on one line, and the line height stays 1.2em. Layers stay widest first. No font files, no scratch files. Merges go live.
+
+Report: I made the "It's X" letters thicker and solid: a wide royal-blue fill, a thin cream rim and a thin white highlight toward the top-left. I couldn't run the tests here, so none of this is checked yet.
+
+In `site/js/lettering.js` I set the fill to 3.0, rim 0.2, outline 0.5, core 2.4 and highlight 0.35. I used outline 0.5 instead of the suggested 0.55 so the fill is 0.68 of the total stroke width. At 0.55 it would be exactly two thirds, which is too close to the limit. Tracking goes from 4 to 5, because the wider strokes would otherwise overlap neighbouring letters. The highlight offsets are unchanged and still sit inside the blue. I added a test in `test/lettering.test.js` for the fill share, the thin rim and highlight, the highlight position, and tracking against stroke width. The driver's `node --test` run needs to confirm everything passes. The main risk is the "longest name fits 360px" test, since tracking 5 widens the drawing. If it fails, lower tracking to about 4.6 (it must stay above 4.4). I did not check by eye that the holes in a, e, o and B stay open. A picture would settle that.
 
