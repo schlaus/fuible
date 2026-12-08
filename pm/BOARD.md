@@ -45,12 +45,14 @@ Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipp
 Why not now: Noticed while planning your logo request; the request does not need it.
 
 ### T-053 Say not sure when a light grey could be a white in dim coloured light
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 4.2
+- branch: task/T-053-say-not-sure-when-a-light-grey-could-be
 - model: default
+- last-run: 2026-12-08 03:43 · running on heze · run 166
 
 Goal: On made-up scenes, white under dim pink light ends as 'Grey' and marked sure, both after showing more surroundings and after calibrating. Light correction removes the colour of the light but not its dimness, so keep the name and mark it unsure, with more light or the flashlight as the way forward.
 Done when: The driver's checks pass with tests showing: (1) in test/accuracy.test.js, both DIM_LIMITS cases end either White or unsure for the 0.3-of-a-varied-view and the after-calibrating results, and white-pink-dim is unsure with reason 'dim' in both; (2) in test/confidence.test.js, 'dim' does not fire for a mid grey (linear about 0.2) under a strong warm or cool correction, for a light grey with gains near 1, for a White or non-neutral name, or for a held comparison reading, and does fire for a calibrated light grey with a strong correction; (3) in test/app.test.js, the flashlight offer shows for a 'dim' hint while calibrated (torch available and off) and stays hidden while calibrated for other reasons; (4) the existing hard-case, surroundings and scene assertions are unchanged and pass.
