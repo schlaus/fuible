@@ -123,3 +123,29 @@ Possible test risk: the sure-colour test picks the first of four strong syntheti
 
 No pictures yet: run page-shots after the merge and look at check-360x640.png in particular. The button labels are provisional wording (`LABELS` in check.js).
 
+### T-055 Make three 1950s style mock-ups of the page for the owner to pick from
+- status: queued
+- approved: yes
+- review: check
+- deliverable: code
+- purpose: bug
+- model: default
+
+Goal: Three clearly different, internally coherent stylized-1950s versions of the main screen exist as mock pages outside site/, with a recipe that photographs them to a picture branch. The owner picks one before the live page is restyled.
+Done when: The driver's checks pass a new test/mocks.test.js showing: the three mock pages exist and each has the logo, the shared camera scene, the split centre box, "It's Blue", the RGB line, the four control buttons and the footer links with the same wording as site/index.html; recipes.json has a style-mocks entry (contti, bash, effect repo-branch, branch shots/mocks, outputs shots/mock-*.png); the recipe script refuses a branch not starting with shots/. test/recipe.test.js passes. Nothing under site/ changes.
+Notes: Why: the owner said (Q-8) the live look reads as an early-1990s website, not stylized 1950s, and should be clearer and more coherent. Original request (Q-1): neo-retro 50s with a quirky twist.
+
+Files: pm/mocks/fifties/diner.html, advert.html, gadget.html, a shared scene.svg; pm/recipes/style-mocks.sh and style-mocks.py; an entry in pm/recipes/recipes.json; test/mocks.test.js. Do not edit site/, AGENTS.md or phone-check.py.
+
+The three directions, each committing fully to one visual language (palette, lettering, shapes, borders, texture, button style):
+1. diner: a roadside diner or motel sign. Neon-tube or painted-sign script, boomerang and starburst shapes, chrome-trim bands, teal, cherry red and cream.
+2. advert: a mid-century printed magazine advert. Flat limited inks, slightly off-register shapes, halftone or paper grain on the background only, bold condensed headline with a script accent.
+3. gadget: a 1950s hand-held appliance or tester. Enamel body, speaker-grille lines, chunky keys, a dial-style result plate, restrained pastel and chrome.
+Avoid what was rejected: glossy gradient pills, bevels and double outlines everywhere. The art director guide in the brief is in doubt, so don't follow its gloss or double-outline rules.
+
+Same content and order in all three, so only the style differs: the owner's logo unchanged (site/svg/fuible-logo.svg, by relative path, slightly overlapping the top of the camera view), the square camera view with the same drawn scene of a blue everyday object, the split centre box (camera colour above, corrected below), "It's Blue", the RGB values of Blue as in site/js/palette.js, Flashlight, Switch camera, Fewer shades, More shades, About, GitHub. No new slogans, mascots or features. No tint, filter or overlay on the camera view or box.
+
+Lettering matters most. The mock pages may load openly licensed fonts from Google Fonts (mocks only, never site/). The recipe must wait for them and fail if any declared family has no face with status 'loaded' in document.fonts, so that fallback-font pictures are never shown. Name the fonts used in your report.
+
+Recipe: Playwright as in pm/recipes/logo-render.py, viewport 390x844 at device scale 2, one picture per mock (shots/mock-diner.png, mock-advert.png, mock-gadget.png), failing if a page scrolls at that size. Push only those pictures to PM_RECIPE_BRANCH the way pm/recipes/page-shots.sh does.
+
