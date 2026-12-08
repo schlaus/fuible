@@ -69,12 +69,14 @@ Whole task as it stands (from the earlier run already on this branch):
 Verification still needed: the driver's checks (node --test), including the corrected sorted-reasons assertion. Limits: made-up scenes only, and dim white can still be named Grey (now marked unsure). The limits 0.7 and 1.25 are starting values.
 
 ### T-054 Add a check mode that records what Fuible says about real things
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - deliverable: code
 - purpose: goal 5.1
+- branch: task/T-054-add-a-check-mode-that-records-what-fuibl
 - model: default
+- last-run: 2026-12-08 10:02 · running on heze · run 176
 
 Goal: With ?check on the page address, the owner can save what Fuible said about a thing, say what colour it really is, and copy all saved results as text. The text holds enough numbers to reproduce each name and not-sure hint in a test. Without ?check the page is unchanged.
 Done when: The driver's checks pass with new tests in test/check.test.js showing: (1) a record built from a pipeline reading, formatted and parsed back, replays to the same name and hint reason, for a sure colour, a reading with an alternative light estimate, a calibrated reading and a held flashlight-comparison reading; (2) without ?check nothing is added to the page; (3) with a fake document and storage, Record keeps the reading as it was at the tap even if later readings differ, choosing the true colour saves it, saved results survive a reload, and Copy writes the report or shows it as selectable text when the clipboard fails; (4) no module in site/js makes a network request. Existing tests in test/app.test.js, test/page.test.js and test/agents.test.js pass.
