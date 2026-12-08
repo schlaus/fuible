@@ -1,7 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { runScenes } from '../pm/recipes/accuracy-report.mjs';
+import { runScenes, runHardCases, HARD_CASES } from '../pm/recipes/accuracy-report.mjs';
+
+const hard = Object.fromEntries(runHardCases().map((r) => [r.id, r]));
+
+test('hard cases cover white under four lights and two pale surfaces', () => {
+  assert.deepEqual(HARD_CASES.map((c) => c.id),
+    ['white-warm', 'white-cool', 'white-pink', 'white-greenish', 'pale-pink-neutral', 'light-blue-neutral']);
+});
+
+for (const c of HARD_CASES) {
+  test(`${c.label}: first result right or unsure as plain; more surroundings and calibrating give ${c.expected}`, () => {
+    const r = hard[c.id];
+    assert.ok(r.first.name === c.expected || (!r.first.sure && r.first.reason === 'plain'),
+      `first: ${r.first.name}, sure ${r.first.sure}, reason ${r.first.reason}`);
+    assert.equal(r.partial.name, c.expected, `0.3 of a varied view said ${r.partial.name}`);
+    assert.equal(r.calibrated.name, c.expected, `after calibrating said ${r.calibrated.name}`);
+  });
+}
 
 // Synthetic scenes only (seeded noise). Not evidence about real phones.
 const results = runScenes();

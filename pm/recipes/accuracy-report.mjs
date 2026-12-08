@@ -4,7 +4,9 @@
 import { pathToFileURL } from 'node:url';
 import { averageColour } from '../../site/js/sample.js';
 import { createPipeline } from '../../site/js/pipeline.js';
-import { nameColour, rgbToOklab } from '../../site/js/naming.js';
+import { nameColour, rgbToOklab, classifyColour } from '../../site/js/naming.js';
+import { calibrationFrom } from '../../site/js/calibration.js';
+import { judgeConfidence } from '../../site/js/confidence.js';
 import { PALETTE } from '../../site/js/palette.js';
 import { linearToSrgb, srgbToLinear } from '../../site/js/color.js';
 import { CONFIG } from '../../site/js/config.js';
@@ -109,6 +111,70 @@ export function runScenes() {
       limit: scene.limit ?? null, observed: reading?.observed ?? null,
     };
   });
+}
+
+const GREENISH = [0.85, 1, 0.9];
+// A brighter pink light than PINK_LIGHT above, so white under it is still bright after calibrating.
+const PINKISH = [0.95, 0.8, 0.85];
+// Reference for calibrating: a grey card at about linear 0.5, so a warm cast does not clip it.
+const REFERENCE = [0.5, 0.5, 0.5];
+
+/** Pale and white surfaces. Each is read three ways: filling the view, covering
+ *  ~0.3 of a varied view (same light), and filling the view after calibrating on
+ *  a different grey surface under the same light. */
+export const HARD_CASES = [
+  // Casts stay below 1.1 on the brightest channel so the white does not clip (a clipped
+  // surface is not a valid reference or reading). Calibration keeps the reference's
+  // luminance, so a white must be bright enough to still be named White afterwards.
+  { id: 'white-warm', label: 'white, warm light', expected: 'White', target: [0.85, 0.85, 0.85], cast: [1.1, 1, 0.8] },
+  { id: 'white-cool', label: 'white, cool light', expected: 'White', target: [0.85, 0.85, 0.85], cast: [0.8, 1, 1.1] },
+  { id: 'white-pink', label: 'white, pink light', expected: 'White', target: [1, 1, 1], cast: PINKISH },
+  { id: 'white-greenish', label: 'white, greenish light', expected: 'White', target: [0.85, 0.85, 0.85], cast: GREENISH },
+  { id: 'pale-pink-neutral', label: 'pale pink, neutral light', expected: 'Pink', target: PALE_PINK, cast: NEUTRAL },
+  { id: 'light-blue-neutral', label: 'light blue, neutral light', expected: 'Blue', target: [0.5, 0.65, 0.9], cast: NEUTRAL },
+];
+
+function readScene(scene, seed) {
+  const rand = rng(seed);
+  const frames = Array.from({ length: CONFIG.frames.window }, () => makeFrame(scene, rand));
+  return frames;
+}
+
+function judged(reading) {
+  const classification = classifyColour(reading.colour, 1, { noise: reading.noise });
+  const verdict = judgeConfidence(reading, classification, { level: 1 });
+  return { name: classification.name, sure: verdict.sure, reason: verdict.reason };
+}
+
+export function runHardCases() {
+  return HARD_CASES.map((c, index) => {
+    const seed = 5000 + index;
+    const run = (scene, calibration) => {
+      const pipeline = createPipeline(CONFIG);
+      if (calibration) pipeline.setCalibration(calibration);
+      for (const f of readScene(scene, seed)) pipeline.addFrame(f.region, f.full);
+      return pipeline.reading();
+    };
+    const full = run({ ...c, fill: 1 });
+    const partial = run({ ...c, fill: 0.3 });
+    const reference = calibrationFrom(run({ target: REFERENCE, cast: c.cast, fill: 1 }));
+    const after = reference.ok ? run({ ...c, fill: 1 }, reference.gains) : null;
+    return {
+      id: c.id, label: c.label, expected: c.expected,
+      first: judged(full),
+      partial: judged(partial),
+      calibrated: after ? judged(after) : { name: `(reference refused: ${reference.reason})`, sure: false, reason: reference.reason },
+    };
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  console.log('\nPale and white surfaces: first result, then after following the advice (SYNTHETIC scenes)');
+  console.log('case | expected | first (sure?) | 0.3 of varied view | after calibrating on grey');
+  const show = (j) => `${j.name}${j.sure ? '' : ` (unsure: ${j.reason})`}`;
+  for (const r of runHardCases()) {
+    console.log(`${r.label} | ${r.expected} | ${show(r.first)} | ${show(r.partial)} | ${show(r.calibrated)}`);
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
