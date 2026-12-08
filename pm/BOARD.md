@@ -124,7 +124,7 @@ Possible test risk: the sure-colour test picks the first of four strong syntheti
 No pictures yet: run page-shots after the merge and look at check-360x640.png in particular. The button labels are provisional wording (`LABELS` in check.js).
 
 ### T-055 Make three 1950s style mock-ups of the page for the owner to pick from
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
