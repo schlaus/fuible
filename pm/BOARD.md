@@ -45,7 +45,7 @@ Notes: site/svg/fuible-logo.svg is a traced vector file. Simplifying it or shipp
 Why not now: Noticed while planning your logo request; the request does not need it.
 
 ### T-053 Say not sure when a light grey could be a white in dim coloured light
-- status: awaiting-review
+- status: done
 - approved: yes
 - review: check
 - deliverable: code
