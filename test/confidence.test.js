@@ -400,7 +400,7 @@ test('dim also fires with an untrusted light estimate, before any light shift', 
 test('every reason judgeConfidence can return has a short hint text', () => {
   const reasons = Object.keys(judge(clean).ratios);
   assert.deepEqual(reasons, ['dark', 'glare', 'mixed', 'unsteady', 'surface', 'plain', 'dim', 'light', 'close'], 'checked in this order');
-  assert.deepEqual(reasons.sort(), ['close', 'dark', 'glare', 'dim', 'light', 'mixed', 'plain', 'surface', 'unsteady']);
+  assert.deepEqual(reasons.sort(), ['close', 'dark', 'dim', 'glare', 'light', 'mixed', 'plain', 'surface', 'unsteady']);
   for (const reason of reasons) {
     const text = CONFIG.hint.texts[reason];
     assert.equal(typeof text, 'string', reason);
