@@ -499,7 +499,7 @@ Report: When one pale, weakly tinted surface fills the view, the page still name
 site/js/confidence.js: new exported looksLikeTintedWhite() and reason 'plain' (ratio 0/1) checked after 'unsteady' and before 'light'. It needs: not calibrated; illuminantReliability < lightTrusted; OKLab L >= plainLightness (0.6); max/min linear channel <= plainRatio (2.2); and a name different from that of a grey with the same Rec.709 luminance, using the same level and noise. The check-order comment is updated. site/js/config.js: confidence.plainLightness and confidence.plainRatio; hint.texts.plain 'Not sure. Show more colours around it.' (38 characters); calibrationPage.step 'Box a different white or grey thing'. test/confidence.test.js: three new pipeline-scene tests (plain cases; cool and greenish named White or plain; seven no-plain cases including calibrated and varied view); the ratio keys and CONFIG keys lists are updated. The light-flip searches in confidence.test.js and calibration.test.js now skip colours that looksLikeTintedWhite accepts, and their assertions are unchanged. No shell was available, so no tests were run here; the driver's node --test is the only verification. Most likely failure: white under warm light (linear [0.96,0.8,0.6], OKLCH C about 0.042, close to the neutral limit of about 0.036) could be named White, which would fail the first plain test. pm/recipes/accuracy-report.mjs and app.js are unchanged.
 
 ### T-050 Check that following the advice names pale and white surfaces correctly
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -507,7 +507,7 @@ site/js/confidence.js: new exported looksLikeTintedWhite() and reason 'plain' (r
 - blocked-by: T-049
 - branch: task/T-050-check-that-following-the-advice-names-pa
 - model: default
-- last-run: 2026-12-08 02:21 · running on heze · run 151
+- last-run: 2026-12-08 02:23 · awaiting-review · run 151
 
 Goal: The made-up scene report covers pale and white surfaces under coloured light and shows what Fuible says at first and after following the advice, with the right name after it.
 Done when: The driver's node --test run passes, with test/accuracy.test.js showing, for white under warm, cool, pink and greenish light and for pale pink and light blue surfaces under neutral light, each filling the view: the first result is the expected name or is judged unsure as 'plain'; with the surface covering about 0.3 of a varied view under the same light, the expected name; after calibrating against a different white or grey surface under the same light, the expected name on the full view.
@@ -519,7 +519,28 @@ Review fixes 2026-12-08 02:21:
 3. In test/accuracy.test.js add tests for the dim list: its ids are those two, each has a non-empty limit text, each of the three results has a name, and the first result is White or is unsure with reason 'plain'. Do not assert that the after-advice names are White. If the greenish dim case's first result is neither, report the actual result in its limit text and assert only that a name came back for that case.
 4. No site/ changes are needed for these two additions. No scratch files.
 
-Report: The made-up scene report and its test already cover pale and white surfaces under coloured light. They show the first result, the result with 0.3 of a varied view, and the result after calibrating on a different grey, each against the expected name. I changed nothing this run, and I couldn't run the tests, so the driver's run is the first real check.
+Report: The made-up scene report now covers white and pale surfaces under coloured light. For each it prints what Fuible says at first, with about 0.3 of a varied view, and after calibrating on a grey card. The six normal-brightness cases are unchanged and still assert the right name after both remedies. A separate list now covers white under dim pink and dim greenish light, printed as KNOWN LIMIT: removing the light's colour doesn't remove its dimness, so a white in dim light can read as Grey.
 
-Files are pm/recipes/accuracy-report.mjs (HARD_CASES, runHardCases, REFERENCE = linear 0.5) and test/accuracy.test.js. Run `node --test` and `node pm/recipes/accuracy-report.mjs`. If a case fails, adjust tunables in site/js/config.js, not the assertions. No site/ changes were made, so nothing goes live from this task.
+Whole task as it stands:
+- `pm/recipes/accuracy-report.mjs`:
+  - `HARD_CASES` is unchanged: white under warm, cool, the brighter PINKISH [0.95,0.8,0.85] and greenish light, plus pale pink and light blue under neutral light.
+  - Each case is read three ways with the real pipeline, `calibrationFrom` and `judgeConfidence`: filling the view, covering 0.3 of a varied view, and after calibrating on a grey reference at linear 0.5.
+  - New exported `DIM_LIMITS`: 'white-pink-dim' (target [1,1,1], cast PINK_LIGHT [0.7,0.45,0.5], same seed as pale-pink-neutral, so the pixels are identical) and 'white-greenish-dim' (target 0.85 grey, cast [0.75,0.95,0.7]). Both expect White and carry the dim-light limit text.
+  - New `runDimLimits()` runs them the same three ways through a shared `runThreeWays` helper. The seeds for `runHardCases` are unchanged.
+  - Results now also include `limit` and `observed`.
+  - The report prints the dim rows after the hard cases, marked KNOWN LIMIT.
+- `test/accuracy.test.js`: the `HARD_CASES` assertions are unchanged. New tests check that:
+  - the dim list's ids are those two;
+  - each case expects White, has a non-empty limit text and a non-empty name for all three results;
+  - the first result is White or unsure with reason 'plain';
+  - white-pink-dim gives exactly the same pixels and first result as pale-pink-neutral.
+  - After-advice names are not checked against White, as instructed.
+- Not run (no shell). Predictions from working through naming.js and confidence.js by hand:
+  - Light correction is off when one surface fills the view.
+  - Dim greenish light: the camera sees about linear [0.64,0.81,0.60] (OKLab L 0.91, colourfulness 0.046, above the 0.035 cut-off). That counts as a colour rather than white or grey, and it passes the 'plain' check (channel ratio 1.36 ≤ 2.2), so the first result should be unsure 'plain'.
+  - White under dim pink light (identical pixels to pale pink) should also be unsure 'plain'.
+  - So I asserted the full first-result condition for both cases, and did not need the fallback of asserting only that a name came back.
+  - If the greenish case fails that check, the fix is to put its actual result in the limit text and assert only that a name came back.
+- Checks to run: `node --test` (`test/accuracy.test.js`, `test/recipe.test.js`) and `node pm/recipes/accuracy-report.mjs`.
+- No site/ changes and no scratch files.
 
