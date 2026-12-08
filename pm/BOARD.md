@@ -545,11 +545,13 @@ Whole task as it stands:
 - No site/ changes and no scratch files.
 
 ### T-051 Make the "It's X" letters solid and swollen like the logo
-- status: queued
+- status: running
 - approved: yes
 - review: check
 - purpose: bug
+- branch: task/T-051-make-the-it-s-x-letters-solid-and-swolle
 - model: default
+- last-run: 2026-12-08 02:24 · running on heze · run 155
 
 Goal: The result line reads as solid, glossy royal-blue letters with a navy outline and a top-left highlight, not as hollow outlines with a pale middle.
 Done when: The driver's node --test run passes, with test/lettering.test.js showing that the blue fill covers most of each letter's total stroke width (at least two thirds), that the cream rim and white highlight are thin beside it, and that the highlight sits up and left.
