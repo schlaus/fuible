@@ -499,7 +499,7 @@ Report: When one pale, weakly tinted surface fills the view, the page still name
 site/js/confidence.js: new exported looksLikeTintedWhite() and reason 'plain' (ratio 0/1) checked after 'unsteady' and before 'light'. It needs: not calibrated; illuminantReliability < lightTrusted; OKLab L >= plainLightness (0.6); max/min linear channel <= plainRatio (2.2); and a name different from that of a grey with the same Rec.709 luminance, using the same level and noise. The check-order comment is updated. site/js/config.js: confidence.plainLightness and confidence.plainRatio; hint.texts.plain 'Not sure. Show more colours around it.' (38 characters); calibrationPage.step 'Box a different white or grey thing'. test/confidence.test.js: three new pipeline-scene tests (plain cases; cool and greenish named White or plain; seven no-plain cases including calibrated and varied view); the ratio keys and CONFIG keys lists are updated. The light-flip searches in confidence.test.js and calibration.test.js now skip colours that looksLikeTintedWhite accepts, and their assertions are unchanged. No shell was available, so no tests were run here; the driver's node --test is the only verification. Most likely failure: white under warm light (linear [0.96,0.8,0.6], OKLCH C about 0.042, close to the neutral limit of about 0.036) could be named White, which would fail the first plain test. pm/recipes/accuracy-report.mjs and app.js are unchanged.
 
 ### T-050 Check that following the advice names pale and white surfaces correctly
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -507,7 +507,7 @@ site/js/confidence.js: new exported looksLikeTintedWhite() and reason 'plain' (r
 - blocked-by: T-049
 - branch: task/T-050-check-that-following-the-advice-names-pa
 - model: default
-- last-run: 2026-12-08 02:38 · running on heze · run 158
+- last-run: 2026-12-08 02:39 · awaiting-review · run 158
 
 Goal: The made-up scene report covers pale and white surfaces under coloured light and shows what Fuible says at first and after following the advice, with the right name after it.
 Done when: The driver's node --test run passes, with test/accuracy.test.js showing, for white under warm, cool, pink and greenish light and for pale pink and light blue surfaces under neutral light, each filling the view: the first result is the expected name or is judged unsure as 'plain'; with the surface covering about 0.3 of a varied view under the same light, the expected name; after calibrating against a different white or grey surface under the same light, the expected name on the full view.
@@ -523,30 +523,19 @@ Review fixes 2026-12-08 02:38:
 2. In test/accuracy.test.js, for a case with partialNow assert that the 0.3 result equals partialNow; for every other case keep asserting that it equals expected. Add a test that exactly 'pale-pink-neutral' and 'light-blue-neutral' carry partialNow, each with a non-empty partialLimit. Keep the first-result and after-calibrating assertions unchanged for all six cases, and name the test titles so they do not claim the two limited cases get the right name from more surroundings.
 3. Do not change anything under site/. The after-calibrating assertion for these two cases has not been reached by any run yet, because the earlier assertion failed first; leave it as it is. No scratch files.
 
-Report: The made-up scene report now covers white and pale surfaces under coloured light. For each it prints what Fuible says at first, with about 0.3 of a varied view, and after calibrating on a grey card. The six normal-brightness cases are unchanged and still assert the right name after both remedies. A separate list now covers white under dim pink and dim greenish light, printed as KNOWN LIMIT: removing the light's colour doesn't remove its dimness, so a white in dim light can read as Grey.
+Report: Pale pink and light blue are now marked in the report as known limits: when the surface covers about 0.3 of a varied view, Fuible names them Purple and Grey, and the report prints "KNOWN LIMIT" with the reason on those rows. The tests now check that those two cases give today's wrong names, and every other case still must give the right name. I couldn't run the tests, so whether the after-calibrating names for these two are right will only show in the driver's run.
 
-Whole task as it stands:
-- `pm/recipes/accuracy-report.mjs`:
-  - `HARD_CASES` is unchanged: white under warm, cool, the brighter PINKISH [0.95,0.8,0.85] and greenish light, plus pale pink and light blue under neutral light.
-  - Each case is read three ways with the real pipeline, `calibrationFrom` and `judgeConfidence`: filling the view, covering 0.3 of a varied view, and after calibrating on a grey reference at linear 0.5.
-  - New exported `DIM_LIMITS`: 'white-pink-dim' (target [1,1,1], cast PINK_LIGHT [0.7,0.45,0.5], same seed as pale-pink-neutral, so the pixels are identical) and 'white-greenish-dim' (target 0.85 grey, cast [0.75,0.95,0.7]). Both expect White and carry the dim-light limit text.
-  - New `runDimLimits()` runs them the same three ways through a shared `runThreeWays` helper. The seeds for `runHardCases` are unchanged.
-  - Results now also include `limit` and `observed`.
-  - The report prints the dim rows after the hard cases, marked KNOWN LIMIT.
-- `test/accuracy.test.js`: the `HARD_CASES` assertions are unchanged. New tests check that:
-  - the dim list's ids are those two;
-  - each case expects White, has a non-empty limit text and a non-empty name for all three results;
-  - the first result is White or unsure with reason 'plain';
-  - white-pink-dim gives exactly the same pixels and first result as pale-pink-neutral.
-  - After-advice names are not checked against White, as instructed.
-- Not run (no shell). Predictions from working through naming.js and confidence.js by hand:
-  - Light correction is off when one surface fills the view.
-  - Dim greenish light: the camera sees about linear [0.64,0.81,0.60] (OKLab L 0.91, colourfulness 0.046, above the 0.035 cut-off). That counts as a colour rather than white or grey, and it passes the 'plain' check (channel ratio 1.36 ≤ 2.2), so the first result should be unsure 'plain'.
-  - White under dim pink light (identical pixels to pale pink) should also be unsure 'plain'.
-  - So I asserted the full first-result condition for both cases, and did not need the fallback of asserting only that a name came back.
-  - If the greenish case fails that check, the fix is to put its actual result in the limit text and assert only that a name came back.
-- Checks to run: `node --test` (`test/accuracy.test.js`, `test/recipe.test.js`) and `node pm/recipes/accuracy-report.mjs`.
-- No site/ changes and no scratch files.
+Edited pm/recipes/accuracy-report.mjs and test/accuracy.test.js only. Nothing under site/ was changed and no scratch files were made.
+
+Where the whole task stands:
+- HARD_CASES still has the same six cases (white under warm, cool, PINKISH and greenish light; pale pink and light blue under neutral light), in the same order with the same seeds, targets, casts and expected names. Each is read three ways through the real pipeline: filling the view (judged with classifyColour and judgeConfidence), covering 0.3 of a varied view, and after calibrating with calibrationFrom on a grey reference at linear 0.5 under the same light.
+- DIM_LIMITS ('white-pink-dim', 'white-greenish-dim') are reported as KNOWN LIMIT. The tests require only that each of the three results gives a name and that the first result is White or unsure as 'plain'. 'white-pink-dim' has the same pixels and the same first result as pale pink.
+
+This round's changes:
+- 'pale-pink-neutral' now carries partialNow 'Purple' and 'light-blue-neutral' carries partialNow 'Grey'. Each also has a partialLimit text: with about 0.3 of a varied view, the light correction changes this pale surface's own tint, so following the advice names it wrongly (open problem, to be fixed later). Both fields are passed through to runHardCases() results, and the report prints `| KNOWN LIMIT: <text>` on those two rows.
+- Tests: the 0.3-view assertion is now `partial.name === (partialNow ?? expected)`. A new test checks that exactly those two ids carry partialNow, that each has a non-empty partialLimit, and that both fields come through to the results. Test titles for the two limited cases now read "more surroundings give Purple/Grey (known limit, expected Pink/Blue)". The first-result and after-calibrating assertions are unchanged for all six cases.
+
+Verification: not run. This session had no shell, so the `node --test` result comes from the driver's run. The after-calibrating assertion for 'pale-pink-neutral' and 'light-blue-neutral' (expected Pink and Blue) is reached for the first time in that run. If it fails, the failure message gives the actual name, and it needs an owner decision under the "do not loosen" rule. One explicit mention: the partialLimit text is built by a small helper, partialLimitText, in the same file; it's a hoisted function declaration, so the const can use it.
 
 ### T-051 Make the "It's X" letters solid and swollen like the logo
 - status: awaiting-review
