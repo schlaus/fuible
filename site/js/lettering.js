@@ -26,11 +26,11 @@ export const LETTERING = {
     highlight: '#ffffff',
   },
   widths: {
-    fill: 2.4,
-    rim: 0.3, // each side of the fill
-    outline: 0.6, // each side of the rim
-    core: 1.7,
-    highlight: 0.55,
+    fill: 3.0,
+    rim: 0.2, // each side of the fill
+    outline: 0.5, // each side of the rim
+    core: 2.4,
+    highlight: 0.35,
   },
   /** How far the core and the highlight sit up and left of the centre line. */
   offsets: {
@@ -39,7 +39,7 @@ export const LETTERING = {
   },
   highlightOpacity: 0.85,
   /** Centre-line gap between letters, and the extra width of a space. */
-  tracking: 4,
+  tracking: 5,
   space: 2.5,
   /** Repeating per-letter tilt (degrees) and lift (units, negative is up). */
   bounce: {

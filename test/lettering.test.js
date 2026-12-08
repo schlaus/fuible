@@ -124,6 +124,20 @@ test('each letter is drawn in layers: navy outline, cream rim, blue fill, highli
   assert.ok(dx < 0 && dy < 0, 'highlight up and left');
 });
 
+test('the blue fill is solid: at least two thirds of the stroke; rim and highlight are thin', () => {
+  const { widths, offsets } = LETTERING;
+  const total = widths.fill + 2 * widths.rim + 2 * widths.outline;
+  assert.ok(widths.fill / total >= 2 / 3, `fill is ${(widths.fill / total).toFixed(2)} of the stroke`);
+  assert.ok(2 * widths.rim <= 0.15 * total, 'cream rim is thin');
+  assert.ok(widths.rim < widths.fill / 10, 'rim thin beside the fill');
+  assert.ok(widths.highlight <= widths.fill / 5, 'highlight thin beside the fill');
+  const [dx, dy] = offsets.highlight;
+  assert.ok(dx < 0 && dy < 0, 'highlight up and left');
+  assert.ok(Math.abs(dx) + widths.highlight / 2 <= widths.fill / 2, 'highlight inside the blue (x)');
+  assert.ok(Math.abs(dy) + widths.highlight / 2 <= widths.fill / 2, 'highlight inside the blue (y)');
+  assert.ok(LETTERING.tracking > total, 'neighbouring letters do not merge');
+});
+
 test('letters bounce by a fixed, small amount', () => {
   const { letters } = layoutText("It's Lavender");
   assert.ok(new Set(letters.map((l) => l.rotate)).size > 2, 'tilts vary');
