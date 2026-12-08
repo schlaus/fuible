@@ -556,7 +556,7 @@ Report: I made the "It's X" letters thicker and solid: a wide royal-blue fill, a
 In `site/js/lettering.js` I set the fill to 3.0, rim 0.2, outline 0.5, core 2.4 and highlight 0.35. I used outline 0.5 instead of the suggested 0.55 so the fill is 0.68 of the total stroke width. At 0.55 it would be exactly two thirds, which is too close to the limit. Tracking goes from 4 to 5, because the wider strokes would otherwise overlap neighbouring letters. The highlight offsets are unchanged and still sit inside the blue. I added a test in `test/lettering.test.js` for the fill share, the thin rim and highlight, the highlight position, and tracking against stroke width. The driver's `node --test` run needs to confirm everything passes. The main risk is the "longest name fits 360px" test, since tracking 5 widens the drawing. If it fails, lower tracking to about 4.6 (it must stay above 4.4). I did not check by eye that the holes in a, e, o and B stay open. A picture would settle that.
 
 ### T-052 Stop a pale surface's own tint from renaming it once more colours are in view
-- status: running
+- status: awaiting-review
 - approved: yes
 - review: check
 - deliverable: code
@@ -564,7 +564,7 @@ In `site/js/lettering.js` I set the fill to 3.0, rim 0.2, outline 0.5, core 2.4 
 - blocked-by: T-050
 - branch: task/T-052-stop-a-pale-surface-s-own-tint-from-rena
 - model: default
-- last-run: 2026-12-08 02:42 · running on heze · run 161
+- last-run: 2026-12-08 02:51 · awaiting-review · run 161
 
 Goal: Following 'Show more colours around it' no longer turns pale pink into Purple or light blue into Grey, and when the pale surface itself could be skewing the light estimate the page says so and suggests calibrating.
 Done when: The driver's node --test run passes, with: test/accuracy.test.js asserting that pale pink and light blue covering 0.3 of a varied view are named Pink and Blue (any T-050 partialNow/partialLimit exceptions removed), that the four normal-brightness white cases still give White, and that a white surface under neutral light amid warm-leaning surroundings is still White; test/pipeline.test.js or test/illuminant.test.js covering the surroundings-only estimate, including none when the surroundings are not varied; test/confidence.test.js covering the 'surface' reason, including never when calibrated; test/app.test.js showing the page's name, corrected colour box, RGB text and hint all follow the same chosen colour.
@@ -575,4 +575,11 @@ Design:
 3. One small pure function picks what is shown: A, except when B names differently from A AND B's name equals the name of the observed (uncorrected) colour, then B. The name depends on the shade level, so pick per level. app.js (name, RGB text, corrected box, hint) and pm/recipes/accuracy-report.mjs both use this function.
 4. Whenever A and B name differently, judgeConfidence returns unsure with a new reason 'surface', checked after 'unsteady' and before 'plain'. Never when calibrated. Hint text (provisional, in config.hint.texts): 'Not sure. Calibrate on white or grey.' The Calibrate button must show with it.
 Readings without B (existing tests, flashlight results) behave exactly as before. Do not loosen existing assertions; updating lists of reason or config keys is fine. If an expected name cannot be reached with this design and its tunables, say which case and why in your report. Merges that change site/ go live. No scratch files.
+
+Report: Following "Show more colours around it" should now name pale pink as Pink and light blue as Blue. When light estimated with and without the pale surface gives different names, the page now says "Not sure. Calibrate on white or grey." and offers Calibrate. Tests were written but not run (no shell), and all evidence is made-up scenes; a white in dim light can still read Grey after calibrating.
+
+Code: site/js/illuminant.js adds estimateSurroundings, sharing a scan helper with estimateIlluminant, whose numbers are unchanged. site/js/pipeline.js gives reading.alternative ({colour, noise, gains}) and chooseReading(reading, level). site/js/confidence.js adds reason 'surface' after 'unsteady' and before 'plain', never when calibrated. site/js/config.js adds illuminant.surroundingsRatio (2.2), illuminant.surroundingsDistance (0.03) and hint text 'surface'. site/js/app.js keeps lastMeasured and chooses per level for the name, lower half, RGB text and hint; held comparison results get no alternative. pm/recipes/accuracy-report.mjs drops partialNow/partialLimit, uses chooseReading, and adds SURROUNDINGS_CASES / runSurroundingsCases (white, neutral light, warm-leaning surroundings, 0.3 of the view).
+Tests: test/pipeline.test.js, test/confidence.test.js, test/app.test.js (harness gets chooseReading and lastMeasured; the import regex now expects chooseReading) and test/accuracy.test.js; T-050 exceptions removed.
+Not run: driver must run `node --test`. Hand calculation for the 0.3 view: the usual estimate is pinkish (gains about [0.92, 1.03, 1.02]) and gives Purple; the surroundings-only estimate is neutral within about 0.1%, so the colour stays the camera's Pink. Pink beats Purple by only about 0.006 in OKLab, the tightest margin. The new assertion that pale pink and light blue at 0.3 come out unsure with reason 'surface' follows from the design (the shown and other names differ).
+The surface hint can also appear for white cases at 0.3 of a view whenever the two estimates disagree; only names are asserted there.
 
