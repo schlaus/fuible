@@ -14,15 +14,6 @@ Goal: shows whether handling every camera frame keeps the page smooth or whether
 Notes: Proposed by the agent working on T-021 (run 51).
 Why not now: needs a real device and timing
 
-### T-025 Real-phone check of the neutral thresholds
-- status: proposed
-- approved: no
-- purpose: backlog
-
-Goal: photograph greys, blacks under dim light, navy and dark green clothes and pale colours, then adjust CONFIG.classify
-Notes: Proposed by the agent working on T-019 (run 52).
-Why not now: needs a real device and photos; no real-light data exists yet
-
 ### T-034 Flashlight tint under a locked camera
 - status: proposed
 - approved: no
